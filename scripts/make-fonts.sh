@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Subset Noto fonts into init/assets/fonts (embedded into the binary).
+# Latin font: Latin incl. Vietnamese, Cyrillic, punctuation. CJK font: only the
+# Han characters that appear in the decks (plus fullwidth punctuation).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[ -x .venv/bin/pyftsubset ] || { python3 -m venv .venv && .venv/bin/pip install -q fonttools; }
+OUT=init/assets/fonts
+mkdir -p "$OUT"
+NOTO=/usr/share/fonts/truetype/noto
+CJK=/usr/share/fonts/opentype/noto
+LATIN="U+0020-007E,U+00A0-024F,U+0300-036F,U+0400-04FF,U+1E00-1EFF,U+2000-206F,U+2190-2193,U+2212,U+25B2,U+25BC"
+for w in Regular SemiBold Bold; do
+  .venv/bin/pyftsubset "$NOTO/NotoSans-$w.ttf" --unicodes="$LATIN" \
+    --layout-features='kern' --output-file="$OUT/NotoSans-$w.ttf"
+done
+HAN=$(cat init/decks/*.tsv | .venv/bin/python -I -c '
+import sys
+s = sys.stdin.read()
+print("".join(sorted({c for c in s if ord(c) >= 0x2E80})))')
+for w in Regular Bold; do
+  .venv/bin/pyftsubset "$CJK/NotoSansCJK-$w.ttc" --font-number=2 --text="$HAN" \
+    --output-file="$OUT/NotoSansSC-$w.otf"
+done
+ls -l "$OUT"
