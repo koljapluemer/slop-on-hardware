@@ -12,6 +12,7 @@ use crate::power::{self, Screen};
 use crate::store::Store;
 use std::collections::HashMap;
 use std::fs;
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub(crate) const BG: Rgb = Rgb::hex(0x0B0C10);
@@ -57,7 +58,7 @@ enum Act {
 
 type States = HashMap<String, CardState>;
 
-struct App {
+pub struct App {
     fonts: Fonts,
     cv: Canvas,
     decks: Vec<Deck>,
@@ -500,10 +501,27 @@ impl App {
     }
 }
 
-pub fn run(mut fb: Option<Fb>) -> ! {
+/// `/init bench` (from the shell): time the startup work done before the first frame.
+pub fn bench() {
+    let t = Instant::now();
+    let _ = Fonts::load();
+    let a = t.elapsed();
+    let mut app = App::new(unix_now());
+    let b = t.elapsed();
+    app.render(unix_now());
+    println!("fonts {a:?}, App::new {:?}, first render {:?}", b - a, t.elapsed() - b);
+}
+
+/// Build the app (font parsing dominates, ~0.2 s) on another thread while
+/// init carries on bringing up the framebuffer; `run` takes the handle.
+pub fn prepare() -> JoinHandle<App> {
+    std::thread::spawn(|| App::new(unix_now()))
+}
+
+pub fn run(mut fb: Option<Fb>, app: JoinHandle<App>) -> ! {
     let mut input = Input::open();
     let mut screen = Screen::new();
-    let mut app = App::new(unix_now());
+    let mut app = app.join().expect("app init");
     let mut last_input = Instant::now();
     let mut dirty = true;
     let mut drawn_minute = -1;
@@ -522,6 +540,9 @@ pub fn run(mut fb: Option<Fb>) -> ! {
                 app.render(now);
                 if let Some(fb) = fb.as_mut() {
                     fb.blit(&app.cv);
+                }
+                if drawn_minute < 0 {
+                    crate::log("first frame");
                 }
                 dirty = false;
                 drawn_minute = minute;
