@@ -1,7 +1,8 @@
 # expensive-flashcard — hardware notes
 
 Samsung Galaxy J2 (2015), **SM-J200H**, codename `j23g`, running our own PID 1 (`init/`, Rust)
-on top of Samsung's stock Linux 3.10 kernel, booted from the RECOVERY partition.
+on top of Samsung's stock Linux 3.10 kernel, booted from the KERNEL (boot) partition since 2026-12-01
+(Android no longer boots; SYSTEM/userdata are untouched but unused). RECOVERY holds a fallback copy.
 The PID 1 also *is* the flashcard app. Roadmap: `doc/roadmap.md`.
 
 ## Device facts (verified)
@@ -30,8 +31,11 @@ the short-pause state; the app holds wakelock `fcinit` meanwhile so its power-of
 
 - `/init poweroff` (or the app): sync, unmount SD, `reboot(LINUX_REBOOT_CMD_POWER_OFF)`.
 - **Unplugged:** verified — stays off; the RTC keeps time; Power (or Vol Up + Home + Power) boots again.
-- **USB/charger connected:** the phone does *not* stay off — it is back up ~20 s later (it came up in
-  recovery again, `bootmode=2`, not charger mode). So the app never powers off while on external power.
+- **USB/charger connected:** the phone does *not* stay off — the PMIC powers it up again (~20 s) and the
+  bootloader starts `KERNEL` in **charger mode** (`androidboot.mode=charger`; same when a charger is
+  plugged into an off phone). In charger mode the kernel **does not load the touchscreen driver**
+  (`bt532_ts_probe: Do not load driver due to : lpm 1`). A plain `reboot` from there comes back in
+  normal mode. (Before KERNEL was ours, it came back in recovery instead.)
 
 ### Early-suspend (screen off)
 
@@ -53,20 +57,23 @@ the short-pause state; the app holds wakelock `fcinit` meanwhile so its power-of
 Flash only **`KERNEL`** (p20, `boot.img`) and **`RECOVERY`** (p21, `recovery.img`).
 **Never write** `SBOOT`/`SBOOT2` (bootloader), `efs`, `*nv*`, `prodnv`, `MODEM*`, `*DSP`, `PERSISTENT`, `PARAM`.
 Backups of all partitions except SYSTEM/userdata/CACHE: `firmware/backup/` (+ `MD5SUMS`), copy on SD `/backup/`.
-Stock firmware: `firmware/stock/` (AOJ3, TMC). Note stock Android restores stock recovery when it boots.
+Stock firmware: `firmware/stock/` (AOJ3, TMC). Kernel, dt and cmdline are identical in stock boot.img and
+recovery.img, so one image works in both slots.
 
 ## Workflow
 
 ```
 scripts/build-recovery.sh                     # cargo build + pack build/recovery-fcinit.img
-scripts/deploy.py build/recovery-fcinit.img   # over serial: push, verify, dd to RECOVERY, reboot to recovery
+scripts/deploy.py build/recovery-fcinit.img   # over serial: push, verify, dd to KERNEL, reboot
+scripts/deploy.py --part RECOVERY build/...   # refresh the fallback slot once a build is known good
 scripts/fcsh.py 'dmesg | tail'                # run a command in the phone's root shell (/dev/ttyACM0)
 scripts/backup.py                             # partition backup
 ```
 
-Fallback if our init is broken: download mode (Vol Down + Home + Power, Vol Up), then
-`heimdall flash --RECOVERY <img> --no-reboot`, pull battery, boot recovery (Vol Up + Home + Power).
-Restore stock recovery: same with `firmware/stock/recovery.img`.
+Fallback if the KERNEL build is broken: boot recovery (Vol Up + Home + Power) — it holds a known-good
+copy with the serial shell — and redeploy. If that is broken too: download mode (Vol Down + Home + Power,
+Vol Up), then `heimdall flash --KERNEL <img> --no-reboot` (or `--RECOVERY`), pull battery, power on.
+Restore Android: `heimdall flash --KERNEL firmware/backup/KERNEL.img` (or stock `boot.img`).
 
 Inside the phone shell: `/init reboot download|recovery`, busybox applets in `/bin`.
 Set the clock from the PC: `scripts/fcsh.py "date -u -s @$(date +%s) && hwclock -w -u"`.

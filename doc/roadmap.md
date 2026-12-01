@@ -1,7 +1,7 @@
 # Roadmap / open work
 
-State at end of session 1 (2026-11-30): the flashcard app runs as PID 1 from the RECOVERY
-partition on the stock Samsung 3.10 kernel. Hardware facts and workflow: `../NOTES.md`.
+State (2026-12-01): the flashcard app runs as PID 1 from the `KERNEL` (boot) partition on the stock
+Samsung 3.10 kernel; RECOVERY holds a fallback copy. Hardware facts and workflow: `../NOTES.md`.
 
 ## 1. Power management
 
@@ -11,18 +11,17 @@ battery only; on USB it stays on, since power-off doesn't stick there). Short pr
 
 - [ ] Verify on battery: Power hold → off; screen off for 10 min → off; state intact after power-on.
 - [ ] Measure drain while off over a few days, and current while screen-off with our wakelock held.
-- [ ] Why does power-off with USB connected come back up (and into recovery, not charger mode)?
-      Matters once we boot from `KERNEL`.
-- [ ] Charger boot (LPM): plugging a charger into a powered-off phone boots `KERNEL` with
-      `androidboot.mode=charger`. Decide what our init should show (battery screen? just the app?).
+- [ ] Charger mode: power-off on USB, or plugging a charger into an off phone, boots `KERNEL` with
+      `androidboot.mode=charger` — without the touchscreen driver. Our init currently just starts the
+      app there (keys work, touch doesn't). Decide: charging screen, or reboot straight to normal mode.
 - [ ] Optional: a "powering off" screen and a "low battery → power off" guard.
 - Dropped: deep-sleep verification, wake sources, wakelock hunting (`powertest.sh` kept for reference).
 
 ## 2. Make it a real device
 
-- [ ] Move from RECOVERY to the `KERNEL` (boot) partition so a normal power-on starts the app
-      (no key combo) — now essential, since every use starts with a power-on. Android is then gone; recovery stays as the dev/fallback slot.
-      `deploy.py --part KERNEL` already exists; download mode remains the safety net.
+- [x] Move from RECOVERY to the `KERNEL` (boot) partition so a normal power-on starts the app
+      (2026-12-01; `deploy.py` now defaults to KERNEL, RECOVERY keeps a fallback copy).
+- [ ] Optional: reformat `userdata` (p27) as ext4 for our own use (see 5.); SYSTEM can stay as is.
 - [ ] Replace the boot-stage test pattern with a quiet splash (or nothing).
 - [ ] Clock: on-device "set date/time" UI when the RTC is invalid; auto-set on every deploy.
 - [ ] Optional: disable the root serial shell in a "release" build.

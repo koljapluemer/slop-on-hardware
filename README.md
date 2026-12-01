@@ -11,5 +11,5 @@ framebuffer and reads touch/keys from evdev.
 
 ```
 scripts/fetch-busybox.sh && scripts/build-recovery.sh   # -> build/recovery-fcinit.img
-scripts/deploy.py build/recovery-fcinit.img             # phone must be running fcinit, USB attached
+scripts/deploy.py build/recovery-fcinit.img             # -> KERNEL slot; phone must be running fcinit, USB attached
 ```

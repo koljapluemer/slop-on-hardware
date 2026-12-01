@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Push an image to the phone over the fcinit serial shell, write it to a
-partition (default RECOVERY) and reboot into it.
+partition (default KERNEL, i.e. the normal boot slot) and reboot into it.
 
   scripts/deploy.py build/recovery-fcinit.img
+  scripts/deploy.py --part RECOVERY build/recovery-fcinit.img   # update the fallback slot
   scripts/deploy.py --no-reboot build/recovery-fcinit.img
 """
 import argparse, hashlib, os, sys, time
@@ -13,7 +14,7 @@ PARTS = {"RECOVERY": ("mmcblk0p21", "recovery"), "KERNEL": ("mmcblk0p20", "")}
 
 ap = argparse.ArgumentParser()
 ap.add_argument("img")
-ap.add_argument("--part", default="RECOVERY", choices=PARTS)
+ap.add_argument("--part", default="KERNEL", choices=PARTS)
 ap.add_argument("--no-reboot", action="store_true")
 a = ap.parse_args()
 
