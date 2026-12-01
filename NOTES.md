@@ -21,7 +21,19 @@ The PID 1 also *is* the flashcard app. Roadmap: `doc/roadmap.md`.
 | SELinux | inactive under our init (no policy loaded) |
 | Spreadtrum ROM download mode | appeared on USB as `1782:4d00` during one power-on — potential last-resort unbrick path |
 
-## Power management (Android early-suspend, no Android needed)
+## Power management
+
+**Decision (2026-12-01): the "off" state is a full power-off, not deep sleep.** Cold boot is fast
+(kernel → "app up" in ~2.7 s, ~2 s more for the bootloader by eye), off-drain is near zero, and power-on
+is done by the PMIC, so wake sources/wakelocks don't matter. Screen-off (early-suspend, below) is only
+the short-pause state; the app holds wakelock `fcinit` meanwhile so its power-off countdown keeps running.
+
+- `/init poweroff` (or the app): sync, unmount SD, `reboot(LINUX_REBOOT_CMD_POWER_OFF)`.
+- **Unplugged:** verified — stays off; the RTC keeps time; Power (or Vol Up + Home + Power) boots again.
+- **USB/charger connected:** the phone does *not* stay off — it is back up ~20 s later (it came up in
+  recovery again, `bootmode=2`, not charger mode). So the app never powers off while on external power.
+
+### Early-suspend (screen off)
 
 - `echo mem > /sys/power/state` → early-suspend handlers (panel, touch, touchkeys off); the kernel then
   deep-sleeps whenever no wakelock is held. With USB/charger connected it never deep-sleeps.
@@ -33,8 +45,8 @@ The PID 1 also *is* the flashcard app. Roadmap: `doc/roadmap.md`.
 - **tc300k touchkey driver hangs in late_resume if nobody has its input device open** → wedges the
   early-suspend workqueue forever (kworker in D state, only a reboot helps). Init holds all
   `/dev/input/event*` open.
-- Verified: screen off on battery power (~200 mA before suspend). **Not yet verified:** that it actually
-  reaches deep sleep and that the power key wakes it (test was interrupted). Tooling: `tools/powertest.sh`.
+- Verified: screen off on battery power (~200 mA before suspend). Never verified (and no longer needed):
+  that it reaches deep sleep and that the power key wakes it. Tooling: `tools/powertest.sh`.
 
 ## Partitions
 

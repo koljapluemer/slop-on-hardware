@@ -23,6 +23,8 @@ const ABS_MT_POSITION_Y: u16 = 0x36;
 #[derive(Debug, Clone, Copy)]
 pub enum Ev {
     Key(u16),
+    /// Key released (only reported for KEY_POWER, which needs press duration).
+    KeyUp(u16),
     Down(i32, i32),
     Move(i32, i32),
     Up(i32, i32),
@@ -94,6 +96,8 @@ impl Input {
                 if !touch {
                     if ty == EV_KEY && val == 1 {
                         out.push(Ev::Key(code));
+                    } else if ty == EV_KEY && val == 0 && code == KEY_POWER {
+                        out.push(Ev::KeyUp(code));
                     }
                     continue;
                 }

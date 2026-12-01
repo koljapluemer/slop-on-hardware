@@ -7,7 +7,8 @@
 //! Boot stage colours (below R|G|B test stripes), visible only briefly:
 //!   blue = framebuffer ok · yellow = USB gadget configured · red = USB setup failed
 //!
-//! Also usable as a helper from the shell: `/init reboot [download|recovery]`.
+//! Also usable as a helper from the shell: `/init reboot [download|recovery]`,
+//! `/init poweroff`.
 
 mod app;
 mod deck;
@@ -162,13 +163,40 @@ fn reboot(arg: &str) -> ! {
     std::process::exit(1)
 }
 
+/// Flush and detach the SD card, then cut power. State files are already
+/// fsync'ed after every answer; this just makes sure reviews.log and the FAT
+/// metadata are on the card too.
+pub(crate) fn poweroff() -> ! {
+    unsafe { libc::sync() };
+    let sd = cstr("/mnt/sd");
+    if unsafe { libc::umount2(sd.as_ptr(), 0) } != 0 {
+        log(&format!("umount /mnt/sd: {}", io::Error::last_os_error()));
+        // something still has a file open: at least make it read-only
+        let (src, fs) = (cstr("/dev/mmcblk1p1"), cstr("vfat"));
+        unsafe {
+            libc::mount(src.as_ptr(), sd.as_ptr(), fs.as_ptr(), libc::MS_REMOUNT | libc::MS_RDONLY,
+                        std::ptr::null());
+        }
+    }
+    log("power off");
+    unsafe {
+        libc::sync();
+        libc::syscall(libc::SYS_reboot, libc::LINUX_REBOOT_MAGIC1, libc::LINUX_REBOOT_MAGIC2,
+                      libc::LINUX_REBOOT_CMD_POWER_OFF, std::ptr::null::<libc::c_void>());
+    }
+    eprintln!("poweroff failed: {}", io::Error::last_os_error());
+    std::process::exit(1)
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    if args.get(1).map(String::as_str) == Some("reboot") {
-        reboot(args.get(2).map_or("", String::as_str));
+    match args.get(1).map(String::as_str) {
+        Some("reboot") => reboot(args.get(2).map_or("", String::as_str)),
+        Some("poweroff") => poweroff(),
+        _ => {}
     }
     if std::process::id() != 1 {
-        eprintln!("fcinit: not PID 1; only `{} reboot [download|recovery]` works here", args[0]);
+        eprintln!("fcinit: not PID 1; only `{} reboot [download|recovery]` / `poweroff` work here", args[0]);
         std::process::exit(2);
     }
     std::panic::set_hook(Box::new(|info| {

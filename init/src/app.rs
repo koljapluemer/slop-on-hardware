@@ -1,13 +1,14 @@
 //! The flashcard app: one screen, four decks, FSRS scheduling, guest mode.
 //!
 //! Keys: Vol +/- switch language · Recents toggles guest mode · Home reveals ·
-//! Power toggles the screen (also turns off after IDLE_OFF without input).
+//! Power toggles the screen (also turns off after IDLE_OFF without input);
+//! holding Power, or OFF_AFTER with the screen off, powers the phone off.
 
 use crate::deck::{self, Deck};
 use crate::fsrs::{self, CardState};
 use crate::gfx::{Canvas, Fb, Fonts, Rgb, Wt, W};
 use crate::input::*;
-use crate::power::Screen;
+use crate::power::{self, Screen};
 use crate::store::Store;
 use std::collections::HashMap;
 use std::fs;
@@ -27,6 +28,10 @@ const WHITE: Rgb = Rgb::hex(0xFFFFFF);
 const BLACK: Rgb = Rgb::hex(0x000000);
 
 const IDLE_OFF: Duration = Duration::from_secs(90);
+/// Screen off this long on battery -> full power-off (boot takes ~3 s).
+const OFF_AFTER: Duration = Duration::from_secs(10 * 60);
+/// Holding Power this long powers off.
+const POWER_HOLD: Duration = Duration::from_millis(1500);
 /// Below this many due cards, new cards get mixed in (20% of picks).
 const DUE_BACKLOG: usize = 20;
 const DUE_SHARE_PCT: u64 = 80;
@@ -425,7 +430,7 @@ impl App {
                 let t = t.clone();
                 self.text_c(W as f32 / 2.0, 946.0, &t, Wt::SemiBold, 17.0, TEXT);
             }
-            _ => self.text_c(W as f32 / 2.0, 946.0, "Vol ± language  ·  Recents guest  ·  Power screen",
+            _ => self.text_c(W as f32 / 2.0, 946.0, "Vol ± language  ·  Recents guest  ·  hold Power: off",
                              Wt::Regular, 16.0, FAINT),
         }
     }
@@ -502,6 +507,7 @@ pub fn run(mut fb: Option<Fb>) -> ! {
     let mut dirty = true;
     let mut drawn_minute = -1;
     let mut toast_shown = false;
+    let mut power_down: Option<Instant> = None;
     crate::log(&format!("app up, store ok: {}", app.store.ok));
     loop {
         let now = unix_now();
@@ -521,25 +527,33 @@ pub fn run(mut fb: Option<Fb>) -> ! {
                 toast_shown = toast_live;
             }
         }
+        let to_hold = power_down.map_or(i64::MAX, |t| POWER_HOLD.saturating_sub(t.elapsed()).as_millis() as i64);
         let timeout = if screen.on {
             let to_minute = (60 - now % 60) * 1000;
             let to_idle = IDLE_OFF.saturating_sub(last_input.elapsed()).as_millis() as i64;
             let to_toast = if toast_shown { 300 } else { i64::MAX };
-            to_minute.min(to_idle).min(to_toast).max(20) as i32
+            to_minute.min(to_idle).min(to_toast).min(to_hold).max(20) as i32
         } else {
-            -1
+            // recheck periodically: the charger may get unplugged while we wait
+            let to_off = OFF_AFTER.saturating_sub(screen.off_since.elapsed()).as_millis() as i64;
+            to_off.min(30_000).min(to_hold).max(20) as i32
         };
         let evs = input.poll(timeout);
         let now = unix_now();
         for ev in evs {
             match ev {
-                Ev::Key(KEY_POWER) => {
-                    if screen.on {
-                        screen.off();
-                    } else {
-                        screen.on();
+                // short press toggles the screen on release; a long one is handled below
+                Ev::Key(KEY_POWER) => power_down = Some(Instant::now()),
+                Ev::KeyUp(KEY_POWER) => {
+                    if power_down.take().is_some() {
+                        if screen.on {
+                            screen.off();
+                        } else {
+                            screen.on();
+                        }
                     }
                 }
+                Ev::KeyUp(_) => {}
                 _ if !screen.on => continue,
                 Ev::Key(KEY_VOLUP) => app.switch(1, now),
                 Ev::Key(KEY_VOLDOWN) => app.switch(-1, now),
@@ -566,10 +580,38 @@ pub fn run(mut fb: Option<Fb>) -> ! {
             last_input = Instant::now();
             dirty = true;
         }
+        if power_down.is_some_and(|t| t.elapsed() >= POWER_HOLD) {
+            power_down = None;
+            if power::external_power() {
+                if !screen.on {
+                    screen.on();
+                }
+                app.toast("Unplug USB to power off");
+                last_input = Instant::now();
+                dirty = true;
+            } else {
+                shut_down(&mut app, fb.as_mut(), "hold Power");
+            }
+        }
         if screen.on && last_input.elapsed() >= IDLE_OFF {
             screen.off();
         }
+        if !screen.on && screen.off_since.elapsed() >= OFF_AFTER && !power::external_power() {
+            shut_down(&mut app, fb.as_mut(), "screen off timeout");
+        }
     }
+}
+
+/// State is already on the SD card (written after every answer); guest-mode
+/// progress is dropped by design.
+fn shut_down(app: &mut App, fb: Option<&mut Fb>, why: &str) -> ! {
+    crate::log(&format!("powering off ({why})"));
+    app.cv.px.fill(BLACK);
+    if let Some(fb) = fb {
+        fb.blit(&app.cv);
+    }
+    let _ = fs::write("/sys/class/backlight/panel/brightness", "0");
+    crate::poweroff()
 }
 
 #[cfg(test)]
