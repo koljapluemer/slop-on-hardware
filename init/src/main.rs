@@ -1,11 +1,12 @@
 //! fcinit — PID 1 for the SM-J200H: boots the system, then runs the flashcard app.
 //!
-//! Brings up /proc, /sys, /dev, turns the USB port into a CDC-ACM serial
-//! gadget with a busybox shell on it (background thread), then hands the
-//! screen and input over to `app`.
+//! Brings up /proc, /sys, /dev, then hands the screen and input over to `app`.
+//! Everything not needed for the first frame runs on other threads: the app
+//! (fonts, decks, SD card) is built while the framebuffer comes up, and the USB
+//! port is turned into a CDC-ACM serial gadget with a busybox shell on it.
 //!
-//! Boot stage colours (below R|G|B test stripes), visible only briefly:
-//!   blue = framebuffer ok · yellow = USB gadget configured · red = USB setup failed
+//! Boot stage (below R|G|B test stripes), visible only briefly:
+//!   blue = framebuffer ok. USB gadget results are only logged (dmesg).
 //!
 //! Also usable as a helper from the shell: `/init reboot [download|recovery]`,
 //! `/init poweroff`.
@@ -37,8 +38,6 @@ const TTY: &str = "/dev/ttyGS0";
 const GADGET: &str = "/sys/class/android_usb/android0";
 
 const BLUE: Rgb = Rgb(0, 0, 200);
-const YELLOW: Rgb = Rgb(220, 200, 0);
-const RED: Rgb = Rgb(200, 0, 0);
 
 pub(crate) fn log(msg: &str) {
     if let Ok(mut f) = OpenOptions::new().write(true).open("/dev/kmsg") {
@@ -195,6 +194,7 @@ fn main() {
     match args.get(1).map(String::as_str) {
         Some("reboot") => reboot(args.get(2).map_or("", String::as_str)),
         Some("poweroff") => poweroff(),
+        Some("bench") => return app::bench(),
         _ => {}
     }
     if std::process::id() != 1 {
@@ -225,8 +225,8 @@ fn main() {
     let _ = fs::create_dir_all("/mnt/sd");
     log(&format!("fcinit up, created {n} device nodes"));
 
-    // busybox applet symlinks in /bin
-    let _ = Command::new(BUSYBOX).args(["--install", "-s", "/bin"]).status();
+    let charger = charger::is_charger_boot();
+    let app = (!charger).then(app::prepare);
 
     // Keep every input device open for the lifetime of init. Samsung's touchkey
     // driver (tc300k) hangs in its late_resume handler if nobody has the device
@@ -246,16 +246,19 @@ fn main() {
     };
     stage(&mut fb, BLUE, "framebuffer ok");
 
-    match usb_acm() {
-        Ok(()) => stage(&mut fb, YELLOW, "usb gadget configured"),
-        Err(e) => stage(&mut fb, RED, &format!("usb gadget failed: {e}")),
+    std::thread::spawn(|| {
+        match usb_acm() {
+            Ok(()) => log("usb gadget configured"),
+            Err(e) => log(&format!("usb gadget failed: {e}")),
+        }
+        // busybox applet symlinks in /bin
+        let _ = Command::new(BUSYBOX).args(["--install", "-s", "/bin"]).status();
+        supervise_shell()
+    });
+    match app {
+        Some(app) => app::run(fb, app),
+        None => charger::run(fb),
     }
-
-    std::thread::spawn(supervise_shell);
-    if charger::is_charger_boot() {
-        charger::run(fb)
-    }
-    app::run(fb)
 }
 
 /// Keep a busybox shell on the USB serial port and reap all orphans (we are init).

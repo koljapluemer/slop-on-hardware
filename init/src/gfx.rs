@@ -113,10 +113,15 @@ impl Fonts {
             include_bytes!("../assets/fonts/NotoSansSC-Bold.otf"),
             include_bytes!("../assets/fonts/NotoNaskhArabic-Regular.ttf"),
         ];
-        let fonts = srcs
-            .iter()
-            .map(|b| Font::from_bytes(*b, FontSettings::default()).expect("embedded font"))
-            .collect();
+        // fontdue parses every outline up front (~300 ms in total on one core at
+        // boot): spread the faces over the cores.
+        let fonts = std::thread::scope(|sc| {
+            let hs: Vec<_> = srcs
+                .iter()
+                .map(|b| sc.spawn(move || Font::from_bytes(*b, FontSettings::default()).expect("embedded font")))
+                .collect();
+            hs.into_iter().map(|h| h.join().unwrap()).collect()
+        });
         Fonts { fonts, cache: HashMap::new() }
     }
 
