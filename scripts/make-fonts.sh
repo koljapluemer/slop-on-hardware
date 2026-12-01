@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Subset Noto fonts into init/assets/fonts (embedded into the binary).
 # Latin font: Latin incl. Vietnamese, Cyrillic, punctuation. CJK font: only the
-# Han characters that appear in the decks (plus fullwidth punctuation).
+# Han characters that appear in the decks (plus fullwidth punctuation). Arabic
+# font: base letters, harakat and the presentation forms gfx.rs shapes into.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -x .venv/bin/pyftsubset ] || { python3 -m venv .venv && .venv/bin/pip install -q fonttools; }
@@ -22,4 +23,7 @@ for w in Regular Bold; do
   .venv/bin/pyftsubset "$CJK/NotoSansCJK-$w.ttc" --font-number=2 --text="$HAN" \
     --output-file="$OUT/NotoSansSC-$w.otf"
 done
+ARABIC="U+060C,U+061B,U+061F,U+0621-063A,U+0640-0652,U+0670,U+FE70-FEFC"
+.venv/bin/pyftsubset "$NOTO/NotoNaskhArabic-Regular.ttf" --unicodes="$ARABIC" \
+  --layout-features='' --output-file="$OUT/NotoNaskhArabic-Regular.ttf"
 ls -l "$OUT"

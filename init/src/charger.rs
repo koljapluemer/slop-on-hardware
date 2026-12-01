@@ -138,7 +138,7 @@ mod preview {
     #[ignore]
     fn charger_preview() {
         let now = 1_796_070_116;
-        let decks = deck::all().iter().zip([vec![now - 5; 12], vec![], vec![now - 1; 3], vec![now + 99; 7]])
+        let decks = deck::all().iter().zip([vec![now - 5; 12], vec![], vec![now - 1; 3], vec![now + 99; 7], vec![now - 9; 40]])
             .map(|(d, due)| (d.name, d.accent, due)).collect();
         let mut v = View { fonts: Fonts::load(), cv: Canvas::new(), decks, sd_ok: true };
         v.render(now, (Some(73), true));

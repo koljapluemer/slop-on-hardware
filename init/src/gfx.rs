@@ -1,5 +1,6 @@
 //! Framebuffer, software canvas (anti-aliased shapes) and text via fontdue.
 
+use crate::arabic;
 use fontdue::{Font, FontSettings, Metrics};
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
@@ -100,14 +101,17 @@ pub struct Fonts {
     cache: HashMap<(u8, char, u16), (Metrics, Vec<u8>)>,
 }
 
+const ARABIC_FACE: u8 = 5;
+
 impl Fonts {
     pub fn load() -> Fonts {
-        let srcs: [&[u8]; 5] = [
+        let srcs: [&[u8]; 6] = [
             include_bytes!("../assets/fonts/NotoSans-Regular.ttf"),
             include_bytes!("../assets/fonts/NotoSans-SemiBold.ttf"),
             include_bytes!("../assets/fonts/NotoSans-Bold.ttf"),
             include_bytes!("../assets/fonts/NotoSansSC-Regular.otf"),
             include_bytes!("../assets/fonts/NotoSansSC-Bold.otf"),
+            include_bytes!("../assets/fonts/NotoNaskhArabic-Regular.ttf"),
         ];
         let fonts = srcs
             .iter()
@@ -116,10 +120,13 @@ impl Fonts {
         Fonts { fonts, cache: HashMap::new() }
     }
 
-    /// Latin/Cyrillic face for the weight, falling back to the CJK face.
+    /// Latin/Cyrillic face for the weight, falling back to the CJK face;
+    /// Arabic has a single (regular) face.
     fn face(&self, c: char, w: Wt) -> u8 {
         let i = w as usize;
-        if c == ' ' || self.fonts[i].lookup_glyph_index(c) != 0 {
+        if arabic::is_arabic(c) {
+            ARABIC_FACE
+        } else if c == ' ' || self.fonts[i].lookup_glyph_index(c) != 0 {
             i as u8
         } else if w == Wt::Regular {
             3
@@ -137,21 +144,50 @@ impl Fonts {
     }
 
     pub fn width(&mut self, s: &str, w: Wt, px: f32) -> f32 {
-        s.chars().map(|c| self.glyph(c, w, px).0.advance_width).sum()
+        match arabic::shape(s) {
+            Some(clusters) => clusters.iter().map(|(c, _)| self.glyph(*c, w, px).0.advance_width).sum(),
+            None => s.chars().map(|c| self.glyph(c, w, px).0.advance_width).sum(),
+        }
+    }
+
+    fn blit(cv: &mut Canvas, gx: i32, gy: i32, m: &Metrics, bmp: &[u8], col: Rgb) {
+        for row in 0..m.height {
+            for col_ in 0..m.width {
+                let a = bmp[row * m.width + col_];
+                if a > 0 {
+                    cv.put(gx + col_ as i32, gy + row as i32, col, a as f32 / 255.0);
+                }
+            }
+        }
     }
 
     /// Draw `s` with its baseline at `base`; returns the advance width.
+    /// Text containing Arabic is shaped and laid out right-to-left.
     pub fn draw(&mut self, cv: &mut Canvas, x: f32, base: f32, s: &str, w: Wt, px: f32, col: Rgb) -> f32 {
+        let clusters = arabic::shape(s).unwrap_or_else(|| s.chars().map(|c| (c, Vec::new())).collect());
         let mut pen = x;
-        for c in s.chars() {
+        for (c, marks) in clusters {
             let (m, bmp) = self.glyph(c, w, px);
+            let m = *m;
             let gx = (pen + m.xmin as f32).round() as i32;
             let gy = (base - m.height as f32 - m.ymin as f32).round() as i32;
-            for row in 0..m.height {
-                for col_ in 0..m.width {
-                    let a = bmp[row * m.width + col_];
-                    if a > 0 {
-                        cv.put(gx + col_ as i32, gy + row as i32, col, a as f32 / 255.0);
+            Self::blit(cv, gx, gy, &m, bmp, col);
+            if !marks.is_empty() {
+                // No GPOS: centre each mark over the base's ink and stack it
+                // above (or below) whatever is already there.
+                let cx = pen + m.xmin as f32 + m.width as f32 / 2.0;
+                let gap = (px * 0.06).max(1.0);
+                let mut above = (m.ymin + m.height as i32) as f32;
+                let mut below = (m.ymin as f32).min(0.0);
+                for mk in marks {
+                    let (mm, mbmp) = self.glyph(mk, w, px);
+                    let mx = (cx - mm.width as f32 / 2.0).round() as i32;
+                    if arabic::is_below(mk) {
+                        Self::blit(cv, mx, (base - below + gap).round() as i32, mm, mbmp, col);
+                        below -= gap + mm.height as f32;
+                    } else {
+                        Self::blit(cv, mx, (base - above - gap - mm.height as f32).round() as i32, mm, mbmp, col);
+                        above += gap + mm.height as f32;
                     }
                 }
             }
@@ -288,5 +324,31 @@ impl Fb {
         fill(2 * w / 3, 0, w, h / 3, Rgb(0, 0, 255));
         fill(0, h / 3, w, h, c);
         self.present();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The embedded fonts are subsets: every glyph a deck needs must be in them
+    /// (rerun scripts/make-fonts.sh after editing decks).
+    #[test]
+    fn fonts_cover_decks() {
+        let f = Fonts::load();
+        for d in crate::deck::all() {
+            for c in &d.cards {
+                for s in [c.target, c.trans, c.english, d.native] {
+                    let glyphs: Vec<char> = match arabic::shape(s) {
+                        Some(cl) => cl.into_iter().flat_map(|(b, m)| std::iter::once(b).chain(m)).collect(),
+                        None => s.chars().collect(),
+                    };
+                    for g in glyphs.into_iter().filter(|&g| g != ' ') {
+                        let face = f.face(g, Wt::Regular) as usize;
+                        assert!(f.fonts[face].lookup_glyph_index(g) != 0, "{}: {s:?} needs U+{:04X}", d.key, g as u32);
+                    }
+                }
+            }
+        }
     }
 }

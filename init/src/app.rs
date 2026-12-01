@@ -1,4 +1,4 @@
-//! The flashcard app: one screen, four decks, FSRS scheduling, guest mode.
+//! The flashcard app: one screen, five decks, FSRS scheduling, guest mode.
 //!
 //! Keys: Vol +/- switch language · Recents toggles guest mode · Home reveals ·
 //! Power toggles the screen (also turns off after IDLE_OFF without input);
@@ -160,6 +160,10 @@ fn is_cjk(s: &str) -> bool {
     s.chars().any(|c| c as u32 >= 0x2E80)
 }
 
+fn is_arabic(s: &str) -> bool {
+    s.chars().any(crate::arabic::is_arabic)
+}
+
 impl App {
     fn new(now: i64) -> App {
         let store = Store::open();
@@ -308,7 +312,8 @@ impl App {
     /// Centered, auto-sized block of up to `max_lines` lines; returns the last baseline.
     fn block(&mut self, cy: f32, s: &str, w: Wt, max_px: f32, min_px: f32, max_lines: usize, c: Rgb) -> f32 {
         let (px, lines) = self.fonts.fit(s, w, max_px, min_px, (W - 2 * PAD - 56) as f32, max_lines);
-        let lh = px * 1.18;
+        // Arabic with harakat needs room above and below the letters
+        let lh = px * if is_arabic(s) { 1.5 } else { 1.18 };
         let n = lines.len() as f32;
         let mut base = cy - (n - 1.0) * lh / 2.0 + px * 0.36;
         for l in &lines {
@@ -459,8 +464,15 @@ impl App {
         }
 
         // target word, transcription
-        let (max_px, wt) = if is_cjk(target) { (124.0, Wt::Regular) } else { (78.0, Wt::SemiBold) };
-        let last = self.block((CARD_Y + 170) as f32, target, wt, max_px, 34.0, 2, TEXT);
+        // Arabic lines are tall (harakat): shrink to one line rather than wrap
+        let (max_px, min_px, lines, wt) = if is_cjk(target) {
+            (124.0, 34.0, 2, Wt::Regular)
+        } else if is_arabic(target) {
+            (84.0, 44.0, 1, Wt::Regular)
+        } else {
+            (78.0, 34.0, 2, Wt::SemiBold)
+        };
+        let last = self.block((CARD_Y + 170) as f32, target, wt, max_px, min_px, lines, TEXT);
         if !trans.is_empty() {
             self.text_c(W as f32 / 2.0, last + 54.0, trans, Wt::Regular, 30.0, accent.mix(TEXT, 0.35));
         }
@@ -679,5 +691,12 @@ mod preview {
         app.store.ok = false;
         app.pick(now);
         dump(&mut app, now, "5-italian-done-nosd");
+        app.store.ok = true;
+        app.cur = 4;
+        for (k, i) in [0, 3, 6, 22, 14, 17, 75].into_iter().enumerate() {
+            app.card = Some(i);
+            app.revealed = k % 2 == 1;
+            dump(&mut app, now, &format!("7-levantine-{k}"));
+        }
     }
 }

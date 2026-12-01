@@ -1,4 +1,4 @@
-//! Built-in demo decks (TSV: target, transcription, english).
+//! Built-in decks (TSV: target, transcription, english).
 
 use crate::gfx::Rgb;
 
@@ -36,6 +36,8 @@ pub fn all() -> Vec<Deck> {
                cards: parse(include_str!("../decks/italian.tsv")) },
         Deck { key: "russian", name: "Russian", native: "Русский", accent: Rgb::hex(0x8E4EC6),
                cards: parse(include_str!("../decks/russian.tsv")) },
+        Deck { key: "levantine", name: "Levantine", native: "عربي شامي", accent: Rgb::hex(0xE54D2E),
+               cards: parse(include_str!("../decks/levantine.tsv")) },
     ]
 }
 
@@ -44,9 +46,12 @@ mod tests {
     #[test]
     fn decks_parse() {
         for d in super::all() {
-            assert!(d.cards.len() >= 30, "{} has {}", d.key, d.cards.len());
+            assert!(d.cards.len() >= 240, "{} has {}", d.key, d.cards.len());
+            let mut seen = std::collections::HashSet::new();
             for c in &d.cards {
                 assert!(!c.target.is_empty() && !c.english.is_empty(), "{}: {}", d.key, c.target);
+                // progress is keyed by target
+                assert!(seen.insert(c.target), "{}: duplicate {}", d.key, c.target);
             }
         }
     }

@@ -12,6 +12,7 @@
 
 mod app;
 mod charger;
+mod arabic;
 mod deck;
 mod fsrs;
 mod gfx;

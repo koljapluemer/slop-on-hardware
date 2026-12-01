@@ -4,7 +4,7 @@ A spaced-repetition flashcard trainer running as **PID 1** on a Samsung Galaxy J
 Samsung's stock Linux 3.10 kernel, no Android — one static Rust binary draws straight to the
 framebuffer and reads touch/keys from evdev.
 
-- `init/` — the Rust PID 1 + app (FSRS-5 scheduler, software renderer, 4 demo decks)
+- `init/` — the Rust PID 1 + app (FSRS-5 scheduler, software renderer with minimal Arabic shaping, 5 decks of ~250 words)
 - `scripts/` — boot image tool, build, deploy/shell over USB serial, backups, font subsetting
 - `NOTES.md` — verified hardware facts, partition safety rules, workflow
 - `doc/roadmap.md` — open work
