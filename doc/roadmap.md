@@ -6,14 +6,15 @@ Samsung 3.10 kernel; RECOVERY holds a fallback copy. Hardware facts and workflow
 ## 1. Power management
 
 Decided 2026-12-01: build around **full power-off** instead of deep sleep (details in `../NOTES.md`).
-Done: `/init poweroff`; app powers off on a 1.5 s Power hold or after 10 min with the screen off (on
-battery only; on USB it stays on, since power-off doesn't stick there). Short press still toggles the screen.
+Done: `/init poweroff`; app powers off on a 1.5 s Power hold, or after 10 min with the screen off (battery
+only). Short press still toggles the screen. Off on USB / charger plugged into an off phone → charger
+mode (no touch) → our charging screen (`init/src/charger.rs`): battery + cards due; Power starts the app,
+unplugging powers off.
 
 - [ ] Verify on battery: Power hold → off; screen off for 10 min → off; state intact after power-on.
 - [ ] Measure drain while off over a few days, and current while screen-off with our wakelock held.
-- [ ] Charger mode: power-off on USB, or plugging a charger into an off phone, boots `KERNEL` with
-      `androidboot.mode=charger` — without the touchscreen driver. Our init currently just starts the
-      app there (keys work, touch doesn't). Decide: charging screen, or reboot straight to normal mode.
+- [ ] Verify the charging screen on a real charger: plug into an off phone, unplug → off.
+- [ ] Do the capacitive Back/Recents keys work in charger mode? (Could allow a keys-only review mode.)
 - [ ] Optional: a "powering off" screen and a "low battery → power off" guard.
 - Dropped: deep-sleep verification, wake sources, wakelock hunting (`powertest.sh` kept for reference).
 

@@ -11,6 +11,7 @@
 //! `/init poweroff`.
 
 mod app;
+mod charger;
 mod deck;
 mod fsrs;
 mod gfx;
@@ -152,7 +153,7 @@ fn spawn_shell() -> io::Result<i32> {
     Ok(child.id() as i32)
 }
 
-fn reboot(arg: &str) -> ! {
+pub(crate) fn reboot(arg: &str) -> ! {
     unsafe { libc::sync() };
     let a = cstr(arg);
     unsafe {
@@ -250,6 +251,9 @@ fn main() {
     }
 
     std::thread::spawn(supervise_shell);
+    if charger::is_charger_boot() {
+        charger::run(fb)
+    }
     app::run(fb)
 }
 

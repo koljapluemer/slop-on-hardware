@@ -35,7 +35,8 @@ the short-pause state; the app holds wakelock `fcinit` meanwhile so its power-of
   bootloader starts `KERNEL` in **charger mode** (`androidboot.mode=charger`; same when a charger is
   plugged into an off phone). In charger mode the kernel **does not load the touchscreen driver**
   (`bt532_ts_probe: Do not load driver due to : lpm 1`). A plain `reboot` from there comes back in
-  normal mode. (Before KERNEL was ours, it came back in recovery instead.)
+  normal mode. (Before KERNEL was ours, it came back in recovery instead.) Our init detects this and
+  shows a charging screen (`init/src/charger.rs`); Power → reboot to normal mode, unplug → power off.
 
 ### Early-suspend (screen off)
 

@@ -14,21 +14,22 @@ use std::collections::HashMap;
 use std::fs;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-const BG: Rgb = Rgb::hex(0x0B0C10);
-const SURFACE: Rgb = Rgb::hex(0x17191F);
+pub(crate) const BG: Rgb = Rgb::hex(0x0B0C10);
+pub(crate) const SURFACE: Rgb = Rgb::hex(0x17191F);
 const SURFACE_HI: Rgb = Rgb::hex(0x23262E);
-const TEXT: Rgb = Rgb::hex(0xEDEEF0);
-const MUTED: Rgb = Rgb::hex(0x8B8D98);
-const FAINT: Rgb = Rgb::hex(0x4F525B);
-const RED: Rgb = Rgb::hex(0xE5484D);
-const GREEN: Rgb = Rgb::hex(0x2F9E68);
+pub(crate) const TEXT: Rgb = Rgb::hex(0xEDEEF0);
+pub(crate) const MUTED: Rgb = Rgb::hex(0x8B8D98);
+pub(crate) const FAINT: Rgb = Rgb::hex(0x4F525B);
+pub(crate) const RED: Rgb = Rgb::hex(0xE5484D);
+pub(crate) const GREEN: Rgb = Rgb::hex(0x2F9E68);
 const GUEST: Rgb = Rgb::hex(0xE93D82);
-const WARN: Rgb = Rgb::hex(0xFFB224);
+pub(crate) const WARN: Rgb = Rgb::hex(0xFFB224);
 const WHITE: Rgb = Rgb::hex(0xFFFFFF);
-const BLACK: Rgb = Rgb::hex(0x000000);
+pub(crate) const BLACK: Rgb = Rgb::hex(0x000000);
 
 const IDLE_OFF: Duration = Duration::from_secs(90);
-/// Screen off this long on battery -> full power-off (boot takes ~3 s).
+/// Screen off this long on battery -> full power-off (boot takes ~3 s). Not on
+/// USB/charger: that would only bounce into charger mode, annoying while developing.
 const OFF_AFTER: Duration = Duration::from_secs(10 * 60);
 /// Holding Power this long powers off.
 const POWER_HOLD: Duration = Duration::from_millis(1500);
@@ -73,7 +74,7 @@ struct App {
     toast: Option<(String, Instant)>,
 }
 
-fn unix_now() -> i64 {
+pub(crate) fn unix_now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
@@ -111,7 +112,7 @@ fn utc_offset(t: i64) -> i64 {
     if t >= last_sunday_0100(y, 3) && t < last_sunday_0100(y, 10) { 7_200 } else { 3_600 }
 }
 
-fn local_hm(t: i64) -> (i64, i64) {
+pub(crate) fn local_hm(t: i64) -> (i64, i64) {
     let l = (t + utc_offset(t)).rem_euclid(86_400);
     (l / 3600, l % 3600 / 60)
 }
@@ -122,7 +123,7 @@ fn local_midnight(t: i64) -> i64 {
     l - l.rem_euclid(86_400) - off
 }
 
-fn clock_valid(t: i64) -> bool {
+pub(crate) fn clock_valid(t: i64) -> bool {
     civil_from_days(t.div_euclid(86_400)).0 >= 2025
 }
 
@@ -144,7 +145,7 @@ fn fmt_span(secs: i64) -> String {
     }
 }
 
-fn battery() -> (Option<u32>, bool) {
+pub(crate) fn battery() -> (Option<u32>, bool) {
     let b = "/sys/class/power_supply/battery";
     let cap = fs::read_to_string(format!("{b}/capacity")).ok().and_then(|s| s.trim().parse().ok());
     let charging = fs::read_to_string(format!("{b}/status")).map_or(false, |s| s.trim() == "Charging" || s.trim() == "Full");
@@ -580,35 +581,26 @@ pub fn run(mut fb: Option<Fb>) -> ! {
             last_input = Instant::now();
             dirty = true;
         }
+        // On USB/charger the phone comes straight back up in charger mode (see charger.rs).
         if power_down.is_some_and(|t| t.elapsed() >= POWER_HOLD) {
-            power_down = None;
-            if power::external_power() {
-                if !screen.on {
-                    screen.on();
-                }
-                app.toast("Unplug USB to power off");
-                last_input = Instant::now();
-                dirty = true;
-            } else {
-                shut_down(&mut app, fb.as_mut(), "hold Power");
-            }
+            shut_down(&mut app.cv, fb.as_mut(), "hold Power");
         }
         if screen.on && last_input.elapsed() >= IDLE_OFF {
             screen.off();
         }
         if !screen.on && screen.off_since.elapsed() >= OFF_AFTER && !power::external_power() {
-            shut_down(&mut app, fb.as_mut(), "screen off timeout");
+            shut_down(&mut app.cv, fb.as_mut(), "screen off timeout");
         }
     }
 }
 
 /// State is already on the SD card (written after every answer); guest-mode
 /// progress is dropped by design.
-fn shut_down(app: &mut App, fb: Option<&mut Fb>, why: &str) -> ! {
+pub(crate) fn shut_down(cv: &mut Canvas, fb: Option<&mut Fb>, why: &str) -> ! {
     crate::log(&format!("powering off ({why})"));
-    app.cv.px.fill(BLACK);
+    cv.clear(BLACK);
     if let Some(fb) = fb {
-        fb.blit(&app.cv);
+        fb.blit(cv);
     }
     let _ = fs::write("/sys/class/backlight/panel/brightness", "0");
     crate::poweroff()
