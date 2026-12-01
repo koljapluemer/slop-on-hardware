@@ -96,6 +96,15 @@ pub enum Wt {
     Bold = 2,
 }
 
+const SRCS: [&[u8]; 6] = [
+    include_bytes!("../assets/fonts/NotoSans-Regular.ttf"),
+    include_bytes!("../assets/fonts/NotoSans-SemiBold.ttf"),
+    include_bytes!("../assets/fonts/NotoSans-Bold.ttf"),
+    include_bytes!("../assets/fonts/NotoSansSC-Regular.otf"),
+    include_bytes!("../assets/fonts/NotoSansSC-Bold.otf"),
+    include_bytes!("../assets/fonts/NotoNaskhArabic-Regular.ttf"),
+];
+
 pub struct Fonts {
     fonts: Vec<Font>,
     cache: HashMap<(u8, char, u16), (Metrics, Vec<u8>)>,
@@ -104,25 +113,27 @@ pub struct Fonts {
 const ARABIC_FACE: u8 = 5;
 
 impl Fonts {
+    /// Per-face parse times (for `/init bench`).
+    pub fn bench() -> Vec<std::time::Duration> {
+        SRCS.iter()
+            .map(|b| {
+                let t = std::time::Instant::now();
+                let _ = Font::from_bytes(*b, FontSettings::default());
+                t.elapsed()
+            })
+            .collect()
+    }
+
+    /// fontdue parses every outline up front: ~200 ms for all faces at boot
+    /// with dlmalloc (twice that with musl's malloc, whose lock also makes
+    /// parsing the faces on parallel threads slower, not faster).
     pub fn load() -> Fonts {
-        let srcs: [&[u8]; 6] = [
-            include_bytes!("../assets/fonts/NotoSans-Regular.ttf"),
-            include_bytes!("../assets/fonts/NotoSans-SemiBold.ttf"),
-            include_bytes!("../assets/fonts/NotoSans-Bold.ttf"),
-            include_bytes!("../assets/fonts/NotoSansSC-Regular.otf"),
-            include_bytes!("../assets/fonts/NotoSansSC-Bold.otf"),
-            include_bytes!("../assets/fonts/NotoNaskhArabic-Regular.ttf"),
-        ];
-        // fontdue parses every outline up front (~300 ms in total on one core at
-        // boot): spread the faces over the cores.
-        let fonts = std::thread::scope(|sc| {
-            let hs: Vec<_> = srcs
-                .iter()
-                .map(|b| sc.spawn(move || Font::from_bytes(*b, FontSettings::default()).expect("embedded font")))
-                .collect();
-            hs.into_iter().map(|h| h.join().unwrap()).collect()
-        });
+        let fonts = SRCS.iter().map(|b| Font::from_bytes(*b, FontSettings::default()).expect("embedded font")).collect();
         Fonts { fonts, cache: HashMap::new() }
+    }
+
+    fn font(&self, face: usize) -> &Font {
+        &self.fonts[face]
     }
 
     /// Latin/Cyrillic face for the weight, falling back to the CJK face;
@@ -131,7 +142,7 @@ impl Fonts {
         let i = w as usize;
         if arabic::is_arabic(c) {
             ARABIC_FACE
-        } else if c == ' ' || self.fonts[i].lookup_glyph_index(c) != 0 {
+        } else if c == ' ' || self.font(i).lookup_glyph_index(c) != 0 {
             i as u8
         } else if w == Wt::Regular {
             3
@@ -142,10 +153,10 @@ impl Fonts {
 
     fn glyph(&mut self, c: char, w: Wt, px: f32) -> &(Metrics, Vec<u8>) {
         let f = self.face(c, w);
-        let fonts = &self.fonts;
+        let font = &self.fonts[f as usize];
         self.cache
             .entry((f, c, (px * 4.0) as u16))
-            .or_insert_with(|| fonts[f as usize].rasterize(c, px))
+            .or_insert_with(|| font.rasterize(c, px))
     }
 
     pub fn width(&mut self, s: &str, w: Wt, px: f32) -> f32 {
@@ -350,7 +361,7 @@ mod tests {
                     };
                     for g in glyphs.into_iter().filter(|&g| g != ' ') {
                         let face = f.face(g, Wt::Regular) as usize;
-                        assert!(f.fonts[face].lookup_glyph_index(g) != 0, "{}: {s:?} needs U+{:04X}", d.key, g as u32);
+                        assert!(f.font(face as usize).lookup_glyph_index(g) != 0, "{}: {s:?} needs U+{:04X}", d.key, g as u32);
                     }
                 }
             }

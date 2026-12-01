@@ -515,16 +515,19 @@ impl App {
 
 /// `/init bench` (from the shell): time the startup work done before the first frame.
 pub fn bench() {
+    if std::env::args().any(|a| a == "faces") {
+        println!("per face (serial): {:?}", Fonts::bench());
+    }
     let t = Instant::now();
-    let _ = Fonts::load();
-    let a = t.elapsed();
     let mut app = App::new(unix_now());
+    let a = t.elapsed();
+    app.render(unix_now());
     let b = t.elapsed();
     app.render(unix_now());
-    println!("fonts {a:?}, App::new {:?}, first render {:?}", b - a, t.elapsed() - b);
+    println!("App::new {a:?}, first render {:?} (total {b:?}), second render {:?}", b - a, t.elapsed() - b);
 }
 
-/// Build the app (font parsing dominates, ~0.2 s) on another thread while
+/// Build the app (decks, SD card; fonts parse on their own threads) on another thread while
 /// init carries on bringing up the framebuffer; `run` takes the handle.
 pub fn prepare() -> JoinHandle<App> {
     std::thread::spawn(|| App::new(unix_now()))

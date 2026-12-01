@@ -25,7 +25,7 @@ The PID 1 also *is* the flashcard app. Roadmap: `doc/roadmap.md`.
 ## Power management
 
 **Decision (2026-12-01): the "off" state is a full power-off, not deep sleep.** Cold boot is fast
-(kernel → first frame in ~2.35 s, plus ~2–2.5 s of bootloader; see Boot time), off-drain is near zero, and power-on
+(kernel → first frame in ~2.3 s, plus ~2–2.5 s of bootloader; see Boot time), off-drain is near zero, and power-on
 is done by the PMIC, so wake sources/wakelocks don't matter. Screen-off (early-suspend, below) is only
 the short-pause state; the app holds wakelock `fcinit` meanwhile so its power-off countdown keeps running.
 
@@ -93,10 +93,13 @@ blue = framebuffer ok. USB gadget setup runs in the background; its result is on
 | Power → kernel start (SBOOT) | ~2–2.5 s | wall clock vs. uptime, ±1 s. Off limits (never flash SBOOT). |
 | Kernel init → PID 1 | 1.97 s | Stock drivers (USB core ~220 ms, SM5701/touchkey ~310 ms, SD/eMMC/Wi-Fi SDIO, audio …). |
 | PID 1 → framebuffer | ~130 ms | Mostly the panel driver on FBIOBLANK unblank. |
-| App build (fonts, decks, SD) | ~290 ms | Runs on a thread during fb bring-up; fontdue parsing the 5 fonts dominates (parsed in parallel). |
-| First frame | 2.35 s after kernel start | Was ~2.70 s with serial USB/app setup. |
+| App build (fonts, decks, SD) | ~280 ms | Runs on a thread during fb bring-up; fontdue parsing the 6 fonts (~200 ms) dominates. |
+| First frame | 2.29 s after kernel start | Was ~2.8 s with serial USB/app setup and musl malloc. |
 
 - The bootloader **replaces** the boot.img cmdline (`/proc/cmdline` has `console=null loglevel=0 …`,
   not our `console=ttyS1`), so cmdline tweaks (`quiet`, `lpj=`, `initcall_debug`) can't be used.
-- `/init bench` (from the shell, e.g. a copy in /tmp) times font parsing, `App::new` and a render.
+- `/init bench [faces]` (from the shell, e.g. a copy in /tmp) times `App::new` and the first renders;
+  `faces` adds per-font serial parse times.
+- Allocator: dlmalloc instead of musl's malloc halves font parsing (450 → 205 ms serial). Parsing faces
+  on parallel threads was *slower* with either allocator (lock contention), so it is serial again.
 - Remaining lever: a self-built kernel with unused drivers removed (Samsung open-source SM-J200H tree).

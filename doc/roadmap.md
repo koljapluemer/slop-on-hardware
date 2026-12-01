@@ -24,8 +24,8 @@ unplugging powers off.
       (2026-12-01; `deploy.py` now defaults to KERNEL, RECOVERY keeps a fallback copy).
 - [ ] Optional: reformat `userdata` (p27) as ext4 for our own use (see 5.); SYSTEM can stay as is.
 - [ ] Replace the boot-stage test pattern with a quiet splash (or nothing).
-- [x] Boot time: app/USB setup off the critical path, fonts parsed in parallel (first frame 2.70 → 2.35 s
-      after kernel start). See NOTES.md "Boot time".
+- [x] Boot time: app/USB setup off the critical path, dlmalloc for faster font parsing (first frame
+      ~2.8 → 2.29 s after kernel start). See NOTES.md "Boot time".
 - [ ] Boot time: self-built kernel without Wi-Fi/BT/modem/audio/sensor drivers (kernel init is 1.97 s).
 - [ ] Clock: on-device "set date/time" UI when the RTC is invalid; auto-set on every deploy.
 - [ ] Optional: disable the root serial shell in a "release" build.

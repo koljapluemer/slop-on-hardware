@@ -11,6 +11,10 @@
 //! Also usable as a helper from the shell: `/init reboot [download|recovery]`,
 //! `/init poweroff`.
 
+// musl's malloc is slow: font parsing at boot takes half the time with dlmalloc.
+#[global_allocator]
+static ALLOC: dlmalloc::GlobalDlmalloc = dlmalloc::GlobalDlmalloc;
+
 mod app;
 mod charger;
 mod arabic;
