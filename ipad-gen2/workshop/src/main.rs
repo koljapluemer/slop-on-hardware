@@ -9,9 +9,10 @@ static ALLOC: dlmalloc::GlobalDlmalloc = dlmalloc::GlobalDlmalloc;
 
 mod app;
 mod board;
+mod device;
 mod gfx;
 
-use app::{App, Target};
+use app::{App, Power, Target};
 use std::fs::File;
 use std::io::Read;
 use std::os::fd::AsRawFd;
@@ -24,7 +25,12 @@ const BTN_TOUCH: u16 = 330;
 const ABS_MT_POSITION_X: u16 = 0x35;
 const ABS_MT_POSITION_Y: u16 = 0x36;
 const ABS_MT_TRACKING_ID: u16 = 0x39;
-const EVIOCGRAB: u32 = 0x4004_4590;
+const EV_SW: u16 = 5;
+const KEY_HOME: u16 = 172;
+const KEY_POWER: u16 = 116;
+const KEY_VOLUMEUP: u16 = 115;
+const KEY_VOLUMEDOWN: u16 = 114;
+const SW_MUTE_DEVICE: u16 = 14;
 const KDSETMODE: u32 = 0x4B3A;
 const KD_GRAPHICS: i32 = 1;
 
@@ -69,7 +75,10 @@ fn main() {
     if std::env::args().any(|a| a == "--bench") {
         return bench(&mut app);
     }
+    let mut keys = device::buttons().expect("take gpio-keys (stop p105-keys first)");
+    let mut brightness = device::brightness_mode(&keys);
     let mut fb = gfx::Fb::open().expect("open /dev/fb0");
+    app.battery = device::Battery::read();
     app.render();
     fb.blit(&app.cv);
     println!("first frame after {:?}", t0.elapsed());
@@ -77,7 +86,7 @@ fn main() {
     let (dev, (x0, x1), (y0, y1)) = touchscreen().expect("no touchscreen");
     let fd = dev.as_raw_fd();
     // ours alone: fbkeyboard (if still running) must not type into the console
-    unsafe { libc::ioctl(fd, EVIOCGRAB as _, 1) };
+    unsafe { libc::ioctl(fd, device::EVIOCGRAB as _, 1) };
     let (w, h) = (gfx::W, gfx::H);
 
     let (mut x, mut y) = (0, 0);
@@ -86,22 +95,75 @@ fn main() {
     let mut last = Instant::now();
     let mut buf = [0u8; 16 * 64]; // struct input_event: 16 bytes on 32-bit
     let mut dev = dev;
+    let mut battery_check = Instant::now();
+    let mut shutdown_started = None;
+    let mut poll = [
+        libc::pollfd { fd: keys.as_raw_fd(), events: libc::POLLIN, revents: 0 },
+        libc::pollfd { fd, events: libc::POLLIN, revents: 0 },
+    ];
     loop {
-        let mut pfd = libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
-        if unsafe { libc::poll(&mut pfd, 1, 1000) } <= 0 {
-            if last.elapsed() > IDLE && !app.is_home() {
-                app.reset();
-                app.render();
-                fb.blit(&app.cv);
+        if unsafe { libc::poll(poll.as_mut_ptr(), poll.len() as _, 1000) } < 0 {
+            continue;
+        }
+        let mut dirty = false;
+        if battery_check.elapsed() >= Duration::from_secs(5) {
+            battery_check = Instant::now();
+            let battery = device::Battery::read();
+            if battery != app.battery {
+                app.battery = battery;
+                dirty = true;
             }
+        }
+        if shutdown_started.is_some_and(|start: Instant| start.elapsed() >= Duration::from_secs(10)) {
+            shutdown_started = None;
+            app.power = Power::Failed;
+            last = Instant::now();
+            dirty = true;
+        }
+        if poll[0].revents & libc::POLLIN != 0 {
+            if let Ok(len) = keys.read(&mut buf) {
+                for (ty, code, val) in events(&buf[..len]) {
+                    match (ty, code, val) {
+                        (EV_KEY, KEY_HOME | KEY_POWER, 1) if app.power != Power::Pending => {
+                            if code == KEY_HOME {
+                                app.reset();
+                            } else if app.power == Power::Normal {
+                                app.power = Power::Confirm;
+                            } else {
+                                app.power = Power::Normal;
+                            }
+                            touch = None;
+                            app.pressed = None;
+                            last = Instant::now();
+                            dirty = true;
+                        }
+                        (EV_SW, SW_MUTE_DEVICE, value) => brightness = value != 0,
+                        (EV_KEY, KEY_VOLUMEUP | KEY_VOLUMEDOWN, 1 | 2) => {
+                            if let Err(err) = device::adjust(code == KEY_VOLUMEUP, brightness) {
+                                eprintln!("volume/backlight: {err}");
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+        if last.elapsed() > IDLE && app.power != Power::Pending && (!app.is_home() || app.power != Power::Normal) {
+            app.reset();
+            touch = None;
+            dirty = true;
+        }
+        // Update targets before processing any touch queued with a button press.
+        if dirty {
+            app.render();
+            fb.blit(&app.cv);
+        }
+        if poll[1].revents & libc::POLLIN == 0 {
             continue;
         }
         let Ok(len) = dev.read(&mut buf) else { continue };
         let mut dirty = false;
-        for e in buf[..len].chunks_exact(16) {
-            let ty = u16::from_ne_bytes([e[8], e[9]]);
-            let code = u16::from_ne_bytes([e[10], e[11]]);
-            let val = i32::from_ne_bytes([e[12], e[13], e[14], e[15]]);
+        for (ty, code, val) in events(&buf[..len]) {
             match (ty, code) {
                 (EV_ABS, ABS_MT_POSITION_X) => x = (val - x0) * (w - 1) / (x1 - x0),
                 (EV_ABS, ABS_MT_POSITION_Y) => y = (val - y0) * (h - 1) / (y1 - y0),
@@ -155,15 +217,37 @@ fn main() {
                         dirty = true;
                     }
                     was = touching;
+                    if app.power == Power::Pending && shutdown_started.is_none() {
+                        break;
+                    }
                 }
                 _ => {}
             }
         }
-        if dirty {
+        if dirty || (app.power == Power::Pending && shutdown_started.is_none()) {
             app.render();
             fb.blit(&app.cv);
         }
+        if app.power == Power::Pending && shutdown_started.is_none() {
+            match device::poweroff() {
+                Ok(()) => shutdown_started = Some(Instant::now()),
+                Err(err) => {
+                    eprintln!("poweroff: {err}");
+                    app.power = Power::Failed;
+                    app.render();
+                    fb.blit(&app.cv);
+                }
+            }
+        }
     }
+}
+
+fn events(buf: &[u8]) -> impl Iterator<Item = (u16, u16, i32)> + '_ {
+    buf.chunks_exact(16).map(|event| (
+        u16::from_ne_bytes([event[8], event[9]]),
+        u16::from_ne_bytes([event[10], event[11]]),
+        i32::from_ne_bytes([event[12], event[13], event[14], event[15]]),
+    ))
 }
 
 /// Render times of the heavy screens (`workshop --bench`, no screen needed).

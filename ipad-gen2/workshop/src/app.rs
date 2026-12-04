@@ -6,6 +6,7 @@
 //! records every tappable rectangle, so hit-testing always matches the screen.
 
 use crate::board::{Board, Sticker, WALL_RGB};
+use crate::device::{Battery, ChargeStatus};
 use crate::gfx::{Canvas, Fonts, Pixmap, Rgb, Wt, H, W};
 
 // ---- palette ------------------------------------------------------------------
@@ -69,6 +70,8 @@ pub enum Target {
     List,
     Chip(usize),
     ListArea,
+    CancelPower,
+    ConfirmPower,
 }
 
 #[derive(Clone, Copy)]
@@ -85,7 +88,17 @@ impl Rect {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Power {
+    Normal,
+    Confirm,
+    Pending,
+    Failed,
+}
+
 pub struct App {
+    pub battery: Battery,
+    pub power: Power,
     pub board: Board,
     pub cv: Canvas,
     fonts: Fonts,
@@ -115,6 +128,8 @@ impl App {
             _ => None,
         };
         App {
+            battery: Battery::default(),
+            power: Power::Normal,
             photo,
             scaled: Vec::new(),
             board,
@@ -131,8 +146,9 @@ impl App {
         }
     }
 
-    /// Back to the start screen (after the kiosk sat idle).
+    /// Back to the start screen.
     pub fn reset(&mut self) {
+        self.power = Power::Normal;
         self.query.clear();
         self.results.clear();
         self.sel = None;
@@ -224,6 +240,8 @@ impl App {
                 self.sel = self.results.first().copied();
                 self.typing = false;
             }
+            Target::CancelPower => self.power = Power::Normal,
+            Target::ConfirmPower => self.power = Power::Pending,
             Target::ListArea => {}
         }
     }
@@ -280,6 +298,28 @@ impl App {
             self.wall(x, y, W - x - 14, H - y - 12, false);
         }
         self.render_header();
+        if self.power != Power::Normal {
+            self.render_power();
+        }
+    }
+
+    fn render_power(&mut self) {
+        self.targets.clear();
+        let (x, y, w, h) = (282, 274, 460, 220);
+        self.cv.rrect(x - 2, y - 2, w + 4, h + 4, 22.0, DIM);
+        self.cv.rrect(x, y, w, h, 20.0, PANEL);
+        let (title, message) = match self.power {
+            Power::Confirm => ("iPad ausschalten?", "Das iPad wird vollständig ausgeschaltet."),
+            Power::Pending => ("iPad wird ausgeschaltet …", "Bitte warten."),
+            Power::Failed => ("Ausschalten fehlgeschlagen", "Bitte erneut versuchen."),
+            Power::Normal => return,
+        };
+        self.text_c(W / 2, y + 56, title, Wt::Bold, 29.0, TEXT);
+        self.text_c(W / 2, y + 95, message, Wt::Regular, 19.0, MUTED);
+        if self.power != Power::Pending {
+            self.pill(x + 24, y + 138, 52, "Abbrechen", 20.0, TEXT, KEY, Some(Target::CancelPower));
+            self.pill(x + 244, y + 138, 52, "Ausschalten", 20.0, INK, ACCENT, Some(Target::ConfirmPower));
+        }
     }
 
     fn render_header(&mut self) {
@@ -325,8 +365,32 @@ impl App {
             self.cv.line(cxf - d, cyf + d, cxf + d, cyf - d, 2.4, TEXT);
             self.target(fx + fw - 52, fy, 52, fh, Target::Clear);
         }
-        // right side: title or hit count
-        let rx = W - 20;
+        let rx = W - 18;
+        let (status, color) = match self.battery.status {
+            ChargeStatus::Charging => ("Lädt", Rgb::hex(0x93c46a)),
+            ChargeStatus::Discharging => ("Akkubetrieb", TEXT),
+            ChargeStatus::Full => ("Voll", Rgb::hex(0x93c46a)),
+            ChargeStatus::NotCharging => ("Lädt nicht", TEXT),
+            ChargeStatus::Unknown => ("Status unbekannt", MUTED),
+        };
+        let level = self.battery.percent.map_or_else(|| "—".into(), |n| format!("{n} %"));
+        let color = match self.battery.percent {
+            Some(0..=15) if self.battery.status != ChargeStatus::Charging => Rgb::hex(0xe48585),
+            _ => color,
+        };
+        let width = self.text_r(rx, 34, &level, Wt::Bold, 21.0, color);
+        let bx = rx - width - 41;
+        self.cv.rrect(bx, 17, 29, 17, 3.0, color);
+        self.cv.rrect(bx + 2, 19, 25, 13, 1.0, BG);
+        self.cv.rect(bx + 30, 22, 3, 7, color);
+        if let Some(n) = self.battery.percent {
+            self.cv.rect(bx + 4, 21, (21 * i32::from(n) + 99) / 100, 9, color);
+        }
+        self.text_r(rx, 57, status, Wt::Regular, 15.0, MUTED);
+        self.cv.rect(W - 168, 15, 1, 46, LINE);
+
+        // Title or hit count beside the battery status.
+        let rx = W - 186;
         if self.typing && !self.query.is_empty() {
             let n = self.results.len();
             let s = match n {

@@ -5,6 +5,11 @@ as `4k7`, `4,7 kΩ` and `100nF` work too), and see which drawer of which cabinet
 can also tap any drawer on the wall to see what is in it. Draws straight to `/dev/fb0` and reads the touchscreen
 itself. It returns to the start screen after 90 s without a touch.
 
+- **Home** returns to the start screen and clears the current search.
+- **Power** opens the shutdown dialog. Tap **Ausschalten** to shut down the iPad or
+  **Abbrechen** to keep working.
+- The header shows the battery percentage and whether it is charging. It refreshes every five seconds.
+
 - **Typing**: on-screen QWERTZ keyboard with a number row and Ω/µ, a result list ordered by
   relevance with the place of each part, and a small wall with every hit lit.
 - **Browsing**: the drawer's label, English name and synonyms; its cabinet close up with all labels;
@@ -30,11 +35,11 @@ build warning), so a fresh clone still builds. Re-export and rebuild after editi
 ## Build and run
 
 ```sh
-./run.sh            # build, copy to the iPad over the USB link, stop fbkeyboard, start
+./run.sh            # build, copy to the iPad over the USB link, stop fbkeyboard and p105-keys, start
 ```
 
 Linux must be booted on the iPad (see `../NOTES.md`). The app runs from `/tmp` (RAM root) and is
-gone after a reboot. `p105-keys` keeps the buttons (backlight, volume).
+gone after a reboot. The side switch still selects whether the volume buttons adjust sound or backlight.
 
 - Host previews of all screens: `PREVIEW_DIR=/some/dir cargo test --release --target x86_64-unknown-linux-gnu -- --ignored previews`
   (writes `.ppm` files).
