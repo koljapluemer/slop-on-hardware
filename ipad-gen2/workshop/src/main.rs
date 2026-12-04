@@ -36,6 +36,8 @@ const KD_GRAPHICS: i32 = 1;
 
 /// Back to the start screen after this long without a touch.
 const IDLE: Duration = Duration::from_secs(90);
+/// Power held this long opens the shutdown dialog; shorter is sleep / wake.
+const POWER_HOLD: Duration = Duration::from_millis(1000);
 /// A touch that moves less than this is a tap, not a drag.
 const SLOP: i32 = 14;
 
@@ -97,12 +99,16 @@ fn main() {
     let mut dev = dev;
     let mut battery_check = Instant::now();
     let mut shutdown_started = None;
+    // Sleep is the backlight off with touches ignored; the system keeps running.
+    let mut asleep = false;
+    let mut power_down: Option<Instant> = None;
     let mut poll = [
         libc::pollfd { fd: keys.as_raw_fd(), events: libc::POLLIN, revents: 0 },
         libc::pollfd { fd, events: libc::POLLIN, revents: 0 },
     ];
     loop {
-        if unsafe { libc::poll(poll.as_mut_ptr(), poll.len() as _, 1000) } < 0 {
+        let timeout = power_down.map_or(1000, |t| POWER_HOLD.saturating_sub(t.elapsed()).as_millis() as i32);
+        if unsafe { libc::poll(poll.as_mut_ptr(), poll.len() as _, timeout) } < 0 {
             continue;
         }
         let mut dirty = false;
@@ -120,18 +126,43 @@ fn main() {
             last = Instant::now();
             dirty = true;
         }
+        // Power held long enough: the shutdown dialog, without waiting for release.
+        if power_down.is_some_and(|t| t.elapsed() >= POWER_HOLD) {
+            power_down = None;
+            if app.power != Power::Pending {
+                wake(&mut asleep);
+                app.power = Power::Confirm;
+                touch = None;
+                app.pressed = None;
+                last = Instant::now();
+                dirty = true;
+            }
+        }
         if poll[0].revents & libc::POLLIN != 0 {
             if let Ok(len) = keys.read(&mut buf) {
                 for (ty, code, val) in events(&buf[..len]) {
                     match (ty, code, val) {
-                        (EV_KEY, KEY_HOME | KEY_POWER, 1) if app.power != Power::Pending => {
-                            if code == KEY_HOME {
-                                app.reset();
-                            } else if app.power == Power::Normal {
-                                app.power = Power::Confirm;
+                        (EV_KEY, KEY_POWER, 1) => power_down = Some(Instant::now()),
+                        // Released before POWER_HOLD: a tap, sleep or wake.
+                        (EV_KEY, KEY_POWER, 0) if power_down.take().is_some() && app.power != Power::Pending => {
+                            if asleep {
+                                wake(&mut asleep);
                             } else {
-                                app.power = Power::Normal;
+                                // wake up to the start screen, not to a half-typed search
+                                app.reset();
+                                match device::screen(false) {
+                                    Ok(()) => asleep = true,
+                                    Err(err) => eprintln!("screen off: {err}"),
+                                }
                             }
+                            touch = None;
+                            app.pressed = None;
+                            last = Instant::now();
+                            dirty = true;
+                        }
+                        (EV_KEY, KEY_HOME, 1) if app.power != Power::Pending => {
+                            wake(&mut asleep);
+                            app.reset();
                             touch = None;
                             app.pressed = None;
                             last = Instant::now();
@@ -162,6 +193,11 @@ fn main() {
             continue;
         }
         let Ok(len) = dev.read(&mut buf) else { continue };
+        if asleep {
+            // a finger on the dark glass does nothing
+            (touching, was, touch) = (false, false, None);
+            continue;
+        }
         let mut dirty = false;
         for (ty, code, val) in events(&buf[..len]) {
             match (ty, code) {
@@ -238,6 +274,14 @@ fn main() {
                     fb.blit(&app.cv);
                 }
             }
+        }
+    }
+}
+
+fn wake(asleep: &mut bool) {
+    if std::mem::take(asleep) {
+        if let Err(err) = device::screen(true) {
+            eprintln!("screen on: {err}");
         }
     }
 }

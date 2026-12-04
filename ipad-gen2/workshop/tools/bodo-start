@@ -1,0 +1,17 @@
+#!/bin/sh
+# The digitizer firmware loads asynchronously during Cascadia startup.
+attempt=0
+while [ "$attempt" -lt 20 ]; do
+    for event in /sys/class/input/event*; do
+        if [ -c /dev/fb0 ] &&
+           [ -c "/dev/input/${event##*/}" ] &&
+           [ "$(cat "$event/device/name" 2>/dev/null)" = "S5L8940X Capacitive TouchScreen" ]; then
+            echo 0 > /sys/class/backlight/apple-pmu-wled/bl_power
+            exec /usr/local/bin/workshop
+        fi
+    done
+    attempt=$((attempt + 1))
+    sleep 1
+done
+echo "Bodo: framebuffer or touchscreen did not appear" >&2
+exit 1

@@ -1,0 +1,40 @@
+#!/bin/sh
+# Hand over to Linux as early in the iOS boot as possible.
+# To stay in iOS: press (or hold, then release) a volume button while iOS
+# starts, or create the escape file from SSH or MTerminal.
+dir=/usr/local/cascadia
+escape=/var/mobile/.bodo-stay-in-ios
+
+# seconds since the kernel started, for the log
+since_boot() {
+    boot=$(sysctl -n kern.boottime | sed 's/^{ sec = \([0-9]*\),.*/\1/')
+    echo "$(($(date +%s) - boot)) s"
+}
+
+stay() {
+    echo "Bodo: $1, staying in iOS ($(since_boot))"
+    exit 0
+}
+
+echo "Bodo: started $(date) ($(since_boot))"
+
+[ ! -e "$escape" ] || stay "escape file present"
+"$dir/bodo-escape" 6 60
+case $? in
+    0) stay "volume button pressed" ;;
+    1) ;;
+    *) # no button escape: the old 60 s window for the escape file
+       echo "Bodo: button escape unavailable, waiting 60 s"
+       sleep 60 ;;
+esac
+[ ! -e "$escape" ] || stay "escape file present"
+
+# powerd may not take requests yet this early
+tries=0
+until "$dir/bodo-wake" 30; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 20 ] || stay "no wake could be scheduled"
+    sleep 1
+done
+echo "Bodo: handing over to Linux ($(since_boot))"
+exec /usr/bin/linux

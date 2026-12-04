@@ -1,0 +1,5 @@
+#!/bin/sh
+# One-shot iOS launcher. Stay in iOS if the wake could not be scheduled.
+set -e
+/usr/local/cascadia/bodo-wake
+exec /usr/bin/linux

@@ -5,9 +5,10 @@ as `4k7`, `4,7 kΩ` and `100nF` work too), and see which drawer of which cabinet
 can also tap any drawer on the wall to see what is in it. Draws straight to `/dev/fb0` and reads the touchscreen
 itself. It returns to the start screen after 90 s without a touch.
 
-- **Home** returns to the start screen and clears the current search.
-- **Power** opens the shutdown dialog. Tap **Ausschalten** to shut down the iPad or
-  **Abbrechen** to keep working.
+- **Home** returns to the start screen and clears the current search (and wakes the screen).
+- **Power**, pressed briefly, puts the screen to sleep (backlight off, touches ignored; Linux
+  keeps running) and wakes it again on the start screen. Held for 1 s it opens the shutdown
+  dialog. Tap **Ausschalten** to shut down the iPad or **Abbrechen** to keep working.
 - The header shows the battery percentage and whether it is charging. It refreshes every five seconds.
 
 - **Typing**: on-screen QWERTZ keyboard with a number row and Ω/µ, a result list ordered by
@@ -49,6 +50,59 @@ gone after a reboot. The side switch still selects whether the volume buttons ad
 
 ## Not done yet
 
-- Starting at boot without the laptop (see `../doc/roadmap.md` §4). For now it is `run.sh` after each boot.
+- Booting into Linux without the laptop (see `../doc/roadmap.md` §4).
 - Cabinets in one wall column are assumed to stack top to bottom in the order
   of `cabinets.json`, as on the prototype's board page.
+
+## Start Bodo when Linux boots
+
+With a built Cascadia k93 checkout and an exported `data/board.tsv`, assemble a
+separate kiosk bundle from this directory:
+
+```sh
+./tools/build-kiosk.sh /data/ipad/Project-Cascadia /tmp/bodo-k93-bundle.bin
+```
+
+The bundle includes the ARM executable with the cabinet data embedded. Cascadia
+keeps its USB console and SSH, waits for the display and touchscreen, then starts
+Bodo in place of its on-screen keyboard and local console. If Bodo exits, Linux
+retries after five seconds. The runtime log is `/tmp/workshop.log` on the iPad.
+The output includes the device-specific Cascadia overlay and should be kept private.
+
+This is Linux-side autostart. The transition from an ordinary iOS restart to
+Linux is still open, as is testing the kiosk bundle on the iPad.
+
+To install that bundle for the laptop-free boot test, first boot the iPad into
+iOS and connect it over USB:
+
+```sh
+./tools/install-kiosk.sh install /data/ipad/Project-Cascadia /tmp/bodo-k93-bundle.bin
+```
+
+The installer stages the selected bundle separately from Cascadia's default
+USB build. It copies the boot files to the iOS System partition. Once it
+finishes, unplug USB, run `linux` as root from the iPad's iOS terminal, and
+press Home if the display stays dark. A wake without pressing Home and a
+handoff on ordinary restart still need verification.
+
+### Starting Linux from an iOS restart
+
+`tools/build-wake.sh OUT_DIR` builds the two iOS helpers into `OUT_DIR`: `bodo-wake`
+(schedules a PMU wake, standing in for the Home press after kloader) and `bodo-escape`
+(watches the volume buttons). It uses clang, an ARMv7-capable cctools linker (`IOS_LD`) and
+`ldid` (`LDID`). With the iPad in iOS and `iproxy 2222:22` running:
+
+```sh
+IOS_LD=… LDID=… tools/build-wake.sh /tmp/bodo-ios
+tools/install-autoboot.sh install /tmp/bodo-ios     # or: uninstall
+```
+
+This installs `tools/bodo-autoboot` and its LaunchDaemon `tools/org.bodo.autoboot.plist`.
+`/usr/local/cascadia/bodo-linux` does the handoff once by hand.
+
+On each iOS boot the job starts as soon as launchd loads it. It waits for the HID event system
+(backboardd), then gives **6 seconds to press a volume button**. Holding one from power-on and
+letting go also counts. If nobody presses, it schedules the wake and runs `linux`.
+To stay in iOS on every boot, create `/var/mobile/.bodo-stay-in-ios`. If the button
+watch cannot start, the job falls back to the old 60 s wait for that file. Log:
+`/var/log/bodo-autoboot.log`.

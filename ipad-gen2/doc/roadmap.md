@@ -35,4 +35,5 @@ No storage of its own under Linux yet. Options:
 - [ ] Cascadia's `tools/k93-pcless.sh install`: puts the bundle on iOS's System partition and a
       `linux` command; boots Linux from iOS in ~30 s with no computer (Home press needed after
       the dark screen).
-- [ ] Ideally: start Linux automatically when iOS boots, or make the app reachable in one tap.
+- [x] Interim: LaunchDaemon + scheduled PMU wake + kloader (`workshop/tools/bodo-autoboot`), ~2 min of iOS per boot.
+- [ ] Skip iOS entirely: DRA v6 untethered iBoot exploit → our patched 8.4.1 iBoot → `upgrade` from System. Plan: `autoboot.md`.

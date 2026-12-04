@@ -108,6 +108,11 @@ pub fn adjust(up: bool, brightness: bool) -> io::Result<()> {
     }
 }
 
+/// Backlight off (FB_BLANK_POWERDOWN) or back on, as p105-keys does for Hold.
+pub fn screen(on: bool) -> io::Result<()> {
+    fs::write(format!("{BACKLIGHT}/bl_power"), if on { "0\n" } else { "4\n" })
+}
+
 /// BusyBox poweroff asks Cascadia stage2 to stop processes, sync and call
 /// the kernel's PMU power-off handler.
 pub fn poweroff() -> io::Result<()> {
