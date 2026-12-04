@@ -1,0 +1,12 @@
+# firmware downloads and partition backups (contain IMEI/radio calibration — never commit)
+/firmware/
+/*.zip
+# build products and scratch
+/build/
+/work/
+/init/target/
+/vendor/
+/.venv/
+__pycache__/
+# stray directory created by a download tool
+/~/
