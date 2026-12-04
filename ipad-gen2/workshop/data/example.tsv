@@ -1,0 +1,98 @@
+U	A	X1	cabinet	6	4	
+U	A	X2	cabinet	6	4	
+U	B	Y1	cabinet	9	3	
+U	C	Z1	cabinet	6	3	
+U	C	Z-door	other	0	0	Door
+C	X1	1	1	1	1	white	Stiftleisten	Pin headers	header|dupont
+C	X1	1	2	1	1	green	Sicherungen	Fuses	fuse
+C	X1	1	3	1	1	white	LEDs rot	Red LEDs	diode|leuchtdiode
+C	X1	1	4	1	1	white	Relais	Relays	relay
+C	X1	2	1	1	1	blue	Kabelbinder	Cable ties	zip tie
+C	X1	2	2	1	1	blue	LEDs rot	Red LEDs	diode|leuchtdiode
+C	X1	2	3	1	1	white	Kondensatoren 100 nF	100 nF capacitors	capacitor|kerko
+C	X1	2	4	1	1	none	LEDs grün	Green LEDs	diode
+C	X1	3	1	1	1	white	Schrumpfschlauch	Heat shrink tubing	shrink
+C	X1	3	2	1	1	white	Elkos	Electrolytic capacitors	capacitor
+C	X1	3	3	1	1	none	Relais	Relays	relay
+C	X1	3	4	1	1	blue	LEDs rot	Red LEDs	diode|leuchtdiode
+C	X1	4	1	1	1	white	Taster	Push buttons	button|switch
+C	X1	4	2	1	1	white	Quarze	Crystals	crystal|oscillator
+C	X1	4	3	1	1	blue	Quarze	Crystals	crystal|oscillator
+C	X1	4	4	1	1	white	Sicherungen	Fuses	fuse
+C	X1	5	1	1	1	white	Elkos	Electrolytic capacitors	capacitor
+C	X1	5	2	1	1	white	Relais	Relays	relay
+C	X1	5	3	1	1	none	Transistoren BC547	BC547 transistors	npn|transistor
+C	X1	5	4	1	1	blue	Schrauben M3	M3 screws	screw|bolt
+C	X1	6	1	1	1	blue	Taster	Push buttons	button|switch
+C	X1	6	2	1	1	blue	Transistoren BC547	BC547 transistors	npn|transistor
+C	X1	6	3	1	1	white	Muttern M3	M3 nuts	nut
+C	X1	6	4	1	1	blue	Quarze	Crystals	crystal|oscillator
+C	X2	1	1	1	1	yellow	Kondensatoren 100 nF	100 nF capacitors	capacitor|kerko
+C	X2	1	2	1	1	blue	Taster	Push buttons	button|switch
+C	X2	1	3	1	1	blue	LEDs grün	Green LEDs	diode
+C	X2	1	4	1	1	blue	LEDs rot	Red LEDs	diode|leuchtdiode
+C	X2	2	1	1	1	none	Kondensatoren 100 nF	100 nF capacitors	capacitor|kerko
+C	X2	2	2	1	1	none	Relais	Relays	relay
+C	X2	2	3	1	1	none	Stiftleisten	Pin headers	header|dupont
+C	X2	2	4	1	1	none	Quarze	Crystals	crystal|oscillator
+C	X2	3	1	1	1	yellow	Kabelbinder	Cable ties	zip tie
+C	X2	3	2	1	1	white	Elkos	Electrolytic capacitors	capacitor
+C	X2	3	3	1	1	white	Elkos	Electrolytic capacitors	capacitor
+C	X2	3	4	1	1	yellow	Quarze	Crystals	crystal|oscillator
+C	X2	4	1	1	1	none	Spannungsregler	Voltage regulators	7805|ldo
+C	X2	4	2	1	1	green	Stiftleisten	Pin headers	header|dupont
+C	X2	4	3	1	1	yellow	Potis 10 kΩ	10 kΩ potentiometers	pot|trimmer
+C	X2	4	4	1	1	white	Optokoppler	Optocouplers	optocoupler
+C	X2	5	1	1	1	blue	Taster	Push buttons	button|switch
+C	X2	5	2	1	1	white	Schrumpfschlauch	Heat shrink tubing	shrink
+C	X2	5	3	1	1	white	Stiftleisten	Pin headers	header|dupont
+C	X2	5	4	1	1	none			
+C	X2	6	1	1	1	white	Schrumpfschlauch	Heat shrink tubing	shrink
+C	X2	6	2	1	1	blue	LEDs grün	Green LEDs	diode
+C	X2	6	3	1	1	yellow	Quarze	Crystals	crystal|oscillator
+C	X2	6	4	1	1	green	Stiftleisten	Pin headers	header|dupont
+C	Y1	1	1	1	1	blue	Kabelbinder	Cable ties	zip tie
+C	Y1	1	2	1	1	none			
+C	Y1	1	3	1	1	none	Quarze	Crystals	crystal|oscillator
+C	Y1	2	1	1	1	white	LEDs grün	Green LEDs	diode
+C	Y1	2	2	1	1	none	Dioden 1N4148	1N4148 diodes	diode|signal diode
+C	Y1	2	3	1	1	white	LEDs grün	Green LEDs	diode
+C	Y1	3	1	1	1	green	Transistoren BC547	BC547 transistors	npn|transistor
+C	Y1	3	2	1	1	green	Quarze	Crystals	crystal|oscillator
+C	Y1	3	3	1	1	yellow	Potis 10 kΩ	10 kΩ potentiometers	pot|trimmer
+C	Y1	4	1	1	1	green	Sicherungen	Fuses	fuse
+C	Y1	4	2	1	1	white	Kabelbinder	Cable ties	zip tie
+C	Y1	4	3	1	1	yellow	Potis 10 kΩ	10 kΩ potentiometers	pot|trimmer
+C	Y1	5	1	1	1	blue	Muttern M3	M3 nuts	nut
+C	Y1	5	2	1	1	none	Taster	Push buttons	button|switch
+C	Y1	5	3	1	1	white	LEDs rot	Red LEDs	diode|leuchtdiode
+C	Y1	6	1	1	1	white	Transistoren BC547	BC547 transistors	npn|transistor
+C	Y1	6	2	1	1	none	Elkos	Electrolytic capacitors	capacitor
+C	Y1	6	3	1	1	none	Sicherungen	Fuses	fuse
+C	Y1	7	1	1	1	white	LEDs grün	Green LEDs	diode
+C	Y1	7	2	1	1	none	Potis 10 kΩ	10 kΩ potentiometers	pot|trimmer
+C	Y1	7	3	1	1	yellow	Relais	Relays	relay
+C	Y1	8	1	1	1	none	Schrauben M3	M3 screws	screw|bolt
+C	Y1	8	2	1	1	yellow	Relais	Relays	relay
+C	Y1	8	3	1	1	yellow	Schrumpfschlauch	Heat shrink tubing	shrink
+C	Y1	9	1	1	1	white	Sicherungen	Fuses	fuse
+C	Y1	9	2	1	1	white	Schrauben M3	M3 screws	screw|bolt
+C	Y1	9	3	1	1	white	Muttern M3	M3 nuts	nut
+C	Z1	1	1	1	1	green	Elkos	Electrolytic capacitors	capacitor
+C	Z1	1	2	1	1	white	Elkos	Electrolytic capacitors	capacitor
+C	Z1	1	3	1	1	none			
+C	Z1	2	1	1	1	white	Quarze	Crystals	crystal|oscillator
+C	Z1	2	2	1	1	yellow	Dioden 1N4148	1N4148 diodes	diode|signal diode
+C	Z1	2	3	1	1	white	Widerstände 1–10 Ω	Resistors 1–10 Ω	resistor
+C	Z1	3	1	1	1	blue	Schrumpfschlauch	Heat shrink tubing	shrink
+C	Z1	3	2	1	1	blue	Kabelbinder	Cable ties	zip tie
+C	Z1	3	3	1	1	yellow	Quarze	Crystals	crystal|oscillator
+C	Z1	4	1	1	1	green	Schrauben M3	M3 screws	screw|bolt
+C	Z1	4	2	1	1	blue	Spannungsregler	Voltage regulators	7805|ldo
+C	Z1	4	3	1	1	none	LEDs rot	Red LEDs	diode|leuchtdiode
+C	Z1	5	1	1	1	none	Relais	Relays	relay
+C	Z1	5	2	1	1	none	Sicherungen	Fuses	fuse
+C	Z1	5	3	1	1	white	Sicherungen	Fuses	fuse
+C	Z1	6	1	1	1	none			
+C	Z1	6	2	1	1	white	Sicherungen	Fuses	fuse
+C	Z1	6	3	1	1	white	Kondensatoren 100 nF	100 nF capacitors	capacitor|kerko

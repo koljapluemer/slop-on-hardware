@@ -8,6 +8,8 @@ jailbroken iOS 8.4.1, with the root filesystem in RAM. iOS stays installed; Linu
 - `doc/bringup.md` — how the iPad got from stock iOS 9.3.5 to Linux (incl. dead ends)
 - `doc/roadmap.md` — open work (porting the app)
 - `hello/` — first program: draws to `/dev/fb0`, dots where touched, logs input devices and keys
+- `workshop/` — **Bodo Replacement**, the makerspace parts finder (search a part, see its drawer on
+  the cabinet wall). Its real data is gitignored; see `workshop/README.md`
 
 Tools, IPSW and builds live outside the repo in `/data/ipad/` (Legacy-iOS-Kit, Project-Cascadia,
 the 8.4.1 IPSW, logs).
