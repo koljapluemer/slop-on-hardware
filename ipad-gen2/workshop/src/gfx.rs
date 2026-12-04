@@ -136,6 +136,83 @@ impl Canvas {
     }
 }
 
+// ---- pixmaps ------------------------------------------------------------------
+/// An image in the canvas's pixel format.
+pub struct Pixmap {
+    pub w: i32,
+    pub h: i32,
+    pub px: Vec<u32>,
+}
+
+impl Pixmap {
+    pub fn from_rgb(w: i32, h: i32, rgb: &[u8]) -> Option<Pixmap> {
+        (w > 0 && h > 0 && rgb.len() == (w * h * 3) as usize).then(|| Pixmap {
+            w,
+            h,
+            px: rgb.chunks_exact(3).map(|p| Rgb(p[0], p[1], p[2]).px()).collect(),
+        })
+    }
+
+    /// Resized by averaging the source pixels under each target pixel.
+    pub fn scaled(&self, w: i32, h: i32) -> Pixmap {
+        let (w, h) = (w.max(1), h.max(1));
+        let (fx, fy) = (self.w as f32 / w as f32, self.h as f32 / h as f32);
+        let span = |i: i32, f: f32, n: i32| {
+            let a = ((i as f32 * f) as i32).min(n - 1);
+            (a, (((i + 1) as f32 * f).ceil() as i32).clamp(a + 1, n))
+        };
+        let mut px = Vec::with_capacity((w * h) as usize);
+        for y in 0..h {
+            let (y0, y1) = span(y, fy, self.h);
+            for x in 0..w {
+                let (x0, x1) = span(x, fx, self.w);
+                let (mut r, mut g, mut b) = (0u32, 0u32, 0u32);
+                for yy in y0..y1 {
+                    for &p in &self.px[(yy * self.w + x0) as usize..(yy * self.w + x1) as usize] {
+                        r += p >> 16 & 0xff;
+                        g += p >> 8 & 0xff;
+                        b += p & 0xff;
+                    }
+                }
+                let n = ((y1 - y0) * (x1 - x0)) as u32;
+                px.push((r / n) << 16 | (g / n) << 8 | b / n);
+            }
+        }
+        Pixmap { w, h, px }
+    }
+}
+
+impl Canvas {
+    /// Copies the part (sx, sy, w, h) of `img` to (x, y), mixed towards `tint` by `t` (0..1).
+    pub fn pixmap(&mut self, img: &Pixmap, x: i32, y: i32, sx: i32, sy: i32, w: i32, h: i32, tint: Rgb, t: f32) {
+        let a = (t.clamp(0.0, 1.0) * 256.0) as u32;
+        let tint = [tint.0 as u32 * a, tint.1 as u32 * a, tint.2 as u32 * a];
+        for yy in 0..h {
+            let (dy, ry) = (y + yy, sy + yy);
+            if dy < 0 || dy >= H || ry < 0 || ry >= img.h {
+                continue;
+            }
+            for xx in 0..w {
+                let (dx, rx) = (x + xx, sx + xx);
+                if dx < 0 || dx >= W || rx < 0 || rx >= img.w {
+                    continue;
+                }
+                let p = img.px[(ry * img.w + rx) as usize];
+                let f = |s: u32, k: usize| ((s * (256 - a) + tint[k]) >> 8) & 0xff;
+                self.px[(dy * W + dx) as usize] = f(p >> 16 & 0xff, 0) << 16 | f(p >> 8 & 0xff, 1) << 8 | f(p & 0xff, 2);
+            }
+        }
+    }
+
+    /// Rectangle outline of thickness `t`, outside-in from (x, y, w, h).
+    pub fn outline(&mut self, x: i32, y: i32, w: i32, h: i32, t: i32, c: Rgb) {
+        self.rect(x, y, w, t, c);
+        self.rect(x, y + h - t, w, t, c);
+        self.rect(x, y + t, t, h - 2 * t, c);
+        self.rect(x + w - t, y + t, t, h - 2 * t, c);
+    }
+}
+
 // ---- text -------------------------------------------------------------------
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Wt {

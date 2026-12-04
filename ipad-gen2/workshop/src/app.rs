@@ -5,8 +5,8 @@
 //! (one drawer's details, its cabinet zoomed in, the big wall). Rendering
 //! records every tappable rectangle, so hit-testing always matches the screen.
 
-use crate::board::{Board, Sticker};
-use crate::gfx::{Canvas, Fonts, Rgb, Wt, H, W};
+use crate::board::{Board, Sticker, WALL_RGB};
+use crate::gfx::{Canvas, Fonts, Pixmap, Rgb, Wt, H, W};
 
 // ---- palette ------------------------------------------------------------------
 const BG: Rgb = Rgb::hex(0x0f141b);
@@ -97,6 +97,10 @@ pub struct App {
     pub pressed: Option<Target>,
     suggestions: Vec<(&'static str, usize)>,
     targets: Vec<(Rect, Target)>,
+    /// The flattened wall photo, when every cabinet is placed on it.
+    photo: Option<Pixmap>,
+    /// `photo` scaled to the sizes the walls are shown at.
+    scaled: Vec<Pixmap>,
 }
 
 impl App {
@@ -106,7 +110,13 @@ impl App {
             .map(|s| (*s, board.search(s).len()))
             .filter(|(_, n)| *n > 0)
             .collect();
+        let photo = match board.photo {
+            Some((w, h)) if board.photo_complete() => Pixmap::from_rgb(w, h, WALL_RGB),
+            _ => None,
+        };
         App {
+            photo,
+            scaled: Vec::new(),
             board,
             cv: Canvas::new(),
             fonts,
@@ -546,9 +556,30 @@ impl App {
         }
     }
 
+    /// Where the wall photo goes in (x, y, w, h): (x, y, w, h, scale).
+    fn photo_frame(&self, x: i32, y: i32, w: i32, h: i32, mini: bool) -> Option<(i32, i32, i32, i32, f32)> {
+        let p = self.photo.as_ref()?;
+        let col_hdr = if mini { 0 } else { 26 };
+        let s = (w as f32 / p.w as f32).min((h - col_hdr) as f32 / p.h as f32);
+        let (pw, ph) = ((p.w as f32 * s).round() as i32, (p.h as f32 * s).round() as i32);
+        Some((x + (w - pw) / 2, y + col_hdr, pw, ph, s))
+    }
+
     /// Unit rectangles of the wall laid out in (x, y, w, h); returns for each
-    /// unit (x, y, w, h, row height) and the column header height used.
+    /// unit (x, y, w, h, row height) and the column header height used. With
+    /// the photo, cabinets sit where they are on it and other units get no room.
     fn wall_layout(&self, x: i32, y: i32, w: i32, h: i32, mini: bool) -> (Vec<(i32, i32, i32, i32, f32)>, i32) {
+        if let Some((px, py, _, _, s)) = self.photo_frame(x, y, w, h, mini) {
+            let out = self.board.units.iter().map(|u| match u.at {
+                Some([ux, uy, uw, uh]) if u.cabinet => {
+                    let (x0, y0) = ((px as f32 + ux * s).round() as i32, (py as f32 + uy * s).round() as i32);
+                    let (x1, y1) = ((px as f32 + (ux + uw) * s).round() as i32, (py as f32 + (uy + uh) * s).round() as i32);
+                    (x0, y0, x1 - x0, y1 - y0, (y1 - y0) as f32 / u.rows as f32)
+                }
+                _ => (0, 0, 0, 0, 0.0),
+            });
+            return (out.collect(), py - y);
+        }
         let n = self.board.columns.len().max(1) as i32;
         let gap = if mini { 10 } else { 16 };
         let colw = (w - gap * (n - 1)) / n;
@@ -583,9 +614,22 @@ impl App {
         let (units, col_hdr) = self.wall_layout(x, y, w, h, mini);
         let searching = !self.query.trim().is_empty();
         let sel_unit = self.sel.map(|d| self.board.drawers[d].unit);
+        let frame = self.photo_frame(x, y, w, h, mini);
+        let photo = frame.is_some();
+        if let Some((px, py, pw, ph, _)) = frame {
+            if !self.scaled.iter().any(|p| p.w == pw && p.h == ph) {
+                let p = self.photo.as_ref().unwrap().scaled(pw, ph);
+                self.scaled.truncate(1); // the mini and the big wall
+                self.scaled.push(p);
+            }
+            // dimmed so that lit drawers (shown undimmed) stand out
+            let dim = if searching { 0.62 } else if self.sel.is_some() { 0.42 } else { 0.12 };
+            let img = self.scaled.iter().find(|p| p.w == pw && p.h == ph).unwrap();
+            self.cv.pixmap(img, px, py, 0, 0, pw, ph, BG, dim);
+        }
         if col_hdr > 0 {
             for c in 0..self.board.columns.len() {
-                let Some(u) = self.board.units.iter().position(|u| u.column == c) else { continue };
+                let Some(u) = (0..units.len()).find(|&i| self.board.units[i].column == c && units[i].2 > 0) else { continue };
                 let (ux, _, uw, _, _) = units[u];
                 let name = self.board.columns[c].clone();
                 self.text_c(ux + uw / 2, y + 18, &name, Wt::Bold, 18.0, MUTED);
@@ -595,6 +639,12 @@ impl App {
             let u = &self.board.units[ui];
             let (id, cabinet, rows, cols, note) = (u.id.clone(), u.cabinet, u.rows, u.cols, u.note.clone());
             let here = sel_unit == Some(ui);
+            if photo {
+                if cabinet {
+                    self.wall_photo_unit(ui, (ux, uy, uw, uh), frame.unwrap(), here, mini, searching);
+                }
+                continue;
+            }
             if !mini {
                 self.text(ux + 2, uy - 4, &id, Wt::SemiBold, 13.0, if here { ACCENT } else { DIM });
             }
@@ -667,6 +717,51 @@ impl App {
                     self.cv.rrect(cx, cy, cww, chh, 2.5, ACCENT);
                 }
             }
+        }
+    }
+
+    /// A cabinet on the wall photo: only lit drawers are drawn, undimmed and framed.
+    fn wall_photo_unit(&mut self, ui: usize, (ux, uy, uw, uh): (i32, i32, i32, i32), frame: (i32, i32, i32, i32, f32), here: bool, mini: bool, searching: bool) {
+        let (px, py, pw, ph, _) = frame;
+        let (rows, cols) = (self.board.units[ui].rows, self.board.units[ui].cols);
+        let (cw, rh) = (uw as f32 / cols as f32, uh as f32 / rows as f32);
+        if here && !mini {
+            self.cv.outline(ux - 4, uy - 4, uw + 8, uh + 8, 2, ACCENT);
+        }
+        let mut lit = Vec::new();
+        for di in 0..self.board.drawers.len() {
+            let dr = &self.board.drawers[di];
+            if dr.unit != ui {
+                continue;
+            }
+            let x0 = ux + (cw * (dr.col - 1) as f32).round() as i32;
+            let y0 = uy + (rh * (dr.row - 1) as f32).round() as i32;
+            let x1 = ux + (cw * (dr.col - 1 + dr.cs) as f32).round() as i32;
+            let y1 = uy + (rh * (dr.row - 1 + dr.rs) as f32).round() as i32;
+            let (cx, cy, cww, chh) = (x0, y0, x1 - x0, y1 - y0);
+            let is_sel = self.sel == Some(di);
+            if is_sel || (searching && self.results.contains(&di)) {
+                lit.push((cx, cy, cww, chh, is_sel));
+            }
+            self.targets.push((Rect { x: cx, y: cy, w: cww, h: chh }, Target::Drawer(di)));
+        }
+        let img = self.scaled.iter().find(|p| p.w == pw && p.h == ph).unwrap();
+        for &(cx, cy, cww, chh, _) in &lit {
+            self.cv.pixmap(img, cx, cy, cx - px, cy - py, cww, chh, BG, 0.0);
+        }
+        for (cx, cy, cww, chh, is_sel) in lit {
+            if is_sel {
+                let g = if mini { 3 } else { 4 };
+                self.cv.outline(cx - g, cy - g, cww + 2 * g, chh + 2 * g, g, TEXT);
+                self.cv.outline(cx, cy, cww, chh, 2, ACCENT);
+            } else {
+                self.cv.outline(cx, cy, cww, chh, if mini { 2 } else { 3 }, ACCENT);
+            }
+        }
+        if !mini {
+            let id = self.board.units[ui].id.clone();
+            let (fg, bg) = if here { (INK, ACCENT) } else { (TEXT, BG) };
+            self.pill(ux + 3, uy + 3, 18, &id, 12.0, fg, bg, None);
         }
     }
 

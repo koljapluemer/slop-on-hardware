@@ -9,6 +9,8 @@ pub struct Unit {
     pub rows: i32,
     pub cols: i32,
     pub note: String,
+    /// Drawer grid on the wall photo (x, y, w, h in its pixels), if placed.
+    pub at: Option<[f32; 4]>,
 }
 
 pub struct Drawer {
@@ -40,7 +42,12 @@ pub struct Board {
     pub columns: Vec<String>,
     pub units: Vec<Unit>,
     pub drawers: Vec<Drawer>,
+    /// Size of the wall photo the `Unit::at` refer to.
+    pub photo: Option<(i32, i32)>,
 }
+
+/// The wall photo (raw RGB, see tools/export.py), empty without one.
+pub static WALL_RGB: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/wall.rgb"));
 
 /// Fold for matching: lower case, umlauts to their base letter, ß → ss,
 /// Ω → ohm, µ → u, decimal comma → point, "4k7" → "4.7k", no spaces or
@@ -100,7 +107,7 @@ fn sticker(s: &str) -> Sticker {
 
 impl Board {
     pub fn parse(tsv: &str) -> Board {
-        let mut b = Board { columns: Vec::new(), units: Vec::new(), drawers: Vec::new() };
+        let mut b = Board { columns: Vec::new(), units: Vec::new(), drawers: Vec::new(), photo: None };
         for line in tsv.lines() {
             let f: Vec<&str> = line.split('\t').collect();
             let get = |i: usize| f.get(i).copied().unwrap_or("");
@@ -121,6 +128,7 @@ impl Board {
                         rows: num(4),
                         cols: num(5),
                         note: get(6).to_string(),
+                        at: None,
                     });
                 }
                 "C" => {
@@ -148,10 +156,24 @@ impl Board {
                         syn,
                     });
                 }
+                "I" if num(1) > 0 && num(2) > 0 => b.photo = Some((num(1), num(2))),
+                "P" => {
+                    let v: Vec<f32> = (2..6).filter_map(|i| get(i).parse().ok()).collect();
+                    if let (Some(u), &[x, y, w, h]) = (b.units.iter_mut().find(|u| u.id == get(1)), &v[..]) {
+                        if w > 0.0 && h > 0.0 {
+                            u.at = Some([x, y, w, h]);
+                        }
+                    }
+                }
                 _ => {}
             }
         }
         b
+    }
+
+    /// The wall is shown as the photo only when every cabinet is placed on it.
+    pub fn photo_complete(&self) -> bool {
+        self.photo.is_some() && self.units.iter().all(|u| !u.cabinet || u.at.is_some())
     }
 
     /// Drawers matching every word of the query, best first: matches in the

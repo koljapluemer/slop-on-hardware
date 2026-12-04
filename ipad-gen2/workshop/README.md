@@ -19,6 +19,11 @@ hand fixes → enrichment). Export what its board page shows:
 tools/export.py [PROTOTYPE_DIR]      # writes data/board.tsv (gitignored)
 ```
 
+With the prototype's `4_wall.py` run (a flattened photo of the wall, `data/wall/` there), the export
+also writes `data/wall.rgb` (gitignored, ~1 MB raw RGB) and each cabinet's place on it; the wall is
+then drawn as that photo, with hits shown undimmed and framed on the real drawers. Until every
+cabinet is placed (export says which are not), the wall stays drawn as boxes.
+
 `build.rs` embeds `data/board.tsv`, or the made-up `data/example.tsv` when that is missing (with a
 build warning), so a fresh clone still builds. Re-export and rebuild after editing the board.
 
