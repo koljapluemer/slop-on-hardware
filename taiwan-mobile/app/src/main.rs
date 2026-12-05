@@ -213,14 +213,31 @@ impl App {
     }
 }
 
-fn set_screen(fb: &mut Fb, on: bool) {
-    if !on {
-        let _ = std::fs::write(BACKLIGHT, "0");
-    }
-    fb.blank(!on);
+/// Screen off/on the way Android does it on this MTK 3.10 kernel: mtkfb rejects FB_BLANK, and
+/// backlight 0 only dims the panel; "mem" in /sys/power/state runs the early-suspend handlers
+/// (mtkfb/LCM off, touch off, sensors off) and "on" the late-resume ones. The CPU stays up because
+/// we hold a wakelock (USB shell, Power key). The caller has stopped drawing before "mem".
+fn set_screen(_fb: &mut Fb, on: bool) {
     if on {
+        let _ = std::fs::write("/sys/power/state", "on");
         let _ = std::fs::write(BACKLIGHT, BRIGHTNESS);
+    } else {
+        let _ = std::fs::write(BACKLIGHT, "0");
+        let _ = std::fs::write("/sys/power/state", "mem");
     }
+}
+
+/// Early suspend's stop_drawing handler waits (1 s timeout) until userspace says it stopped
+/// drawing: reading wait_for_fb_sleep returns when the display goes to sleep, and the following
+/// read of wait_for_fb_wake acknowledges that and blocks until it wakes. We never draw while the
+/// screen is off, so the acknowledgement can come from a helper thread.
+fn fb_sleep_handshake() {
+    let _ = std::fs::write("/sys/power/wake_lock", "x5brain");
+    std::thread::spawn(|| loop {
+        if std::fs::read("/sys/power/wait_for_fb_sleep").is_err() || std::fs::read("/sys/power/wait_for_fb_wake").is_err() {
+            return; // not an earlysuspend kernel (host)
+        }
+    });
 }
 
 fn power_off(fb: &mut Fb) -> ! {
@@ -275,6 +292,7 @@ fn main() {
         store.load().into_iter().filter_map(|(id, c)| Some((atlas.find(&id)?, c))).collect();
     log(&format!("{} cards loaded", cards.len()));
     let mut input = Input::open();
+    fb_sleep_handshake();
     set_screen(&mut fb, true);
     let q = App::question(&atlas, &mut fonts, &mut rng, order[0]);
     let mut app = App { atlas, order, cards, store, fonts, rng, recent: vec![], q };

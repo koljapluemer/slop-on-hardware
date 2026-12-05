@@ -47,8 +47,8 @@ Target stack, bottom-up: BROM → preloader → LK (stock, untouched) → **stoc
 
 - [x] Slower, time-based spin (0.25 rad/s).
 - [x] Step 1: question text + two answer cards over the 3D stage (`app/`, renderer split into `brain3d/`).
-- [ ] Step 2: touch + Power key on the phone — code in, needs taps to confirm.
-- [ ] Step 3: FSRS flow + store on intsd — code in (pickStep port, unit-tested); confirm state survives a restart.
+- [x] Step 2: touch (confirmed by hand); Power = early-suspend screen off/on (confirmed by injected keys).
+- [x] Step 3: FSRS flow + store on intsd (pickStep port, unit-tested; state reloaded after app restart: 7 cards).
 - [ ] Step 4: our image in `boot` (ROOTFS), recovery as fallback, stock `para`; then Android never runs.
 
 ## 3. Bloat removal

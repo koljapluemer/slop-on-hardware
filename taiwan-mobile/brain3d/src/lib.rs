@@ -505,10 +505,6 @@ impl Fb {
         self.page = next;
     }
 
-    /// Unblank (true) or blank (false) the panel.
-    pub fn blank(&mut self, off: bool) {
-        unsafe { libc::ioctl(self.fd, 0x4611, if off { 4 } else { 0 }); }
-    }
 }
 
 /// Write a W×H image as binary PPM (host checks).

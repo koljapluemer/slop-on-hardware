@@ -205,3 +205,13 @@ resets). The one-shot BCB clear ran, so a reset now boots Android.
   `date -u -s @<epoch> && hwclock -w -u` (busybox, `/dev/rtc0`). Status line says "clock not set" before 2026.
 - Battery: `/sys/class/power_supply/battery/capacity`; it charges on USB under our init (status Charging, ~670 mA).
 - First run on the phone: atlas + fonts load in 190 ms; app at ~30 % CPU (20 fps cap).
+- Screen off: `mtkfb` rejects FB_BLANK (sysfs `blank` → EINVAL) and backlight 0 only dims the panel
+  (PWM duty stays 21). The 3.10 kernel still has Android **earlysuspend**: `echo mem >
+  /sys/power/state` runs the ES handlers (tpd_suspend, stop_drawing, mtkfb_early_suspend → LCM off),
+  `echo on` the late-resume ones. Hold a wakelock (`echo x5brain > /sys/power/wake_lock`) so the CPU
+  and the USB shell stay up. stop_drawing waits 1 s unless userspace does the handshake: a thread
+  reads `wait_for_fb_sleep`, then `wait_for_fb_wake` (= "stopped drawing"; blocks until resume).
+- Testing keys from the shell: writing `struct input_event`s to `/dev/input/event0` injects them
+  (Power press/release files in `/tmp`), so key paths can be checked without touching the phone.
+- Confirmed by hand (2026-12-05): touch answers, no flashing with double buffering, progress saved
+  to intsd (state.tsv + reviews.log).
