@@ -13,6 +13,8 @@ const H: usize = 854;
 const DISTANCE: f32 = 360.0;
 const MIN_ACROSS_DEG: f32 = 36.0;
 const ELEVATION_DEG: f32 = 12.0;
+/// Spin speed, time-based so it doesn't depend on the frame rate: one turn in ~25 s.
+const SPIN_RAD_PER_S: f32 = 0.25;
 
 // ---------- atlas ----------
 struct Region { id: String, kind: u8, tris: Vec<u32> }
@@ -422,9 +424,10 @@ fn main() {
     let mut fb = flag("--fb").then(Fb::open);
     let (mut tt, mut tb, mut tr, mut ts) = (0f64, 0f64, 0f64, 0f64);
     let mut worst = 0f64;
-    for k in 0..frames {
+    let spin_start = Instant::now();
+    for _ in 0..frames {
         let a = Instant::now();
-        let cam = camera(atlas.centre, (k as f32 * 3.).to_radians());
+        let cam = camera(atlas.centre, spin_start.elapsed().as_secs_f32() * SPIN_RAD_PER_S);
         transform(&atlas, &scene.used, &cam, &mut v, threads);
         let b = Instant::now();
         let (bt, rt) = render(&scene, &v, &mut fr, &lut, threads, front);
