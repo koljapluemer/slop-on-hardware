@@ -179,4 +179,5 @@ resets). The one-shot BCB clear ran, so a reset now boots Android.
   load. Max 1.287 GHz (`scaling_available_frequencies` 1287000 … 468000), governor `interactive`.
 - Bare-system bench (30 % shell, `--fb`, 4 cores): ~19 fps, show (copy to fb) 11–14 ms — slower than the
   3.7 ms measured under Android; to look at (uncached fb mapping?).
-- Serial upload with `fcsh.put` is slow (~2.5 min for 300 KB gzip): needs a faster raw transfer.
+- Serial upload: `fcsh.put` (base64 lines) took 2.5 min for 300 KB; `scripts/x5push.py` sends raw bytes
+  (tty raw + `head -c`), 1 MB in 0.7 s, md5-checked. Iterate by pushing binaries to the running system.
