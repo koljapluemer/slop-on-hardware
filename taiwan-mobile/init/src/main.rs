@@ -105,6 +105,29 @@ fn paint(rgb: (u8, u8, u8)) -> io::Result<()> {
     Ok(())
 }
 
+/// One-shot test boots: clear the "boot-recovery" request in misc (`para`, mmcblk0p10) so that the
+/// next reset boots Android again, whose /proc/last_kmsg then shows this boot. Only touches the
+/// first 32 bytes, and only if they hold exactly that request.
+fn clear_bcb() {
+    use std::io::{Read, Seek, SeekFrom};
+    let r = (|| -> io::Result<String> {
+        let mut f = OpenOptions::new().read(true).write(true).open("/dev/mmcblk0p10")?;
+        let mut cmd = [0u8; 32];
+        f.read_exact(&mut cmd)?;
+        if !cmd.starts_with(b"boot-recovery\0") {
+            return Ok(format!("misc holds {:?}, left alone", String::from_utf8_lossy(&cmd).trim_end_matches('\0')));
+        }
+        f.seek(SeekFrom::Start(0))?;
+        f.write_all(&[0u8; 32])?;
+        f.sync_all()?;
+        Ok("cleared boot-recovery in misc".into())
+    })();
+    match r {
+        Ok(m) => log(&m),
+        Err(e) => log(&format!("misc: {e}")),
+    }
+}
+
 // ---- USB serial -------------------------------------------------------------
 fn usb_acm() -> io::Result<()> {
     let g = Path::new(GADGET);
@@ -203,22 +226,30 @@ fn main() {
             log(&format!("mount {dst}: {e}"));
         }
     }
+    // MTK watchdog kicker, as the stock init.mt6752.rc does ("# watch dog kicker"). Without it the
+    // hardware watchdog armed by the bootloader resets the phone ~20 s after boot (seen as a 24.5 s
+    // boot loop). Format: "<mode> <kick interval s> <timeout s>".
+    let wdk = fs::write("/proc/wdk", "0 20 30"); // logged once /dev/kmsg exists
     let _ = mount("tmpfs", "/dev", "tmpfs", Some("mode=0755"));
     let n = populate_dev();
+    log(&format!("created {n} device nodes; /proc/wdk: {wdk:?}"));
+    clear_bcb();
     let _ = mount("tmpfs", "/tmp", "tmpfs", None);
     let _ = fs::create_dir_all("/dev/pts");
     let _ = mount("devpts", "/dev/pts", "devpts", None);
-    log(&format!("x5init up, created {n} device nodes"));
+    log("x5init up");
 
     // Like the J2: keep every input device open for the lifetime of init.
     let _inputs: Vec<File> = (0..16).filter_map(|i| File::open(format!("/dev/input/event{i}")).ok()).collect();
 
+    log("stage: framebuffer");
     let _ = fs::write("/sys/class/leds/lcd-backlight/brightness", "160");
     match paint((0, 0, 200)) {
         Ok(()) => log("stage: blue"),
         Err(e) => log(&format!("framebuffer: {e}")),
     }
 
+    log("stage: usb");
     match usb_acm() {
         Ok(()) => log("usb gadget configured"),
         Err(e) => log(&format!("usb gadget failed: {e}")),
@@ -227,6 +258,7 @@ fn main() {
 
     // Show blue for a moment, then the brain.
     sleep(Duration::from_secs(2));
+    log("stage: brain");
     let mut brain = spawn_brain();
     let started = Instant::now();
     let mut shell: Option<i32> = None;

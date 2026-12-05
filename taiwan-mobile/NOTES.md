@@ -145,3 +145,14 @@ would need Android's userspace → **software rasterizer in Rust** instead: `bra
   while Android runs**: the home screen stays and works normally (MTK composes via the display
   manager/overlays, not fb0 scan-out). Seeing our pixels needs our own init (SurfaceFlinger stopped), or
   root to `stop` Android. Open: does fb0 scan out at all once nobody else drives `mtk_disp_mgr`?
+
+## First boots of our own image (2026-12-05, `build/x5init.img` in RECOVERY + misc BCB)
+
+- Result: **boot loop, period 24.5 s** (preloader `0e8d:2000` → TWM logo → black → reset), never blue.
+- Stock `init.mt6752.rc` / `init.charging.rc` start the MTK watchdog kicker with
+  `write /proc/wdk "0 20 30"`. Added to x5init → **still the same 24.5 s loop**, so either /init isn't
+  reached or something else resets.
+- `/proc/last_kmsg` (ram console) is readable as the adb shell user, but is empty/missing when the
+  previous "boot" was an mtkclient session. Diagnosis plan: x5init clears the `boot-recovery` BCB as its
+  first act (one-shot test boot) and logs each stage to kmsg; the next reset then boots Android, whose
+  last_kmsg shows our boot. If it keeps looping into our image, /init is never reached.
