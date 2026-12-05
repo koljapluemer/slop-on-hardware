@@ -215,3 +215,16 @@ resets). The one-shot BCB clear ran, so a reset now boots Android.
   (Power press/release files in `/tmp`), so key paths can be checked without touching the phone.
 - Confirmed by hand (2026-12-05): touch answers, no flashing with double buffering, progress saved
   to intsd (state.tsv + reviews.log).
+
+## Our image in `boot` (2026-12-05)
+
+- `scripts/deploy.py boot|recovery [IMG] [--reboot]`: x5push the image, `dd` it to p7/p8 from the
+  x5init shell (checks PARTNAME and the slot's ramdisk name), read-back md5. ~3 s per slot, no mtkclient.
+- Written: recovery first (fallback), then boot, both `build/x5init-*.img` with the app.
+  `para` was already zero (x5init cleared the BCB), so LK boots `boot` normally; the phone came up in
+  ~9 s straight into the app; progress and the RTC time survived the reboot.
+- Android no longer runs, so nothing restores stock recovery any more. Back to Android:
+  `cd /data/x5/mtkclient && uv run python mtk.py w boot,recovery /data/x5/backup/boot.bin,/data/x5/backup/recovery.bin`
+  (phone off, plugged in with no key held).
+- Still to check: cold power-on, and what LK does when plugged in while off (charger mode;
+  `/proc/cmdline` had no `androidboot.mode` on a normal boot, `boot_reason=4` after a reboot).
