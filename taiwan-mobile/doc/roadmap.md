@@ -43,6 +43,14 @@ Target stack, bottom-up: BROM → preloader → LK (stock, untouched) → **stoc
 - [ ] Charger mode (`off-mode-charge 1`): what boots when plugged in while off.
 - [ ] Power off / RTC / battery reading.
 
+## 2b. The app (plan of 2026-12-05)
+
+- [x] Slower, time-based spin (0.25 rad/s).
+- [x] Step 1: question text + two answer cards over the 3D stage (`app/`, renderer split into `brain3d/`).
+- [ ] Step 2: touch + Power key on the phone — code in, needs taps to confirm.
+- [ ] Step 3: FSRS flow + store on intsd — code in (pickStep port, unit-tested); confirm state survives a restart.
+- [ ] Step 4: our image in `boot` (ROOTFS), recovery as fallback, stock `para`; then Android never runs.
+
 ## 3. Bloat removal
 
 - With our own PID 1, all of Android userspace (146 system packages, Taiwan Mobile apps, MTK daemons) never

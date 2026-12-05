@@ -181,3 +181,27 @@ resets). The one-shot BCB clear ran, so a reset now boots Android.
   3.7 ms measured under Android; to look at (uncached fb mapping?).
 - Serial upload: `fcsh.put` (base64 lines) took 2.5 min for 300 KB; `scripts/x5push.py` sends raw bytes
   (tty raw + `head -c`), 1 MB in 0.7 s, md5-checked. Iterate by pushing binaries to the running system.
+
+## The app: x5brain (2026-12-05)
+
+- Crates: `brain3d/` (renderer library: BRX2 atlas, per-question scene, orbit camera, 8-thread
+  raster, double-buffered fb0), `brainbench/` (thin benchmark on it), `app/` (binary `app`, x5brain:
+  UI, input, FSRS, store). x5init runs `/tmp/app` if present, else `/bin/app`, and restarts it 2 s
+  after it exits. Dev loop: `scripts/x5push.py app/target/.../app /tmp/app --mode 755`, then
+  `kill $(pidof app)` from the shell.
+- Atlas `BRX2` (`scripts/pack-atlas.py <theadoc>/src/datasets work/brain.bin --shell 0.3`):
+  2.7 MB, 76,848 vertices, 146k triangles; per region label, category, kind, curriculum order
+  (theadoc `lesson.mjs` rules on `brain-lessons/curriculum.yml`), parts per side, composite
+  members, best view (dir, up, hemi, fade).
+- Scene per question = web `viewer.mjs` `show()`: target opaque orange, anchors translucent,
+  cortex/cerebellum glass minus `fade`; one-hemisphere views drop the other side. Camera orbits from
+  the view's direction about the superior axis at 0.25 rad/s (top/bottom views tilted to ≤55°).
+- Input: `mtk-tpd` gives BTN_TOUCH + ABS_MT_POSITION_X/Y in screen pixels (plus TOUCH_MAJOR/MINOR,
+  TRACKING_ID, ABS_X/Y/PRESSURE); BTN_TOUCH framing is enough. `mtk-kpd` key bitmap (32-bit words):
+  HOME 102, END 107, VOLDOWN 114, VOLUP 115, **POWER 116**, MENU 139, BACK 158, 211, 212, 231.
+- Store: intsd (`mmcblk0p19`, FAT32, OEM "android") mounted vfat at `/mnt/data`;
+  `x5brain/state.tsv` + `reviews.log`. Kernel has vfat, ext2/3/4.
+- Clock: the RTC came up at 2015-01-01 under our init. Set once from the PC:
+  `date -u -s @<epoch> && hwclock -w -u` (busybox, `/dev/rtc0`). Status line says "clock not set" before 2026.
+- Battery: `/sys/class/power_supply/battery/capacity`; it charges on USB under our init (status Charging, ~670 mA).
+- First run on the phone: atlas + fonts load in 190 ms; app at ~30 % CPU (20 fps cap).

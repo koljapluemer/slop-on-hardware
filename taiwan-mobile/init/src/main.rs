@@ -3,7 +3,8 @@
 //! Mounts /proc, /sys, /dev (tmpfs + mknod from /sys/class: the kernel has no devtmpfs), paints
 //! the screen blue as proof of life, turns USB into a CDC-ACM serial gadget with a busybox root
 //! shell (same IDs as the J2, 04e8:6860, so its host rule and scripts/fcsh.py work), and runs
-//! `/bin/brainbench --fb` in a loop.
+//! the app (x5brain) in a loop: `/tmp/app` if present (pushed for development with
+//! scripts/x5push.py, then `kill $(pidof app)`), else `/bin/app`.
 //!
 //! From the shell: `/init reboot [bootloader|recovery]`, `/init poweroff`.
 use std::ffi::CString;
@@ -170,13 +171,15 @@ fn spawn_shell() -> io::Result<i32> {
     Ok(child.id() as i32)
 }
 
-fn spawn_brain() -> Option<i32> {
-    let mut c = Command::new("/bin/brainbench");
-    c.args(["/brain.bin", "--bench", "1000000000", "--fb"]);
-    match c.spawn() {
-        Ok(ch) => Some(ch.id() as i32),
+fn spawn_app() -> Option<i32> {
+    let bin = ["/tmp/app", "/bin/app"].into_iter().find(|p| Path::new(p).exists())?;
+    match Command::new(bin).arg("/brain.bin").spawn() {
+        Ok(ch) => {
+            log(&format!("{bin} pid {}", ch.id()));
+            Some(ch.id() as i32)
+        }
         Err(e) => {
-            log(&format!("brainbench: {e}"));
+            log(&format!("{bin}: {e}"));
             None
         }
     }
@@ -256,10 +259,8 @@ fn main() {
     }
     let _ = Command::new(BUSYBOX).args(["--install", "-s", "/bin"]).status();
 
-    // Show blue for a moment, then the brain.
-    sleep(Duration::from_secs(2));
-    log("stage: brain");
-    let mut brain = spawn_brain();
+    log("stage: app");
+    let mut app = spawn_app();
     let started = Instant::now();
     let mut shell: Option<i32> = None;
     let mut warned = false;
@@ -285,10 +286,10 @@ fn main() {
             if Some(pid) == shell {
                 shell = None;
             }
-            if Some(pid) == brain {
-                log(&format!("brainbench exited ({status:#x}), restarting in 5 s"));
-                sleep(Duration::from_secs(5));
-                brain = spawn_brain();
+            if Some(pid) == app {
+                log(&format!("app exited ({status:#x}), restarting in 2 s"));
+                sleep(Duration::from_secs(2));
+                app = spawn_app();
             }
             continue;
         }

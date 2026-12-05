@@ -1,0 +1,21 @@
+[package]
+name = "x5brain"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "app"
+path = "src/main.rs"
+
+[dependencies]
+brain3d = { path = "../brain3d" }
+dlmalloc = { version = "0.2.14", features = ["global"] }
+fontdue = "0.9.5"
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"
+codegen-units = 1
+strip = true

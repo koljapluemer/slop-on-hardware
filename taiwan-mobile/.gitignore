@@ -4,3 +4,5 @@
 /probe/
 /vendor/
 /build/
+/app/target/
+/brain3d/target/

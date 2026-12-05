@@ -3,10 +3,17 @@
 version = 4
 
 [[package]]
-name = "brainbench"
+name = "brain3d"
 version = "0.1.0"
 dependencies = [
  "libc",
+]
+
+[[package]]
+name = "brainbench"
+version = "0.1.0"
+dependencies = [
+ "brain3d",
 ]
 
 [[package]]
