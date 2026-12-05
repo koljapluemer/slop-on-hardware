@@ -49,7 +49,7 @@ Target stack, bottom-up: BROM → preloader → LK (stock, untouched) → **stoc
 - [x] Step 1: question text + two answer cards over the 3D stage (`app/`, renderer split into `brain3d/`).
 - [x] Step 2: touch (confirmed by hand); Power = early-suspend screen off/on (confirmed by injected keys).
 - [x] Step 3: FSRS flow + store on intsd (pickStep port, unit-tested; state reloaded after app restart: 7 cards).
-- [x] Step 4: our image in `boot` (ROOTFS) and recovery via `scripts/deploy.py`; boots straight into the app. Open: cold boot, charger mode.
+- [x] Step 4: our image in `boot` (ROOTFS) and recovery via `scripts/deploy.py`; boots straight into the app. Cold boot confirmed; charger boot → charging screen (app/src/charger.rs).
 
 ## 3. Bloat removal
 

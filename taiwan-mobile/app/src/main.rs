@@ -9,9 +9,11 @@
 //!   app <brain.bin> --ppm out.ppm [--target ID] [--state new|wrong|correct] [--angle DEG]
 //!
 //! Keys: Power short = screen off/on, Power held 3 s = power off.
+//! Booted for charging (plugged in while off): see charger.rs.
 #[global_allocator]
 static ALLOC: dlmalloc::GlobalDlmalloc = dlmalloc::GlobalDlmalloc;
 
+mod charger;
 mod fsrs;
 mod input;
 mod sched;
@@ -62,11 +64,11 @@ pub fn log(msg: &str) {
     }
 }
 
-fn unix_now() -> i64 {
+pub(crate) fn unix_now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
-fn battery() -> Option<u32> {
+pub(crate) fn battery() -> Option<u32> {
     std::fs::read_to_string("/sys/class/power_supply/battery/capacity").ok()?.trim().parse().ok()
 }
 
@@ -217,7 +219,7 @@ impl App {
 /// backlight 0 only dims the panel; "mem" in /sys/power/state runs the early-suspend handlers
 /// (mtkfb/LCM off, touch off, sensors off) and "on" the late-resume ones. The CPU stays up because
 /// we hold a wakelock (USB shell, Power key). The caller has stopped drawing before "mem".
-fn set_screen(_fb: &mut Fb, on: bool) {
+pub(crate) fn set_screen(_fb: &mut Fb, on: bool) {
     if on {
         let _ = std::fs::write("/sys/power/state", "on");
         let _ = std::fs::write(BACKLIGHT, BRIGHTNESS);
@@ -231,7 +233,7 @@ fn set_screen(_fb: &mut Fb, on: bool) {
 /// drawing: reading wait_for_fb_sleep returns when the display goes to sleep, and the following
 /// read of wait_for_fb_wake acknowledges that and blocks until it wakes. We never draw while the
 /// screen is off, so the acknowledgement can come from a helper thread.
-fn fb_sleep_handshake() {
+pub(crate) fn fb_sleep_handshake() {
     let _ = std::fs::write("/sys/power/wake_lock", "x5brain");
     std::thread::spawn(|| loop {
         if std::fs::read("/sys/power/wait_for_fb_sleep").is_err() || std::fs::read("/sys/power/wait_for_fb_wake").is_err() {
@@ -240,7 +242,7 @@ fn fb_sleep_handshake() {
     });
 }
 
-fn power_off(fb: &mut Fb) -> ! {
+pub(crate) fn power_off(fb: &mut Fb) -> ! {
     log("power off");
     set_screen(fb, false);
     unsafe {
@@ -253,6 +255,9 @@ fn power_off(fb: &mut Fb) -> ! {
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let opt = |k: &str| args.iter().position(|a| a == k).map(|i| args[i + 1].clone());
+    if opt("--ppm").is_none() && charger::is_charger_boot() {
+        charger::run();
+    }
     let t0 = Instant::now();
     let atlas = Atlas::load(args.get(1).map_or("/brain.bin", String::as_str)).expect("load atlas");
     let mut order: Vec<usize> = (0..atlas.regions.len()).collect();

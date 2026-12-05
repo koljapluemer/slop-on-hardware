@@ -228,3 +228,9 @@ resets). The one-shot BCB clear ran, so a reset now boots Android.
   (phone off, plugged in with no key held).
 - Still to check: cold power-on, and what LK does when plugged in while off (charger mode;
   `/proc/cmdline` had no `androidboot.mode` on a normal boot, `boot_reason=4` after a reboot).
+- Charger boot: with the phone off, plugging in any power makes LK boot `boot` with
+  `boot_reason=1` and `/sys/class/BOOT/BOOT/boot/boot_mode` = 8 (KERNEL_POWER_OFF_CHARGING; 9 = low
+  battery). No `androidboot.mode` on the cmdline (unlike the J2). Touch is loaded in this mode too.
+  The app shows a keys-only charging screen (`app/src/charger.rs`): battery, cards due; dark after
+  15 s, any key wakes, Power on a lit screen = reboot into the app, unplug = power off. A reboot
+  with USB connected boots normally (`boot_reason=4`, boot_mode 0).
