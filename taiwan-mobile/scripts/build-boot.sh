@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Build build/x5init.img: stock kernel (from the mtkclient backup) + our ramdisk:
+# Build build/x5init-{boot,recovery}.img: stock kernel (from the mtkclient backup) + our ramdisk:
 #   /init (x5init), /bin/busybox, /bin/brainbench, /brain.bin
+# LK checks the ramdisk's MTK header name per slot ("partition name error"): ROOTFS in boot,
+# RECOVERY in recovery — hence one image per slot.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -34,8 +36,11 @@ cat > "$W"/ramdisk.json <<'EOF'
 EOF
 
 mkdir -p build
-python3 -I scripts/bootimg.py repack "$W" build/x5init.img
-SIZE=$(stat -c%s build/x5init.img)
+rm -f build/x5init.img
 LIMIT=$((16 * 1024 * 1024))   # boot / recovery partitions
-[ "$SIZE" -le "$LIMIT" ] || { echo "image too large: $SIZE > $LIMIT"; exit 1; }
-echo "image $SIZE / $LIMIT bytes"
+for slot in boot recovery; do
+	if [ $slot = boot ]; then echo ROOTFS; else echo RECOVERY; fi > "$W"/ramdisk.name
+	python3 -I scripts/bootimg.py repack "$W" build/x5init-$slot.img
+	SIZE=$(stat -c%s build/x5init-$slot.img)
+	[ "$SIZE" -le "$LIMIT" ] || { echo "image too large: $SIZE > $LIMIT"; exit 1; }
+done

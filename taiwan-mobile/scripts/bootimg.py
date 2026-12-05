@@ -201,10 +201,13 @@ if __name__ == "__main__":
     a = sp.add_parser("unpack"); a.add_argument("img"); a.add_argument("dir")
     a = sp.add_parser("repack"); a.add_argument("dir"); a.add_argument("img")
     a = sp.add_parser("selftest"); a.add_argument("img")
+    a = sp.add_parser("ramdisk-name"); a.add_argument("img")
     args = ap.parse_args()
     if args.cmd == "unpack":
         unpack(args.img, args.dir)
     elif args.cmd == "repack":
         repack(args.dir, args.img)
+    elif args.cmd == "ramdisk-name":
+        print(mtk_unwrap(parse(open(args.img, "rb").read())["ramdisk"])[0])
     else:
         sys.exit(0 if selftest(args.img) else 1)

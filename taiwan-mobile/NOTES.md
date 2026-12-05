@@ -156,3 +156,8 @@ would need Android's userspace → **software rasterizer in Rust** instead: `bra
   previous "boot" was an mtkclient session. Diagnosis plan: x5init clears the `boot-recovery` BCB as its
   first act (one-shot test boot) and logs each stage to kmsg; the next reset then boots Android, whose
   last_kmsg shows our boot. If it keeps looping into our image, /init is never reached.
+- **Likely cause: wrong ramdisk name for the slot.** LK prints `[%s] %s partition name error` and checks
+  the MTK header names: `KERNEL` + `ROOTFS` in boot, `KERNEL` + `RECOVERY` in recovery (stock recovery
+  uses `RECOVERY`). Our recovery image carried `ROOTFS` (copied from stock boot), so LK most likely
+  refused it before the kernel. `build-boot.sh` now builds `x5init-boot.img` (ROOTFS) and
+  `x5init-recovery.img` (RECOVERY); `flash-recovery.sh` refuses an image with the wrong name.
