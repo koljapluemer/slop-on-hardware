@@ -70,6 +70,19 @@ self-built trimmed kernel. Roadmap: `doc/roadmap.md`. Raw probe output: `probe/<
   partition regardless of locks, via `mtkclient` or SP Flash Tool + scatter (Blade A450 scatter should match).
   Not yet tried; mtkclient's MT6752 support is unconfirmed (web search found nothing explicit).
 
+## mtkclient / security config (2026-12-05)
+
+`/data/x5/mtkclient` (f591dcf; run as `uv run python mtk.py …` — the `mtk` entry point is broken upstream:
+`mtkclient.mtk` doesn't exist). Udev rule `52-mtk.rules` installed.
+
+- First contact (Vol Up held while plugging in, phone off): caught in **preloader** mode, `0e8d:2000`.
+  HW code `0x6752`, subcode `0x8a00`, HW ver `0xca01`, SW ver `0x1`, target config `0x0`:
+  **SBC (secure boot) off, SLA off, DAA off, no root cert, no mem read/write auth** → "Device is unprotected".
+  ⇒ the boot chain doesn't enforce signatures; unsigned boot.img should boot, and BROM needs no exploit.
+- Legacy DA (`MTK_DA_V5.bin`) stage 1 synced, eMMC info read, then **"Device disconnected" at
+  "Setting stage 2 config"**; the phone continued to LK's "Select Boot Mode" menu (Vol Up = boot menu).
+  Next tries: no key held; then `--crash` (preloader → BROM).
+
 ## Web research (2026-12-05)
 
 - Nothing published for the Amazing X5 itself (no TWRP, no root guide).
