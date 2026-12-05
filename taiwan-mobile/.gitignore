@@ -1,0 +1,5 @@
+/work/
+/brainbench/target/
+# probe output holds device serials
+/probe/
+/vendor/

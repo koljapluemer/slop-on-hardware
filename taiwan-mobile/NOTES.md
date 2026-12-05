@@ -1,0 +1,109 @@
+# ZTE Amazing X5 (Taiwan Mobile) — hardware notes
+
+Goal: one custom single-purpose app as PID 1 on the stock kernel (same recipe as
+`../samsung-galaxy-j2-flashcard-trainer/`), Android userspace never started. Later, optionally, a
+self-built trimmed kernel. Roadmap: `doc/roadmap.md`. Raw probe output: `probe/<date>/` (`scripts/probe.sh`).
+
+## Device facts (verified 2026-12-05, from adb/fastboot without root)
+
+| | |
+|---|---|
+| Model | ZTE **Amazing X5**, codename `P632T31`, brand TWM (Taiwan Mobile), build `TWM_TW_AmazingX5_V1.0.4` |
+| Board / ODM build | LK product `AUSSHINE6752_LWT_CU`; `ro.product.board=MT6732`. Same platform as **ZTE Blade A450** (`ausshine6752_lwt_cu-user 4.4.4`) and likely Blade V2 Lite (web, unverified) |
+| SoC | MediaTek **MT6752**, 8× Cortex-A53 (`CPU part 0xd03`) running **AArch32**; NEON, vfpv4, idiv → same Rust target as the J2: `armv7-unknown-linux-musleabihf` |
+| Kernel | `3.10.48 #2 SMP PREEMPT Thu Dec 3 21:49:34 CST 2015`, 32-bit, gcc 4.8. No `/proc/config.gz` |
+| Android | 4.4.4 (API 19), MTK `ALPS.KK2.MP13.V1.1`, SELinux **Enforcing**, `ro.secure=1`, `ro.debuggable=0`, no su |
+| RAM | 907 MB (`MemTotal 929080 kB`) |
+| Display | `/dev/graphics/fb0` **`mtkfb`**, 480×854, 32 bpp, stride 1920, virtual 480×2562 (3 buffers). Mali GPU `/dev/mali0` (unused by us) |
+| Backlight | `/sys/class/leds/lcd-backlight/brightness` 0–255 |
+| Touch | `mtk-tpd` (event5), coords in pixels 0–480 / 0–854, **MT protocol A** (no `ABS_MT_SLOT`; `TRACKING_ID` max 0) — unlike the J2. Also reports BTN_TOUCH + MENU/BACK/HOMEPAGE for the capacitive keys |
+| Keys | `mtk-kpd` (event0): HOME, END (likely Power), VOLUMEDOWN, VOLUMEUP — confirm Power with `getevent -l`. `mtk-tpd-kpd` (event6): MENU, BACK, HOMEPAGE |
+| Other input | `m_alsps_input` (light/proximity), `m_acc_input` (accelerometer), `ACCDET` (headset), `hwmdata` |
+| Battery | `/sys/class/power_supply/battery` (MTK charger; `BATT_VOL`, `CHARGERVOLTAGE` …) |
+| USB gadget | `/sys/class/android_usb/android0`, Android IDs `19d2:0306` (mtp,adb). Fastboot `0bb4:0c01` |
+| adb | `ro.adb.secure=1`, already authorized for this PC. Shell toolbox is minimal (no head/tail/uname) → `scripts/probe.sh` pushes busybox to `/data/local/tmp` |
+| eMMC | `mmcblk0`, ~7.6 GB, MBR-style MTK layout (`/proc/emmc`), table below |
+
+## Partitions (`/proc/emmc`, fastboot `getvar all`)
+
+| p | name | size | notes |
+|---|---|---|---|
+| — | preloader | 256 KB | eMMC boot area, not in the user area. **Never write** |
+| 1 | proinfo | 3 MB | **never write** (factory info) |
+| 2 | nvram | 5 MB | **never write** (IMEI, calibration). Back up first |
+| 3/4 | protect1/2 | 10 MB each | **never write** (modem NV backup) |
+| 5 | seccfg | 256 KB | lock state. Only via a known tool (mtkclient), after backup |
+| 6 | lk | 384 KB | bootloader (fastboot lives here). **Never write** unless BROM recovery is proven |
+| 7 | **boot** | 16 MB | our target |
+| 8 | **recovery** | 16 MB | fallback slot |
+| 9 | secro | 6 MB | |
+| 10 | para | 512 KB | = `misc` (boot-mode messages) |
+| 11 | logo | 8 MB | boot logo — could become our splash |
+| 12 | expdb | 10 MB | crash dumps |
+| 13/14 | tee1/tee2 | 5 MB | TrustZone |
+| 15 | metadata | 33 MB | |
+| 16 | system | 1.5 GB | Android — unused once we boot our init |
+| 17 | cache | 112 MB | |
+| 18 | userdata | 800 MB | ext4 — could hold our app's data |
+| 19 | intsd | 4.5 GB | FAT "internal SD" |
+| 20 | flashinfo | 16 MB | |
+
+## Bootloader / fastboot (2026-12-05)
+
+- `adb reboot bootloader` → LK fastboot, `fastboot devices` works, `getvar all` OK (`version 0.5`,
+  `kernel lk`, `off-mode-charge 1`). `getvar unlocked` / `secure` are **empty**; `fastboot oem *`
+  → `unknown command` (no `oem unlock`/`device-info` in this LK).
+- **Open:** does `fastboot boot <img>` run an unsigned image (RAM only, nothing written)? Does
+  `fastboot flash boot` work while "locked"? Test `boot` first, with a stock-kernel image (see roadmap).
+- `fastboot reboot` returns to Android.
+
+## Root / flash-access surface
+
+- `/dev/mtk_cmdq` is `system:system 0640` → **mtk-su (CVE-2020-0069) not reachable from adb shell**
+  (it would need a system-uid foothold). `/proc/mtk_cmdq` exists, root-only-ish (0644 root).
+- Kernel built Dec 2015 → predates **Dirty COW (CVE-2016-5195, Oct 2016)**; almost certainly vulnerable.
+  With SELinux enforcing, Dirty COW in `u:r:shell:s0` can still overwrite read-only files (e.g. in
+  /system), which is enough for classic KitKat-era root chains, or simply to read partitions via a
+  root-run binary. Not tried.
+- `kptr_restrict=2`, `dmesg_restrict=1`, `/proc/cmdline` unreadable as shell.
+- **BootROM (BROM) / preloader USB mode** (MTK `0e8d:0003` / `0e8d:2000`): the usual route to read/write any
+  partition regardless of locks, via `mtkclient` or SP Flash Tool + scatter (Blade A450 scatter should match).
+  Not yet tried; mtkclient's MT6752 support is unconfirmed (web search found nothing explicit).
+
+## Web research (2026-12-05)
+
+- Nothing published for the Amazing X5 itself (no TWRP, no root guide).
+- `ausshine6752_lwt_cu` = ZTE Blade A450 (4.4.4) firmware/scatter (needrom, GSM-Forum logs); 4PDA has a
+  Blade V2 Lite thread with a `preloader_ausshine6752_lwt_cu` file and MTK kernel-building threads
+  mentioning `ausshine6752_lwt_cmcc_cu` → ZTE kernel source for this board may exist (check
+  opensource.ztedevice.com for Blade A450 / V2 Lite).
+- mtk-su's published chip list doesn't include MT6752 — moot here anyway (see above).
+
+## 3D brain feasibility (2026-12-05)
+
+App target: port the dual-choice flow of theadoc's brain-atlas view (two buttons, random distractor,
+no introductions/facts, FSRS) with its spinning 3D model. GPU route (Mali-T760, `libGLES_mali.so`)
+would need Android's userspace → **software rasterizer in Rust** instead: `brainbench/`.
+
+- Data: `scripts/pack-atlas.py` (uv script) packs theadoc's `mesh.bin` + `regions.json` into
+  `work/brain-0.3.bin` (2.9 MB); the cortex/cerebellum glass shell decimated to 30 % (130k → 40k
+  triangles), visually identical at 480 px. Other regions stay full resolution.
+- Look reproduced: fresnel glass shell (additive, depth-tested, no depth write), anchors solid, target
+  orange, three.js-style sRGB/linear lighting. Winding: front faces are `--front -1` in screen space.
+- Measured on the phone **with Android running, only CPUs 0–3 online** (MTK hotplug), 1.29 GHz:
+
+  | shell | threads | transform | bin | raster | total | fps |
+  |---|---|---|---|---|---|---|
+  | full (130k) | 1 | 14 ms | 9 ms | 103 ms | 126 ms | 7.9 |
+  | full | 8 | 9 ms | 8 ms | 42 ms | 59 ms | 16.9 |
+  | 30 % (40k) | 1 | 6 ms | 4 ms | 75 ms | 84 ms | 12.0 |
+  | 30 % | 8 | 5 ms | 4 ms | 34 ms | 43 ms | 23.4 |
+
+  Raster is fill-bound: ~580k glass pixels/frame (6× overdraw from the folded cortex). Headroom left:
+  all 8 cores online under our init, half-resolution glass, or a lower frame rate (the web spin is
+  0.03 rad/s, so ~10 fps already looks continuous).
+- fb0 from the adb shell: open/mmap/`FBIOPAN_DISPLAY` all succeed (`graphics` group), `mtkfb` var info
+  `r0 g8 b16 a24` (R in the low byte, like the J2), copy 3.7 ms/frame — but **nothing appears on screen
+  while Android runs**: the home screen stays and works normally (MTK composes via the display
+  manager/overlays, not fb0 scan-out). Seeing our pixels needs our own init (SurfaceFlinger stopped), or
+  root to `stop` Android. Open: does fb0 scan out at all once nobody else drives `mtk_disp_mgr`?
