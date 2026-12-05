@@ -2,7 +2,7 @@
 //!
 //!   brainbench <brain.bin> [--target putamen] [--threads 8] [--front 1|-1]
 //!              [--ppm out.ppm --angle 30]      one frame to a file (host check)
-//!              [--bench 120] [--fb]            spin N frames, time them, optionally show on /dev/graphics/fb0
+//!              [--bench 120] [--fb]            spin N frames, time them, optionally show on fb0 (double-buffered)
 //!
 //! Look matches theadoc's brain-atlas viewer: cortex + cerebellum as a fresnel glass shell
 //! (additive, no depth write), anchors in solid colours, the target in orange.
@@ -338,32 +338,41 @@ fn render(scene: &Scene, v: &Verts, fr: &mut Frame, lut: &Lut, threads: usize, f
 }
 
 // ---------- framebuffer ----------
-struct Fb { mem: *mut u8, stride: usize, roff: u32, goff: u32, boff: u32, fd: i32, var: [u32; 40] }
+/// Double-buffered: draw into the page that is not on screen, then pan to it.
+struct Fb { mem: *mut u8, stride: usize, roff: u32, goff: u32, boff: u32, fd: i32, var: [u32; 40], pages: usize, page: usize }
 impl Fb {
     fn open() -> Fb {
         unsafe {
-            let fd = libc::open(c"/dev/graphics/fb0".as_ptr(), libc::O_RDWR);
+            // /dev/graphics/fb0 under Android's ueventd, /dev/fb0 under our own init
+            let mut fd = libc::open(c"/dev/graphics/fb0".as_ptr(), libc::O_RDWR);
+            if fd < 0 { fd = libc::open(c"/dev/fb0".as_ptr(), libc::O_RDWR); }
             assert!(fd >= 0, "open fb0");
             let mut var = [0u32; 40];
             assert!(libc::ioctl(fd, 0x4600, var.as_mut_ptr()) == 0, "FBIOGET_VSCREENINFO");
-            eprintln!("fb: {}x{} virt {}x{} bpp {} r{} g{} b{} a{}", var[0], var[1], var[2], var[3], var[6], var[8], var[11], var[14], var[17]);
+            let pages = (var[3] / var[1]).max(1) as usize;
+            eprintln!("fb: {}x{} virt {}x{} ({} pages) bpp {} r{} g{} b{} a{}", var[0], var[1], var[2], var[3], pages, var[6], var[8], var[11], var[14], var[17]);
             let stride = var[2] as usize * 4;
             let len = stride * var[3] as usize;
             let mem = libc::mmap(std::ptr::null_mut(), len, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_SHARED, fd, 0);
             assert!(mem != libc::MAP_FAILED, "mmap fb0");
-            Fb { mem: mem as *mut u8, stride, roff: var[8], goff: var[11], boff: var[14], fd, var }
+            Fb { mem: mem as *mut u8, stride, roff: var[8], goff: var[11], boff: var[14], fd, var, pages, page: 0 }
         }
     }
     fn show(&mut self, img: &[u32]) {
-        for y in 0..H.min(self.var[1] as usize) {
-            let row = unsafe { std::slice::from_raw_parts_mut(self.mem.add(y * self.stride) as *mut u32, W) };
+        let yres = self.var[1] as usize;
+        let next = if self.pages > 1 { (self.page + 1) % self.pages } else { 0 };
+        let base = next * yres;
+        for y in 0..H.min(yres) {
+            let row = unsafe { std::slice::from_raw_parts_mut(self.mem.add((base + y) * self.stride) as *mut u32, W) };
             for x in 0..W {
                 let c = img[y * W + x];
                 row[x] = ((c >> 16 & 255) << self.roff) | ((c >> 8 & 255) << self.goff) | ((c & 255) << self.boff) | (0xff << self.var[17]);
             }
         }
-        self.var[4] = 0; self.var[5] = 0;
+        self.var[4] = 0;
+        self.var[5] = base as u32;
         unsafe { libc::ioctl(self.fd, 0x4606, self.var.as_mut_ptr()); }
+        self.page = next;
     }
 }
 

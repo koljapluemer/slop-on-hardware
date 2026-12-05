@@ -161,3 +161,22 @@ would need Android's userspace → **software rasterizer in Rust** instead: `bra
   uses `RECOVERY`). Our recovery image carried `ROOTFS` (copied from stock boot), so LK most likely
   refused it before the kernel. `build-boot.sh` now builds `x5init-boot.img` (ROOTFS) and
   `x5init-recovery.img` (RECOVERY); `flash-recovery.sh` refuses an image with the wrong name.
+
+## Own PID 1 runs (2026-12-05, x5init-recovery.img in RECOVERY + misc BCB)
+
+**Works:** with the ramdisk named `RECOVERY`, LK boots the stock kernel with our ramdisk. Blue screen,
+USB gadget `04e8:6860` "x5init" → `/dev/ttyACM0` root shell (`../samsung-galaxy-j2-flashcard-trainer/
+scripts/fcsh.py` works as is), `/proc/wdk "0 20 30"` starts the `wdtk-N` kicker threads (no more
+resets). The one-shot BCB clear ran, so a reset now boots Android.
+
+- fb node under our init is `/dev/fb0` (Android's ueventd makes `/dev/graphics/fb0`) → brainbench
+  couldn't open it at first (SIGABRT loop); now tries both. **fb0 scans out without SurfaceFlinger**:
+  the spinning brain is visible. Pan with `FBIOPAN_DISPLAY` works; 3 pages (virt 480×2562).
+- Flashing seen: two renderers at once (bench runs during the looping one) and single-buffered writes;
+  brainbench now draws into the off-screen page and pans to it.
+- MTK hotplug (`/proc/hps/`): `num_limit_power_serv` = 4, `num_base_perf_serv` = 1; single values
+  rejected (EINVAL), two values accepted (`"4 4"`) but cores 4–7 still stay offline. Online: 0–3 under
+  load. Max 1.287 GHz (`scaling_available_frequencies` 1287000 … 468000), governor `interactive`.
+- Bare-system bench (30 % shell, `--fb`, 4 cores): ~19 fps, show (copy to fb) 11–14 ms — slower than the
+  3.7 ms measured under Android; to look at (uncached fb mapping?).
+- Serial upload with `fcsh.put` is slow (~2.5 min for 300 KB gzip): needs a faster raw transfer.
