@@ -8,8 +8,12 @@ Target stack, bottom-up: BROM → preloader → LK (stock, untouched) → **stoc
 
 - [ ] Get a **full read-only backup** of every partition incl. preloader, nvram, proinfo, protect1/2, seccfg, lk.
       Options, in order of preference:
-  1. **mtkclient** (BROM/preloader mode, `0e8d:0003`/`0e8d:2000`): `mtk rl backup/` — confirm MT6752 support,
-         find how to enter BROM (Vol keys while plugging in with the phone off; else test points).
+  1. **mtkclient** (BROM/preloader mode, `0e8d:0003`/`0e8d:2000`): `mtk rl backup/`. MT6752 **is supported**
+         (2026-12-05: `brom_config.py` has hwcode 0x6752, payload `mt6752_payload.bin`). Cloned to
+         `/data/x5/mtkclient` (commit f591dcf); deps not installed yet (`uv sync` there — needs the user's OK).
+         Host setup (user, sudo): `sudo cp /data/x5/mtkclient/Setup/Linux/52-mtk.rules /etc/udev/rules.d/ &&
+         sudo udevadm control -R` (0e8d → 0666), and keep ModemManager off the preloader port.
+         Enter BROM/preloader: phone off, hold Vol Up (or Vol Down) while plugging in USB; else test points.
   2. SP Flash Tool readback with the Blade A450 `MT6752_Android_scatter.txt` (verify offsets vs `/proc/emmc`).
   3. Root (Dirty COW) and `dd` from `/dev/block/mmcblk0*` (not preloader; `mmcblk0boot0` if exposed).
 - [ ] Prove BROM/preloader access can **write** back (e.g. rewrite `boot` with its own backup) — that is the
@@ -17,6 +21,8 @@ Target stack, bottom-up: BROM → preloader → LK (stock, untouched) → **stoc
 
 ## 1. Can we boot our own image?
 
+- [ ] (2026-12-05) Seeing pixels needs this step: fb0 writes from the adb shell are accepted but invisible
+      while Android runs (see NOTES.md).
 - [ ] Unpack stock `boot.img` (MTK header on kernel + ramdisk: `88 16 88 58` + "KERNEL"/"ROOTFS" 512-byte
       headers — `bootimg.py` from the J2 needs an MTK-header option). Check whether the image carries a signature.
 - [ ] `fastboot boot` a **repacked stock** image (RAM only) → does LK accept it?
