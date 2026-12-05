@@ -53,8 +53,9 @@ self-built trimmed kernel. Roadmap: `doc/roadmap.md`. Raw probe output: `probe/<
 - `adb reboot bootloader` → LK fastboot, `fastboot devices` works, `getvar all` OK (`version 0.5`,
   `kernel lk`, `off-mode-charge 1`). `getvar unlocked` / `secure` are **empty**; `fastboot oem *`
   → `unknown command` (no `oem unlock`/`device-info` in this LK).
-- **Open:** does `fastboot boot <img>` run an unsigned image (RAM only, nothing written)? Does
-  `fastboot flash boot` work while "locked"? Test `boot` first, with a stock-kernel image (see roadmap).
+- **No `fastboot boot`** (upload OK, then `FAILED (remote: 'unknown command')`), and **`fastboot flash`
+  refuses**: `partition 'recovery' not support flash` (2026-12-05). `getvar max-download-size` is empty.
+- `fastboot reboot-recovery` works (enters recovery). ⇒ write images with mtkclient, enter via fastboot.
 - `fastboot reboot` returns to Android.
 
 ## Root / flash-access surface
@@ -81,7 +82,21 @@ self-built trimmed kernel. Roadmap: `doc/roadmap.md`. Raw probe output: `probe/<
   ⇒ the boot chain doesn't enforce signatures; unsigned boot.img should boot, and BROM needs no exploit.
 - Legacy DA (`MTK_DA_V5.bin`) stage 1 synced, eMMC info read, then **"Device disconnected" at
   "Setting stage 2 config"**; the phone continued to LK's "Select Boot Mode" menu (Vol Up = boot menu).
-  Next tries: no key held; then `--crash` (preloader → BROM).
+  Retry **with no key held** (plain power-on via USB): works — stage 2 up, eMMC 7.8 GB (`ua 0x1d2000000`),
+  boot1/boot2 4 MB each, RPMB 512 KB, RAM 1 GB; partition table read. The Vol-Up attempt failed probably
+  because of the held key (unconfirmed).
+- **Full backup** in `/data/x5/backup/` (all partitions except userdata/intsd/cache, plus preloader from
+  boot1; `SHA256SUMS`), outside the repo (nvram/proinfo hold IMEI/calibration). `seccfg` is all zeros.
+- After an mtkclient session the phone stays in preloader mode (`0e8d:2000`) until Power is held ~10 s.
+  Android's cold boot then takes ~160 s to `sys.boot_completed` (normal for this phone).
+
+## Boot image format (2026-12-05)
+
+Android v0 header, page 2048, kernel `0x40008000`, ramdisk `0x44000000`, tags `0x4e000000`, cmdline
+`bootopt=64S3,32S1,32S1` (LK: start the kernel in 32-bit mode), name `1449152840`. Kernel and ramdisk
+each have a 512-byte MTK header (`88 16 88 58`, size, name `KERNEL` / `ROOTFS` / `RECOVERY`, 0xFF pad).
+zImage 6.1 MB; gzip newc cpio ramdisk. No signature, no second stage, no dt. `scripts/bootimg.py`
+unpack + repack reproduces stock boot and recovery byte for byte (`selftest`).
 
 ## Web research (2026-12-05)
 

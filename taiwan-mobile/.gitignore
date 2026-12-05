@@ -3,3 +3,4 @@
 # probe output holds device serials
 /probe/
 /vendor/
+/build/
