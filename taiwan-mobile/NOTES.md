@@ -56,6 +56,16 @@ self-built trimmed kernel. Roadmap: `doc/roadmap.md`. Raw probe output: `probe/<
 - **No `fastboot boot`** (upload OK, then `FAILED (remote: 'unknown command')`), and **`fastboot flash`
   refuses**: `partition 'recovery' not support flash` (2026-12-05). `getvar max-download-size` is empty.
 - `fastboot reboot-recovery` works (enters recovery). ⇒ write images with mtkclient, enter via fastboot.
+- **Android restores stock recovery on every normal boot**: `/system/etc/install-recovery.sh` checks the
+  recovery partition's SHA-1 and rebuilds it from `boot` + `/system/recovery-from-boot.p` if it differs
+  (2026-12-05: our first recovery write was undone by one accidental normal boot → "No command" screen).
+  So nothing custom in recovery survives a normal boot; Android must not run in between.
+- LK honours the misc BCB: `para` (= misc) starting with `boot-recovery` makes every power-on boot
+  recovery (`mboot_recovery_load_misc`). `para` is zero for its first 128 KB; LK env (`ENV_v1`,
+  `off-mode-charge=1`) lives at 128 KB. `/data/x5/para-boot-recovery.bin` = backup + that string.
+  Undo: write back `/data/x5/backup/para.bin`.
+- mtkclient writes are exact (2026-12-05: recovery written, read back, identical) → proven unbrick path:
+  `uv run python mtk.py w <part>[,<part>] <file>[,<file>]` with the phone off, plugged in without keys.
 - `fastboot reboot` returns to Android.
 
 ## Root / flash-access surface
