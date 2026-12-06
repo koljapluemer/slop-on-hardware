@@ -4,8 +4,8 @@ iPad 1 Wi-Fi + 3G, `iPad1,1`, Apple A4 (S5L8930), 256 MB RAM, last iOS 5.1.1. No
 
 ## Findings (2026-12-04)
 
-- **Boot ROM is exploitable for good** (limera1n/SHAtter), so own code *can* be booted; the device
-  can always be recovered from DFU.
+- **Custom boot code is possible** through the limera1n/SHAtter boot ROM exploits.
+  DFU is the firmware recovery path.
 - **No usable Linux for the A4.** The 2010–2012 iDroid/openiBoot work only ever reached "partially
   supported" for iPad 1 / iPhone 4 (RAM-only boots, no per-driver status, NAND writes warned against;
   kernel repo last touched 2016, "EXPERIMENTAL AND MOST LIKELY BROKEN").

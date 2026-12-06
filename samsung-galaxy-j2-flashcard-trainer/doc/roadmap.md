@@ -59,7 +59,7 @@ unplugging powers off.
       trim drivers, add devtmpfs, maybe a simple DRM-less splash.
 - [ ] Bare-metal experiment: replace the kernel in `boot.img` with our own binary drawing into the
       framebuffer the bootloader leaves initialised; volume keys via GPIO.
-- [ ] Explore the Spreadtrum ROM download mode (`1782:4d00`) as a last-resort unbrick path.
+- [ ] Explore the Spreadtrum ROM download mode (`1782:4d00`) as a last-resort firmware recovery path.
 
 ## Tooling debt
 

@@ -20,7 +20,7 @@ The PID 1 also *is* the flashcard app. Roadmap: `doc/roadmap.md`.
 | RTC | `sprd_rtc` `/dev/rtc0`; survives reboots and a brief battery knock-out; was found at 2012-01-01 once after a longer removal. App shows "clock not set" if year < 2025 |
 | SD | `mmc1` → `mmcblk1p1` vfat. Slot is flaky — needed reseating once |
 | SELinux | inactive under our init (no policy loaded) |
-| Spreadtrum ROM download mode | appeared on USB as `1782:4d00` during one power-on — potential last-resort unbrick path |
+| Spreadtrum ROM download mode | appeared on USB as `1782:4d00` during one power-on — potential last-resort firmware recovery path |
 
 ## Power management
 

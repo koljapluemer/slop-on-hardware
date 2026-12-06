@@ -68,7 +68,7 @@ Home held, so it can still update the bundle over SSH/USB.
 3. Port the patches to iBoot, first with Cascadia's `--stay`/`--stop` bring-up variants
    (a failure stays in Recovery where the laptop sees it). Write the result into the `ibob`
    slot of the custom IPSW and restore again, or flash it from iOS once we know how LIK lays it out.
-4. Final variant: failure/Home → `fsboot`. Remove the LaunchDaemon hack.
+4. Final variant: failure/Home → `fsboot`. Remove the LaunchDaemon startup workaround.
 
 ## Fallback without a restore
 

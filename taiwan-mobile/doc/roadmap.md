@@ -17,7 +17,7 @@ Target stack, bottom-up: BROM → preloader → LK (stock, untouched) → **stoc
   2. SP Flash Tool readback with the Blade A450 `MT6752_Android_scatter.txt` (verify offsets vs `/proc/emmc`).
   3. Root (Dirty COW) and `dd` from `/dev/block/mmcblk0*` (not preloader; `mmcblk0boot0` if exposed).
 - [ ] Prove BROM/preloader access can **write** back (e.g. rewrite `boot` with its own backup) — that is the
-      unbrick path, like heimdall/download mode on the J2.
+      firmware recovery path, like heimdall/download mode on the J2.
 
 ## 1. Can we boot our own image?
 
@@ -47,7 +47,7 @@ Target stack, bottom-up: BROM → preloader → LK (stock, untouched) → **stoc
 
 - [x] Slower, time-based spin (0.25 rad/s).
 - [x] Step 1: question text + two answer cards over the 3D stage (`app/`, renderer split into `brain3d/`).
-- [x] Step 2: touch (confirmed by hand); Power = early-suspend screen off/on (confirmed by injected keys).
+- [x] Step 2: touch (confirmed by hand); Power = early-suspend screen off/on (confirmed with simulated key events).
 - [x] Step 3: FSRS flow + store on intsd (pickStep port, unit-tested; state reloaded after app restart: 7 cards).
 - [x] Step 4: our image in `boot` (ROOTFS) and recovery via `scripts/deploy.py`; boots straight into the app. Cold boot confirmed; charger boot → charging screen (app/src/charger.rs).
 

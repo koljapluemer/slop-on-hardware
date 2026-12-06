@@ -64,7 +64,7 @@ self-built trimmed kernel. Roadmap: `doc/roadmap.md`. Raw probe output: `probe/<
   recovery (`mboot_recovery_load_misc`). `para` is zero for its first 128 KB; LK env (`ENV_v1`,
   `off-mode-charge=1`) lives at 128 KB. `/data/x5/para-boot-recovery.bin` = backup + that string.
   Undo: write back `/data/x5/backup/para.bin`.
-- mtkclient writes are exact (2026-12-05: recovery written, read back, identical) → proven unbrick path:
+- mtkclient writes are exact (2026-12-05: recovery written, read back, identical) → verified firmware recovery path:
   `uv run python mtk.py w <part>[,<part>] <file>[,<file>]` with the phone off, plugged in without keys.
 - `fastboot reboot` returns to Android.
 
