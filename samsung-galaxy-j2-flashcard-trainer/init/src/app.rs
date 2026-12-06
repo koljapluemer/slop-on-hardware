@@ -169,12 +169,14 @@ impl App {
     fn new(now: i64) -> App {
         let store = Store::open();
         let decks = deck::all();
+        let selected = store.selected_language();
+        let cur = decks.iter().position(|d| Some(d.key) == selected.as_deref()).unwrap_or(0);
         let saved = decks.iter().map(|d| store.load(d.key)).collect();
         let mut app = App {
             fonts: Fonts::load(),
             cv: Canvas::new(),
             decks,
-            cur: 0,
+            cur,
             saved,
             guest: None,
             store,
@@ -268,6 +270,7 @@ impl App {
     fn switch(&mut self, dir: i32, now: i64) {
         let n = self.decks.len() as i32;
         self.cur = ((self.cur as i32 + dir).rem_euclid(n)) as usize;
+        self.store.save_language(self.decks[self.cur].key);
         self.last = None;
         self.pick(now);
     }
@@ -277,7 +280,7 @@ impl App {
             self.toast("Guest mode off · guest progress discarded");
         } else {
             self.guest = Some(self.decks.iter().map(|_| States::new()).collect());
-            self.toast("Guest mode on · starting fresh, nothing saved");
+            self.toast("Guest mode on · progress is temporary");
         }
         self.last = None;
         self.pick(now);

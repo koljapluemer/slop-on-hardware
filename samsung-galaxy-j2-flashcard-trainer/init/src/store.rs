@@ -26,6 +26,8 @@ impl Store {
         if !mounted {
             if let Err(e) = crate::mount("/dev/mmcblk1p1", "/mnt/sd", "vfat", None) {
                 crate::log(&format!("mount sd: {e}"));
+                self.ok = false;
+                return false;
             }
         }
         self.ok = fs::create_dir_all(&self.dir).is_ok() && fs::write(self.dir.join(".probe"), b"ok").is_ok();
@@ -58,23 +60,36 @@ impl Store {
     }
 
     pub fn save(&mut self, key: &str, m: &HashMap<String, CardState>) {
-        if !self.ok && !self.ensure() {
-            return;
-        }
         let mut out = String::new();
         for (id, c) in m {
             out.push_str(&format!("{id}\t{}\t{}\t{}\t{}\t{}\t{}\n", c.s, c.d, c.due, c.last, c.reps, c.lapses));
         }
-        let tmp = self.dir.join(format!("{key}.tsv.tmp"));
-        let dst = self.dir.join(format!("{key}.tsv"));
+        self.write_atomic(&format!("{key}.tsv"), out.as_bytes());
+    }
+
+    pub fn selected_language(&self) -> Option<String> {
+        fs::read_to_string(self.dir.join("language")).ok().map(|s| s.trim().to_owned())
+    }
+
+    pub fn save_language(&mut self, key: &str) {
+        self.write_atomic("language", key.as_bytes());
+    }
+
+    fn write_atomic(&mut self, name: &str, data: &[u8]) {
+        if !self.ok && !self.ensure() {
+            return;
+        }
+        let tmp = self.dir.join(format!("{name}.tmp"));
+        let dst = self.dir.join(name);
         let r = (|| -> io::Result<()> {
             let mut f = File::create(&tmp)?;
-            f.write_all(out.as_bytes())?;
+            f.write_all(data)?;
             f.sync_all()?;
-            fs::rename(&tmp, &dst)
+            fs::rename(&tmp, &dst)?;
+            File::open(&self.dir)?.sync_all()
         })();
         if let Err(e) = r {
-            crate::log(&format!("save {key}: {e}"));
+            crate::log(&format!("save {name}: {e}"));
             self.ok = false;
         }
     }
