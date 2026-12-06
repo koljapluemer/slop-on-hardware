@@ -1,0 +1,161 @@
+# 2001 state survey, captured 2026-12-06T22:43:37+01:00
+
+## kernel USB events 22:19-22:36
+Dec 06 22:19:11 white kernel: usb 3-7: new high-speed USB device number 7 using xhci_hcd
+Dec 06 22:19:11 white kernel: usb 3-7: New USB device found, idVendor=0e8d, idProduct=2000, bcdDevice= 1.00
+Dec 06 22:19:11 white kernel: usb 3-7: New USB device strings: Mfr=1, Product=2, SerialNumber=0
+Dec 06 22:19:11 white kernel: usb 3-7: Product: MT65xx Preloader
+Dec 06 22:19:11 white kernel: usb 3-7: Manufacturer: MediaTek
+Dec 06 22:19:11 white kernel: cdc_acm 3-7:1.0: Zero length descriptor references
+Dec 06 22:19:11 white kernel: cdc_acm 3-7:1.0: probe with driver cdc_acm failed with error -22
+Dec 06 22:19:11 white kernel: cdc_acm 3-7:1.1: ttyACM0: USB ACM device
+Dec 06 22:19:14 white kernel: usb 3-7: USB disconnect, device number 7
+Dec 06 22:23:40 white kernel: usb 3-7: new high-speed USB device number 8 using xhci_hcd
+Dec 06 22:23:41 white kernel: usb 3-7: New USB device found, idVendor=0e8d, idProduct=2000, bcdDevice= 1.00
+Dec 06 22:23:41 white kernel: usb 3-7: New USB device strings: Mfr=1, Product=2, SerialNumber=0
+Dec 06 22:23:41 white kernel: usb 3-7: Product: MT65xx Preloader
+Dec 06 22:23:41 white kernel: usb 3-7: Manufacturer: MediaTek
+Dec 06 22:23:41 white kernel: cdc_acm 3-7:1.0: Zero length descriptor references
+Dec 06 22:23:41 white kernel: cdc_acm 3-7:1.0: probe with driver cdc_acm failed with error -22
+Dec 06 22:23:41 white kernel: cdc_acm 3-7:1.1: ttyACM0: USB ACM device
+Dec 06 22:23:43 white kernel: usb 3-7: USB disconnect, device number 8
+Dec 06 22:23:50 white kernel: usb 3-7: new high-speed USB device number 9 using xhci_hcd
+Dec 06 22:23:50 white kernel: usb 3-7: New USB device found, idVendor=12d1, idProduct=1038, bcdDevice= 2.55
+Dec 06 22:23:50 white kernel: usb 3-7: New USB device strings: Mfr=2, Product=3, SerialNumber=4
+Dec 06 22:23:50 white kernel: usb 3-7: Product: Android Phone
+Dec 06 22:23:50 white kernel: usb 3-7: Manufacturer: Huawei
+Dec 06 22:23:50 white kernel: usb 3-7: SerialNumber: INI7OF7PSWTSCIIV
+Dec 06 22:30:43 white kernel: usb 3-7: USB disconnect, device number 9
+Dec 06 22:30:44 white kernel: usb 3-7: new high-speed USB device number 10 using xhci_hcd
+Dec 06 22:30:44 white kernel: usb 3-7: New USB device found, idVendor=0e8d, idProduct=2000, bcdDevice= 1.00
+Dec 06 22:30:44 white kernel: usb 3-7: New USB device strings: Mfr=1, Product=2, SerialNumber=0
+Dec 06 22:30:44 white kernel: usb 3-7: Product: MT65xx Preloader
+Dec 06 22:30:44 white kernel: usb 3-7: Manufacturer: MediaTek
+Dec 06 22:30:44 white kernel: cdc_acm 3-7:1.0: Zero length descriptor references
+Dec 06 22:30:44 white kernel: cdc_acm 3-7:1.0: probe with driver cdc_acm failed with error -22
+Dec 06 22:30:44 white kernel: cdc_acm 3-7:1.1: ttyACM0: USB ACM device
+Dec 06 22:36:15 white kernel: usb 3-7: reset high-speed USB device number 10 using xhci_hcd
+Dec 06 22:36:16 white kernel: usb 3-7: device firmware changed
+Dec 06 22:36:16 white kernel: usb 3-7: USB disconnect, device number 10
+Dec 06 22:36:16 white kernel: usb 3-7: new high-speed USB device number 11 using xhci_hcd
+Dec 06 22:36:16 white kernel: usb 3-7: New USB device found, idVendor=0e8d, idProduct=2001, bcdDevice= 1.00
+Dec 06 22:36:16 white kernel: usb 3-7: New USB device strings: Mfr=0, Product=0, SerialNumber=0
+Dec 06 22:36:16 white kernel: cdc_acm 3-7:1.1: ttyACM0: USB ACM device
+
+## VBox.log (opened 2026-12-06T21:36:14.983Z = 22:36:14.983 local)
+00:00:00.848689 Changing the VM state from 'POWERING_ON' to 'RUNNING'
+00:00:00.848689 Console: Machine state changed to 'Running'
+00:00:00.871883 GUI: UIMachineViewNormal::resendSizeHint: Restoring guest size-hint for screen 0 to 1024x768
+00:00:00.951935 VUSB: Attached '000072021c420db0[proxy 0e8d:2001]' to port 1 on RootHub#1 (HighSpeed)
+00:00:01.521469 xHCI: Hardware reset
+00:00:01.757499 usb-linux: Reset failed, rc=VERR_NOT_SUPPORTED errno=19.
+00:00:01.759963 xHCI: USB Operational
+00:00:01.760827 xHCI: Root hub-attached device reset completed with VERR_NOT_SUPPORTED
+00:00:01.774544 GUI: UIMediumEnumerator: Medium-enumeration finished!
+00:00:01.779701 VUSB: Detached '000072021c420db0[proxy 0e8d:2001]' from port 1 on RootHub#1
+
+## VM USB filters
+USBFilterActive1="on"
+USBFilterName1="Y330-preloader"
+USBFilterVendorId1="0e8d"
+USBFilterProductId1="2000"
+
+## lsusb -v -d 0e8d:2001
+
+Bus 003 Device 011: ID 0e8d:2001 MediaTek Inc. 
+Negotiated speed: High Speed (480Mbps)
+Device Descriptor:
+  bLength                18
+  bDescriptorType         1
+  bcdUSB               1.10
+  bDeviceClass            2 Communications
+  bDeviceSubClass         0 [unknown]
+  bDeviceProtocol         0 
+  bMaxPacketSize0        64
+  idVendor           0x0e8d MediaTek Inc.
+  idProduct          0x2001 
+  bcdDevice            1.00
+  iManufacturer           0 
+  iProduct                0 
+  iSerial                 0 
+  bNumConfigurations      1
+  Configuration Descriptor:
+    bLength                 9
+    bDescriptorType         2
+    wTotalLength       0x0043
+    bNumInterfaces          2
+    bConfigurationValue     1
+    iConfiguration          0 
+    bmAttributes         0x80
+      (Bus Powered)
+    MaxPower                0mA
+    Interface Descriptor:
+      bLength                 9
+      bDescriptorType         4
+      bInterfaceNumber        0
+      bAlternateSetting       0
+      bNumEndpoints           2
+      bInterfaceClass        10 CDC Data
+      bInterfaceSubClass      0 [unknown]
+      bInterfaceProtocol      0 
+      iInterface              1 (error)
+      Endpoint Descriptor:
+        bLength                 7
+        bDescriptorType         5
+        bEndpointAddress     0x81  EP 1 IN
+        bmAttributes            2
+          Transfer Type            Bulk
+          Synch Type               None
+          Usage Type               Data
+        wMaxPacketSize     0x0200  1x 512 bytes
+        bInterval               0
+      Endpoint Descriptor:
+        bLength                 7
+        bDescriptorType         5
+        bEndpointAddress     0x01  EP 1 OUT
+        bmAttributes            2
+          Transfer Type            Bulk
+          Synch Type               None
+          Usage Type               Data
+        wMaxPacketSize     0x0200  1x 512 bytes
+        bInterval               0
+    Interface Descriptor:
+      bLength                 9
+      bDescriptorType         4
+      bInterfaceNumber        1
+      bAlternateSetting       0
+      bNumEndpoints           1
+      bInterfaceClass         2 Communications
+      bInterfaceSubClass      2 Abstract (modem)
+      bInterfaceProtocol      1 AT-commands (v.25ter)
+      iInterface              2 (error)
+      CDC Header:
+        bcdCDC               1.10
+      CDC ACM:
+        bmCapabilities       0x0f
+          connection notifications
+          sends break
+          line coding and serial state
+          get/set/clear comm features
+      CDC Union:
+        bMasterInterface        1
+        bSlaveInterface         0 
+      CDC Call Management:
+        bmCapabilities       0x03
+          call management
+          use DataInterface
+        bDataInterface          0
+      Endpoint Descriptor:
+        bLength                 7
+        bDescriptorType         5
+        bEndpointAddress     0x84  EP 4 IN
+        bmAttributes            3
+          Transfer Type            Interrupt
+          Synch Type               None
+          Usage Type               Data
+        wMaxPacketSize     0x0008  1x 8 bytes
+        bInterval               1
+Device Status:     0x0000
+  (Bus Powered)
+
+## holders of /dev/ttyACM0: none found via /proc/*/fd
