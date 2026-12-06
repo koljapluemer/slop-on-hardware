@@ -1,0 +1,15 @@
+#!/bin/busybox sh
+# First-boot witness: alternate static and black across all three framebuffer pages.
+bb=/bin/busybox
+$bb mount -t sysfs sysfs /sys
+lcd=/sys/class/leds/lcd-backlight/brightness
+while [ ! -r /sys/class/graphics/fb0/dev ]; do $bb sleep 1; done
+IFS=: read -r major minor < /sys/class/graphics/fb0/dev
+$bb mknod /dev/fb0 c "$major" "$minor"
+[ ! -w "$lcd" ] || echo 120 > "$lcd"
+while :; do
+    for source in /dev/urandom /dev/zero; do
+        $bb dd if="$source" of=/dev/fb0 bs=1920 count=2400 2>/dev/null
+        $bb sleep 2
+    done
+done

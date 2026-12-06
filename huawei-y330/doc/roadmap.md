@@ -7,21 +7,39 @@ App: wall-mounted **makerspace photo-gallery appliance** — camera bring-up is 
 unused. No SELinux to work around. Images written via MediaTek download mode (LK fastboot is reduced:
 no `oem unlock`, `continue` refused — exit the bootloader by power-cycling).
 
-## 0. Safety net first (before any write)
+## Resume here — 6 December 2026
 
-- [ ] Confirm the phone enters **BROM/preloader** mode: phone off, hold a volume key while plugging in USB;
-      expect `0e8d:0003` (BROM) or `0e8d:2000` (preloader). Set the mtk udev rule + keep ModemManager off.
-- [ ] Check **mtkclient supports MT6572** (hwcode 0x6572) before relying on it; otherwise SP Flash Tool with
-      an MT6572 scatter whose offsets match `/proc/dumchar_info`.
-- [ ] Full **read-only backup** of every partition incl. preloader, nvram, pro_info, protect_f/s, seccfg, uboot.
-- [ ] Prove the BROM path can **write** back (rewrite `bootimg` with its own backup) — the unbrick path.
+**Immediate objective:** obtain one trace that explains where the Windows readback loses the phone. The larger goal is a verified handset backup, then a first boot of the gallery appliance's own init. No partition has been written, neither backup exists, and custom boot is untested.
 
-## 1. Can we boot our own image?
+| Verified observation | Why it matters |
+|---|---|
+| The Huawei Secboot agent uploaded on Linux and returned its first sync byte, `0xc0`. Linux address-based readback later failed with error 4001. | Agent acceptance and storage access are separate milestones. Keep the known agent. Its hash and provenance are in [the hardware notes](../NOTES.md). |
+| Windows v3.1324 opened COM3. Its first write failed with Windows error 31 about 280 ms after open completed. SP Flash Tool reported 2005. | The failure preceded agent transfer. Selecting COM3 manually has no demonstrated benefit. |
+| VirtualBox logged three preloader attachments of about 2.3 seconds each. At the final host check, `lsusb` showed `0e8d:2001` on bus 003, while the VM filter covered only `0e8d:2000`. | The tool's USB settings identify 2001 as its high-speed agent port. The final sighting has no synchronized guest trace. Its cause and its relationship to the earlier failures are unknown. |
+| The host loaded usbmon, but `/dev/usbmon3` was root-only. The final running-VM list was empty. | No paired capture was completed. Recheck permissions, bus number and VM state when resuming. |
 
-- [ ] Unpack stock `bootimg` (MTK header on kernel + ramdisk, as on the J2/X5). Check for a signature.
-- [ ] Do not expect `fastboot boot`/`flash` to work (LK is locked, `continue` refused). Plan on BROM writes.
-- [ ] Write a `bootimg` with our ramdisk via BROM; see whether LK verifies boot on this build.
-- [ ] Read what LK puts on the kernel cmdline from our ramdisk.
+### One read-only experiment
+
+1. **Check current state before touching the cable.** Record host time, `lsusb`, `VBoxManage list runningvms`, and the recent USB events for the handset's physical port. If 2001 is still present, first record which host process or guest owns it. Preserve any corresponding tool log before resetting it. The physical port changed between sessions.
+2. **Prepare the known Windows setup.** Use VM `win11-mydrive` with its visible console. The paired v3.1324 Secboot tool, agent and `read.xml` were copied to `C:\Y330`. The host staging copy is under `~/VirtualBox VMs/share/y330-service/`. The MediaTek VCOM driver previously bound to 2000 as COM3. Check both device IDs in the VM filters. If adding a filter for 2001, record that change and check which driver binds if it appears. Keep the existing tool, driver and USB controller for this run.
+3. **Arm and verify both traces.** On Linux capture USB requests and completions on the handset's bus with usbmon. Obtain the necessary host privilege for the capture. In Windows start a USB ETW trace with the providers for its xHCI controller. Verify both trace sessions are active and their output destinations writable. Record host and guest times. Save traces outside temporary directories and limit the capture window to this attempt. [Linux usbmon](https://docs.kernel.org/usb/usbmon.html) · [Microsoft USB tracing guide](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/how-to-capture-a-usb-event-trace)
+4. **Trigger once.** With the phone in Android and ADB authorized, run `Flash_tool.exe -i read.xml -v` from `C:\Y330`, redirecting output to a fresh log. Verify it is searching for the USB COM port. Use `adb -s INI7OF7PSWTSCIIV reboot` from the host. A physical cycle is needed only if the handset cannot be returned to Android or restarted through ADB.
+5. **Stop capture and report the timeline.** Correlate host enumeration, guest attach, COM open, first outbound transfer and completion, disconnect, and any 2001 enumeration. Preserve the console log and the matching run under `C:\ProgramData\SP_FT_Logs`. Record missing events explicitly. If the traces did not cover the attempt, fix instrumentation before another cycle.
+
+| Trace finding | Next decision |
+|---|---|
+| Guest write fails while the phone remains present, with no corresponding host transfer in a verified capture | Investigate guest driver and passthrough. A Windows 7 guest with Huawei's documented service driver is a comparison if available. |
+| Host reset or disconnect precedes the write | Take one direct-Linux control trace using the same port and reboot method. Compare event order before changing timing. |
+| Agent starts, then 2001 appears | Check guest capture and driver binding for 2001. Establish whether the host and agent resume communication. |
+| Tool reaches storage and produces files | Verify the backups below. A successful process exit alone has previously been misleading. |
+
+### From readback to a first boot
+
+- Use the handset's eMMC **user-area** offsets from its dumchar survey: boot starts at `0x01d80000` and spans 8 MiB; recovery starts at `0x02580000` and spans 16 MiB. Check the tool's region and address convention before interpreting data. Firmware scatter linear addresses differ.
+- Read each image twice. Verify exact sizes, matching SHA-256 per partition, valid image structure, and the boot kernel build (`Thu Aug 14 21:28:23 CST 2014`). Save the originals, hashes and logs together. The mirrored B133 package has a September kernel.
+- Inspect the handset image's header, wrappers and signature data. Test a stock unpack/repack round trip offline. Build the first-boot ramdisk with `python3 bringup/build-ramdisk.py OUTPUT.gz` from the Y330 directory. Its init alternates static and black as a visible boot witness.
+- Establish what the installed LK supports for temporary boot or manufacturer-authorized unlock. Previous fastboot tests did not exercise temporary boot. Before proposing a persistent write, identify a supported loading path, how to restore the stock image, and the exact partition at risk. Rewriting stock merely to see if writes work is itself a destructive test.
+- **Stop condition:** report the last verified milestone and missing evidence if the next change cannot distinguish two plausible causes. Do not repeat a reconnect or switch tools on the same evidence.
 
 ## 2. Bring-up on our init (port of the J2 / X5 init)
 

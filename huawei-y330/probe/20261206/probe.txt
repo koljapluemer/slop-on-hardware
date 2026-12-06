@@ -1,0 +1,87 @@
+# Huawei Y330-U01 quick probe, 2026-12-06T12:29:31+01:00
+
+## getprop (identity+security)
+[ro.bootloader]: [unknown]
+[ro.build.characteristics]: [default]
+[ro.build.cta.id]: [Y330-U01 V100R001C00B133]
+[ro.build.cust.id]: [Y330-U01 V100R001C00B133]
+[ro.build.date.utc]: [1408023003]
+[ro.build.date]: [Thu Aug 14 21:30:03 CST 2014]
+[ro.build.description]: [Y330-U01-user 4.2.2 HuaweiY330-U01 C00B133 ota-rel-keys,release-keys]
+[ro.build.display.id2]: [Y330-U01 V100R001C00B133]
+[ro.build.display.id]: [Y330-U01 V100R001C00B133]
+[ro.build.fingerprint]: [Huawei/Y330-U01/hwY330-U01:4.2.2/HuaweiY330-U01/C00B133:user/ota-rel-keys,release-keys]
+[ro.build.flavor]: []
+[ro.build.host]: [ubuntu]
+[ro.build.id]: [HuaweiY330-U01]
+[ro.build.kernel.version]: [3.4.5\nhuawei@android-server # 1]
+[ro.build.model]: [Y330-U01]
+[ro.build.product]: [Y330-U01]
+[ro.build.realversion.id]: [Y330-U01 V100R001C00B133]
+[ro.build.tags]: [ota-rel-keys,release-keys]
+[ro.build.time.cmcc]: [2014-08-18 18:00:00]
+[ro.build.type]: [user]
+[ro.build.user]: [z00182893]
+[ro.build.version.codename]: [REL]
+[ro.build.version.emui]: [EmotionUI_2.0]
+[ro.build.version.incremental]: [C00B133]
+[ro.build.version.release]: [4.2.2]
+[ro.build.version.sdk]: [17]
+[ro.debuggable]: [0]
+[ro.hardware]: [mt6572]
+[ro.mediatek.chip_ver]: [S01]
+[ro.mediatek.gemini_support]: [false]
+[ro.mediatek.platform]: [MT6572]
+[ro.mediatek.version.branch]: [ALPS.JB3.MP]
+[ro.mediatek.version.release]: [ALPS.JB3.MP.V1.37]
+[ro.mediatek.version.sdk]: [1]
+[ro.mediatek.wlan.p2p]: [1]
+[ro.mediatek.wlan.wsc]: [1]
+[ro.product.Certification]: [true]
+[ro.product.CustCVersion]: [C432]
+[ro.product.CustDVersion]: [D001]
+[ro.product.board]: [Y330-U01]
+[ro.product.brand]: [Huawei]
+[ro.product.cpu.abi2]: [armeabi]
+[ro.product.cpu.abi]: [armeabi-v7a]
+[ro.product.device]: [hwY330-U01]
+[ro.product.locale.language]: [en]
+[ro.product.locale.region]: [GB]
+[ro.product.manufacturer]: [HUAWEI]
+[ro.product.model]: [HUAWEI Y330-U01]
+[ro.product.name]: [Y330-U01]
+[ro.product.rtspplayparse]: [true]
+[ro.secure]: [1]
+
+## version
+Linux version 3.4.5 (z00182893@ubuntu) (gcc version 4.6.x-google 20120106 (prerelease) (GCC) ) #1 SMP PREEMPT Thu Aug 14 21:28:23 CST 2014
+
+## dumchar_info
+Part_Name	Size	StartAddr	Type	MapTo
+preloader    0x0000000001400000   0x0000000000000000   2   /dev/misc-sd
+mbr          0x0000000000080000   0x0000000000000000   2   /dev/block/mmcblk0
+ebr1         0x0000000000080000   0x0000000000080000   2   /dev/block/mmcblk0p1
+pro_info     0x0000000000300000   0x0000000000100000   2   /dev/block/mmcblk0
+nvram        0x0000000000500000   0x0000000000400000   2   /dev/block/mmcblk0
+protect_f    0x0000000000a00000   0x0000000000900000   2   /dev/block/mmcblk0p2
+protect_s    0x0000000000a00000   0x0000000001300000   2   /dev/block/mmcblk0p3
+seccfg       0x0000000000020000   0x0000000001d00000   2   /dev/block/mmcblk0
+uboot        0x0000000000060000   0x0000000001d20000   2   /dev/block/mmcblk0
+bootimg      0x0000000000800000   0x0000000001d80000   2   /dev/block/mmcblk0
+recovery     0x0000000001000000   0x0000000002580000   2   /dev/block/mmcblk0
+sec_ro       0x0000000000600000   0x0000000003580000   2   /dev/block/mmcblk0p4
+misc         0x0000000000080000   0x0000000003b80000   2   /dev/block/mmcblk0
+uart_log     0x0000000000600000   0x0000000003c00000   2   /dev/block/mmcblk0
+logo         0x0000000000300000   0x0000000004200000   2   /dev/block/mmcblk0
+ebr2         0x0000000000080000   0x0000000004500000   2   /dev/block/mmcblk0
+expdb        0x0000000000a00000   0x0000000004580000   2   /dev/block/mmcblk0
+android      0x0000000040000000   0x0000000004f80000   2   /dev/block/mmcblk0p5
+cust         0x000000000c000000   0x0000000044f80000   2   /dev/block/mmcblk0p6
+cache        0x0000000007e00000   0x0000000050f80000   2   /dev/block/mmcblk0p7
+usrdata      0x0000000090f80000   0x0000000058d80000   2   /dev/block/mmcblk0p8
+bmtpool      0x0000000001500000   0x00000000febf00a8   2   /dev/block/mmcblk0
+Part_Name:Partition name you should open;
+Size:size of partition
+StartAddr:Start Address of partition;
+Type:Type of partition(MTD=1,EMMC=2)
+MapTo:actual device you operate

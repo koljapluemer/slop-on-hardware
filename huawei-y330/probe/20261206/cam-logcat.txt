@@ -1,0 +1,2099 @@
+--------- beginning of /dev/log/main
+D/ADB_SERVICES(  226):  closing because is_eof=1 r=-1 s->fde.force_eof=0
+W/ADB_SERVICES(  226): entered. LS(31) fd=18
+W/ADB_SERVICES(  226): create_local_service_socket() name=shell:am start -a android.media.action.STILL_IMAGE_CAMERA
+W/ADB_SERVICES(  226): LS(32): bound to 'shell:am start -a android.media.action.STILL_IMAGE_CAMERA' via 18
+W/ADB_SERVICES( 3206): adb: unable to open /proc/3206/oom_adj
+D/AndroidRuntime( 3206): 
+D/AndroidRuntime( 3206): >>>>>> AndroidRuntime START com.android.internal.os.RuntimeInit (tool) <<<<<<
+D/AndroidRuntime( 3206): JNI trace buf :-Xjnitrace:
+D/AndroidRuntime( 3206): D AndroidRuntime::startVm: ro.config.low_ram true.
+D/AndroidRuntime( 3206): CheckJNI is OFF
+D/AndroidRuntime( 3206): language=-Duser.language=de region=-Duser.region=DE
+D/dalvikvm( 3206): Trying to load lib libjavacore.so 0x0
+D/dalvikvm( 3206): Added shared lib libjavacore.so 0x0
+D/dalvikvm( 3206): Trying to load lib libnativehelper.so 0x0
+D/dalvikvm( 3206): Added shared lib libnativehelper.so 0x0
+D/dalvikvm( 3206): Elevating priority from 0 to -8
+D/jdwp    ( 3206): prepping for JDWP over ADB
+D/jdwp    ( 3206): ADB transport startup
+D/jdwp    ( 3206): JDWP: thread running
+D/jdwp    ( 3206): acceptConnection
+D/ADB_SERVICES(  226): Adding socket 19 pid 3206 to jdwp process list
+D/jdwp    ( 3206): trying to receive file descriptor from ADB
+D/dalvikvm( 3206): Note: class Landroid/app/ActivityManagerNative; has 164 unimplemented (abstract) methods
+E/linker  ( 3206): load_library(linker.cpp:757): library "libboard_param.so" not found
+D/AndroidRuntime( 3206): Calling main entry com.android.commands.am.Am
+--------- beginning of /dev/log/system
+I/ActivityManager(  569): START u0 {act=android.media.action.STILL_IMAGE_CAMERA flg=0x10000000 cmp=com.android.gallery3d/com.android.hwcamera} from pid 3206
+I/libPerfService(  569): 1: set: 2
+D/InputReader(  569): InputReader:: getSwitchState lock 
+D/InputReader(  569): InputReader::getStateLocked:: return 
+V/ActivityManager(  569): ACT-Launching: ActivityRecord{4231f500 u0 com.android.gallery3d/com.android.hwcamera}
+V/PhoneWindow( 2440): DecorView setVisiblity: visibility = 4
+V/SMCSAMSHelper(  569): SMCSAMSHelper.addSTPEvent: cost 0 ms end.
+V/SMCSAMSHelper(  569): SMCSAMSHelper.smartTrimProcessPackageResume: cost time 0 ms end.
+D/AndroidRuntime( 3206): Shutting down VM
+D/dalvikvm( 3206): DestroyJavaVM waiting for non-daemon threads to exit
+D/dalvikvm( 3206): threadid=10: last non-daemon thread
+D/dalvikvm( 3206): DestroyJavaVM shutting VM down
+D/dalvikvm( 3206): VM shutting down
+E/Trace   ( 3206): error opening trace file: No such file or directory (2)
+D/dalvikvm( 3206): GC_CONCURRENT freed 92K, 16% free 526K/620K, paused 1ms+0ms, total 7ms
+D/jdwp    ( 3206): JDWP shutting down net...
+D/jdwp    ( 3206): adbStateShutdown
+D/jdwp    ( 3206): +++ writing to wakePipe
+E/jdwp    ( 3206): jdwp::setsockopt(SO_SNDTIMEO)
+E/jdwp    ( 3206): jdwp::setsockopt(SO_RCVTIMEO)
+W/ADB_SERVICES(  226): terminating JDWP 3206 connection: Try again
+D/jdwp    ( 3206): JDWP: thread exiting
+D/ADB_SERVICES(  226): remove pid 3206 to jdwp process list
+D/jdwp    ( 3206): JDWP freeing netstate...
+I/dalvikvm( 3206): threadid=6: ignore signal 3
+D/dalvikvm( 3206): 123 compilations using 4096 + 14368 bytes
+D/dalvikvm( 3206): Compiler arena uses 6 blocks (8100 bytes each)
+D/dalvikvm( 3206): Compiler work queue length is 0/10
+D/dalvikvm( 3206): JIT: table size is 4096, entries used is 130
+D/dalvikvm( 3206): JIT: 130 traces, 4096 slots, 2 chains, 40 thresh, Non-blocking
+D/dalvikvm( 3206): JIT: 57 Translation chains, 7 interp stubs
+D/dalvikvm( 3206): dalvik.vm.jit.op = 0-2,7,a,c,e-f,11-14,1c-1e,21-23,28-29,2c,32-39,44,46,48-49,4b,4d,50,62,70-71,8e,90-91,95-96,b0-b1,b5,d5,d8,da-db,dd,e0-e1,ee,f0,f2,f4-f5,f8,
+D/dalvikvm( 3206): Code size stats: 0/614 (compiled/total Dalvik), 0 (native)
+D/dalvikvm( 3206): Compiler thread shutting down
+D/dalvikvm( 3206): Compiler thread has shut down
+D/dalvikvm( 3206): threadid=1: suspending daemon id=4 name='FinalizerWatchdogDaemon'
+D/dalvikvm( 3206): threadid=1: suspending daemon id=3 name='FinalizerDaemon'
+D/dalvikvm( 3206): threadid=1: suspending daemon id=2 name='ReferenceQueueDaemon'
+I/SurfaceView( 2440): Changes: creating=false format=false size=false visible=true left=false top=false mUpdateWindowNeeded=false mReportDrawNeeded=false redrawNeeded=false forceSizeChanged=false mVisible=true mRequestedVisible=false
+I/SurfaceView( 2440): Cur surface: Surface(name=null, identity=14)
+D/KeyguardViewMediator(  569): setHidden false
+D/KeyguardUpdateMonitor(  569): sendKeyguardVisibilityChanged(true)
+D/KeyguardUpdateMonitor(  569): handleKeyguardVisibilityChanged(1)
+V/KeyguardStatusView(  569): refresh statusview showing:true
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+I/SurfaceView( 2440): New surface: Surface(name=null, identity=-1), vis=false, frame=Rect(0, 0 - 480, 800)
+I/SurfaceView( 2440): visibleChanged -- surfaceDestroyed
+V/SurfaceView( 2440): Layout: x=0 y=0 w=480 h=800, frame=Rect(0, 0 - 480, 800)
+D/KeyguardViewMediator(  569): handleMessage enter msg name=SET_HIDDEN
+D/KeyguardViewMediator(  569): handleMessage exit msg name=SET_HIDDEN
+D/OpenGLRenderer( 2440): Flushing caches (mode 0)
+D/BufferQueue(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4273ee28,api:1) cancelBuffer: slot=3
+I/BufferQueue(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4273ee28,api:1) disconnect: api=1
+I/SurfaceTexture(  146): [com.android.gallery3d/com.android.hwcamera] [virtual android::status_t android::SurfaceTexture::forceAuxConversionLocked()] mCurrentTexture:2, mCurrentBuf:0x41af6b00
+I/BufferQueue(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4273ee28,api:0) getReleasedBuffers: returning mask 0xffffffff
+I/SurfaceTexture(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4244f808,api:0) destroying EGLImage dpy=0x1 img=0x1000000c
+I/SurfaceTexture(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4244f808,api:0) destroying EGLImage dpy=0x1 img=0x10000003
+I/SurfaceTexture(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4244f808,api:0) destroying EGLImage dpy=0x1 img=0x10000008
+I/SurfaceTexture(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4244f808,api:0) destroying EGLImage dpy=0x1 img=0x1000000d
+D/KeyguardViewMediator(  569): setHidden false
+D/KeyguardUpdateMonitor(  569): sendKeyguardVisibilityChanged(true)
+D/KeyguardViewMediator(  569): handleMessage enter msg name=SET_HIDDEN
+D/KeyguardViewMediator(  569): handleMessage exit msg name=SET_HIDDEN
+I/CAM_activity( 2440): FLOW onCreate begin
+I/BufferQueue(  146): [SurfaceView](this:0x4215b108,api:0) consumerDisconnect
+I/BufferQueue(  146): [SurfaceView](this:0x4215b108,api:0) ~BufferQueue
+I/BufferQueue(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4273ee28,api:0) consumerDisconnect
+I/BufferQueue(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4273ee28,api:0) ~BufferQueue
+D/KeyguardUpdateMonitor(  569): handleKeyguardVisibilityChanged(1)
+V/KeyguardStatusView(  569): refresh statusview showing:true
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+V/MavSeekBar( 2440): constructor #2 called
+V/MavSeekBar( 2440): set MavSeekBar state as STATE_LOADING
+I/ActionBarImpl( 2440): gallery activity, we should disable its actionbar animation.
+D/MediaPlayerService(  151): decode(37, 7538080, 9376)
+D/Sonivox (  151): EAS_HWOpenFile ----> use file descriptor [38]
+D/DrmMtkUtil/DrmUtil(  151): checkDcf ----> fd [38]
+V/DrmMtkUtil/DrmUtil(  151): checkDcf: first 3 bytes [50][4b][3]
+E/DrmMtkUtil/DrmUtil(  151): checkDcf: not dcf type, dcf version value [80]
+D/DrmMtkUtil(  151): isDcf: result [-1]
+D/Sonivox (  151): EAS_HWOpenFile ----> checked, not a DRM file.
+D/MediaPlayerFactory(  151): getPlayerType(): using fd, check for DRM protected midi.
+D/DrmMtkUtil/DrmUtil(  151): checkDcf ----> fd [37]
+V/DrmMtkUtil/DrmUtil(  151): checkDcf: first 3 bytes [50][4b][3]
+E/DrmMtkUtil/DrmUtil(  151): checkDcf: not dcf type, dcf version value [80]
+V/Provider/Settings( 2440):  from settings cache , name = screen_brightness_mode , value = 0
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.jump.key.ms =-1
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.force.display.cnt=0
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.late.margin.ms = 250
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+D/AwesomePlayer(  151): reset_l
+D/DataSource(  151): fastsniff: fd is 43, urlStr is , strlen(urlStr) is 0
+D/MediaExtractor(  151): JB +MediaExtractor::Create
+V/IDrmManagerService(Native)(  151): add uniqueid
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 1
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :ADD_UNIQUEID
+D/DrmManager(Native)(  149): DrmManager::addUniqueId()
+D/DrmManager(Native)(  149): DrmManager::addUniqueId() : server side try to find a unique id .size[3]-------->
+D/DrmManager(Native)(  149): DrmManager::addUniqueId() : server side generate unique id [6628]
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 3
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :ADD_CLIENT
+D/WVMDrmPlugIn(  149): WVMDrmPlugin::onInitialize : 6628
+D/WVMDrmPlugIn(  149): WVMDrmPlugin::onSetOnInfoListener : add 6628
+D/DrmMtkPlugIn(  149): DrmMtkPlugIn::onInitialize : 6628
+D/DrmMtkPlugIn(  149): DrmMtkPlugIn::onSetOnInfoListener : 6628
+V/IDrmManagerService(Native)(  151): Entering BpDrmManagerService::openDecryptSession
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 25
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :OPEN_DECRYPT_SESSION
+V/DrmManagerService(Native)(  149): Entering DrmManagerService::openDecryptSession
+D/DrmMtkPlugIn(  149): onOpenDecryptSession() [6628], Start with file descryptor
+D/DrmMtkUtil/DrmUtil(  149): parseDcf ----> fd [12]
+V/DrmMtkUtil/DrmUtil(  149): parseDcf: first 3 bytes [50][4b][3]
+E/DrmMtkUtil/DrmUtil(  149): parseDcf: not dcf type, dcf version value [80]
+E/DrmMtkPlugIn(  149): onOpenDecryptSession() : failed to parse dcf file.
+V/IDrmManagerService(Native)(  151): remove uniqueid
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 2
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :REMOVE_UNIQUEID
+D/DrmManager(Native)(  149): DrmManager::removeUniqueId() : uniqueId [6628]----------------->
+D/DrmManager(Native)(  149): DrmManager::removeUniqueId() : uniqueId [6628]<------------------
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 4
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :REMOVE_CLIENT
+D/WVMDrmPlugIn(  149): WVMDrmPlugin::onTerminate : 6628
+D/DrmMtkPlugIn(  149): DrmMtkPlugIn::onTerminate : 6628
+V/IDrmManagerService(Native)(  151): setDrmServiceListener
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 5
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :SET_DRM_SERVICE_LISTENER
+V/DrmManagerService(Native)(  149): Entering setDrmServiceListener
+D/MPEG2PSExtractor(  151): *******************SniffMPEGPS in *************
+D/MPEG2PSExtractor(  151): *********************readbuff:4f 67 67 53 00 ;02 00 00 00 00 *********************
+D/MPEG2PSExtractor(  151): ********************* parsePackHeader can't find pack header start code *********************
+E/Util    ( 2440): mkdirs failure: /storage/sdcard1
+E/Util    ( 2440): mkdirs failure: /storage/emulated/0
+I/Util    ( 2440): storage path/storage/emulated/0 space:2096033792
+I/AsfParser(  151): [ASF]mtk_asf_extractor_recognize IN
+I/AsfParser(  151): ASFExtractor: mFileSize=9376
+I/AsfParser(  151): +ASFExtractor 0x42622110, tid=151
+I/CAM_PhotoModule( 2440): FLOW init begin
+E/AsfParser(  151): unknown object: 5367674f-200-0-000000000000efd6, 12085 bytes
+I/AsfParser(  151): obj->type=0,size=-8560216991724458187,datalen=0
+E/AsfParser(  151): error parsing header: -6
+I/AsfParser(  151): [ASF_ERROR]Not an ASF file!!!
+I/AsfParser(  151): -ASFExtractor 0x42622110, tid=151
+I/AsfParser(  151): ~ASFExtractor 0x42622110, tid=151
+I/AsfParser(  151): [ASF]mtk_asf_extractor_recognize OUT
+E/DataSource(  151): SniffASF return 0
+D/FlvExtractor(  151):  [FLV]mtk_flv_extractor_recognize IN
+D/FlvExtractor(  151):  +FLVExtractor 0x422e9808, tid=151
+D/FlvParser(  151):  IsflvFile:not FLV file, TAG=Ogg
+E/FlvExtractor(  151): [ERROR]:Not an FLV file!!!
+D/FlvExtractor(  151):  ~FLVExtractor 0x422e9808, tid=151
+D/FlvExtractor(  151):  +ClearVideoFrameQueue
+D/FlvExtractor(  151):  ClearVideoFrameQueue clear done,mVideoFrames.size()=0
+D/FlvExtractor(  151):  ClearmVideoConfigsQueue clear done,mVideoConfigs.size()=0
+D/FlvExtractor(  151):  +ClearAudioFrameQueue
+D/FlvExtractor(  151):  -ClearAudioFrameQueue clear done,mAudioFrames.size()=0
+D/FlvExtractor(  151):  ClearmAudioConfigsQueue clear done,mAudioConfigs.size()=0
+E/FlvExtractor(  151): [ERROR]:[FLV]mtk_flv_extractor_recognize OUT
+E/DataSource(  151): SniffFLV return 0
+D/MediaExtractor(  151): Autodetected media content as 'application/ogg' with confidence 0.20
+D/MediaExtractor(  151): JB -MediaExtractor::Create
+D/MtkOmxCore(  151): Mtk_OMX_GetHandle (OMX.MTK.AUDIO.DECODER.VORBIS)
+D/MtkOmxCore(  151): comp_index(23), path(libMtkOmxVorbisDec.so)
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecBase::MtkOmxAudioDecBase this= 0x422ED8A0
+D/MtkOmxVorbisDec(  151): MtkOmxVorbisDec::MtkOmxVorbisDec this= 0x422ED8A0
+D/MtkOmxVorbisDec(  151): MtkOmxComponentCreate mCompHandle(0x422ED8A0)
+D/MtkOmxAudioDecBase(  151): ComponentInit (OMX.MTK.AUDIO.DECODER.VORBIS)
+D/MtkOmxVorbisDec(  151): MtkOmxVorbisDec::InitAudioParams(VORBIS)
+D/MtkOmxAudioDecBase(  151): 0x422ed8a0_Ctrl 0, total path is in ,out 
+D/MtkOmxCore(  151): MtkOmxSetCoreGlobal is NOT supported on this component
+D/MtkOmxCore(  151): +++++ dump_inst_handle_pool +++++
+D/MtkOmxCore(  151): gCoreCompInstance[0].comp_module=0x400F86FC, comp_handle=0x422ED8A4
+D/MtkOmxCore(  151): ----- dump_inst_handle_pool -----
+D/MtkOmxAudioDecBase(  151): SetParameter index(0x01000017)
+D/OMXCodec(  151): !@@!>> create tid (3224) OMXCodec mOMXLivesLocally=1, mIsVideoDecoder(0), mIsVideoEncoder(0), mime(audio/vorbis)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x04000002)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x7F000008)
+I/OMXCodec(  151): mSupportsPartialFrames 0 err 0 
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_IDLE_PENDING
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/OMXCodec(  151): @@ [IN] def.nBufferSize = 32768
+D/OMXCodec(  151): allocating 5 buffers of size 32768 on input port
+D/OMXCodec(  151): @@ Input totalSize = 163840
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[0], pBuffHead(0x420E0BA8), pBuffer(0x43906000)
+D/OMXCodec(  151): @@ Input[0], info.mData(0x43906000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[1], pBuffHead(0x422ECD30), pBuffer(0x4390E000)
+D/OMXCodec(  151): @@ Input[1], info.mData(0x4390E000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[2], pBuffHead(0x426223B8), pBuffer(0x43916000)
+D/OMXCodec(  151): @@ Input[2], info.mData(0x43916000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[3], pBuffHead(0x42612200), pBuffer(0x4391E000)
+D/OMXCodec(  151): @@ Input[3], info.mData(0x4391E000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[4], pBuffHead(0x422EBCE0), pBuffer(0x43926000)
+D/MtkOmxAudioDecBase(  151): signal mInPortAllocDoneSem (1)
+D/MtkOmxAudioDecBase(  151): input port populated
+D/OMXCodec(  151): @@ Input[4], info.mData(0x43926000)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+E/OMXCodec(  151): @@ [OUT] def.nBufferSize = 32768
+E/OMXCodec(  151): @@ [OUT] totalSize = 131072
+D/OMXCodec(  151): OMXCodec::allocateBuffersOnOutputPort:totalSize=131072
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[0], pBuffHead(0x422E9868), pBuffer(0x4392E000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[1], pBuffHead(0x426211C8), pBuffer(0x43936000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[2], pBuffHead(0x420E0528), pBuffer(0x4393E000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[3], pBuffHead(0x420E0D00), pBuffer(0x43946000)
+D/MtkOmxAudioDecBase(  151): signal mOutPortAllocDoneSem (1)
+D/MtkOmxAudioDecBase(  151): output port populated
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecodeThread created pOmxAudioDec=0x422ED8A0, tid=3226
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioCommandThread created pOmxAudioDec=0x422ED8A0
+D/MtkOmxAudioDecBase(  151): fdmax = 44
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateLoaded]-> [OMX_StateIdle]
+D/MtkOmxAudioDecBase(  151): wait on mInPortAllocDoneSem(1), mOutPortAllocDoneSem(1)!!
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateIdle]-> [OMX_StateExecuting]
+D/MtkOmxAudioDecBase(  151): state changes to OMX_StateExecuting
+D/AudioCache(  151): notify(0x42644458, 5, 0, 0)
+D/AudioCache(  151): notify(0x42644458, 1, 0, 0)
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sched_setscheduler ok..., priority:95
+I/AwesomePlayer(  151): play 
+I/AwesomePlayer(  151): play_l:mFlags=0x10
+I/AwesomePlayer(  151): play_l:startAudioPlayer_l
+V/CAM_PhotoModule( 2440): performance test open camera begin
+D/MtkOmxVorbisDec(  151): DecodeAudio OMX_BUFFERFLAG_CODECCONFIG HEADERTYPE = 1
+D/MtkOmxVorbisDec(  151): Vorbis SWIP : nCh : 2, nSample : 44100, ret: 0
+D/MtkOmxVorbisDec(  151): out put pcm mode:channel count:2,sample rate:44100
+D/MtkOmxVorbisDec(  151): DecodeAudio OMX_BUFFERFLAG_CODECCONFIG HEADERTYPE = 5
+V/CameraHolder( 2440): open camera 0
+D/HwExtCamera( 2440): require open camera id: 0
+D/CameraPermission( 2440): CameraPermission
+D/MtkOmxVorbisDec(  151): Vorbis SWIP get pcm output may fail!
+D/AudioCache(  151): open(44100, 2, 0x0, 1, 6)
+D/AudioMTKPolicyManager(  151): getMmiModeState mMmiState = 0
+I/AwesomePlayer(  151): AudioPlayer mLatencyUs 0
+D/CameraService(  151): CameraService::connect E (pid 2440, id 0)
+I/MtkCam/CamDevice(  151): [CamDeviceManager::getCameraInfo] id(0) (facing,orientation)=(0,90)
+D/CameraService(  151): Client::Client E (pid 2440, id 0)
+D/CameraService(  151): Client::Client X (pid 2440, id 0)
+D/CameraClient(  151): CameraClient::CameraClient E (pid 2440, id 0)
+D/CameraClient(  151): CameraClient::CameraClient X (pid 2440, id 0)
+D/CameraService(  151): [CameraService::loadSound] + tid(499) mSoundLock - ref=0
+D/CameraService(  151): [CameraService::loadSound] tid(499) ori_policy(SCHED_OTHER:0) ori_priority(0)
+D/CameraService(  151): [CameraService::loadSound] tid(499) set_policy(SCHED_OTHER:0) set_priority(-20)
+D/CameraService(  151): CameraService::loadSound ref=0
+D/CameraService(  151): [CameraService::newMediaPlayer] + (/system/media/audio/ui/camera_click.ogg)
+D/AudioFlinger(  151): acquiring 14 from 2440
+D/AudioFlinger(  151):  added new entry for 14
+D/MediaPlayerService(  151): setDataSource(/system/media/audio/ui/camera_click.ogg)
+D/MediaPlayerFactory(  151): getPlayerType(): using url, check for DRM protected midi.
+D/DrmMtkUtil/DrmUtil(  151): checkDcf ----> path [/system/media/audio/ui/camera_click.ogg]
+V/DrmMtkUtil/DrmUtil(  151): checkExistence ----> [/system/media/audio/ui/camera_click.ogg]
+D/DrmMtkUtil/DrmUtil(  151): checkDcf ----> fd [48]
+V/DrmMtkUtil/DrmUtil(  151): checkDcf: first 3 bytes [4f][67][67]
+E/DrmMtkUtil/DrmUtil(  151): checkDcf: not dcf type, dcf version value [79]
+D/DrmMtkUtil/DrmUtil(  151): checkDcf: result [-1]
+D/MediaPlayerService(  151): player type = 3
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.jump.key.ms =-1
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.force.display.cnt=0
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.late.margin.ms = 250
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+D/AudioSink(  151): AudioOutput(14)
+D/AwesomePlayer(  151): reset_l
+D/AwesomePlayer(  151): setDataSource_l('/system/media/audio/ui/camera_click.ogg')
+D/MediaPlayerService(  151): setDataSource(/system/media/audio/ui/camera_click.ogg) done
+D/MediaPlayer(  151): Don't notify duration to /system/bin/mediaserver!
+D/MediaPlayerService(  151): [6] prepareAsync
+D/DataSource(  151): fastsniff: fd is -1, urlStr is /system/media/audio/ui/camera_click.ogg, strlen(urlStr) is 39
+D/DataSource(  151): linkto is /system/media/audio/ui/camera_click.ogg
+D/DataSource(  151): fastsniff is .ogg
+D/AwesomePlayer(  151): tmp.string() is application/ogg
+D/MediaExtractor(  151): JB +MediaExtractor::Create
+D/MediaExtractor(  151): JB -MediaExtractor::Create
+D/MtkOmxCore(  151): Mtk_OMX_GetHandle (OMX.MTK.AUDIO.DECODER.VORBIS)
+D/MtkOmxCore(  151): comp_index(23), path(libMtkOmxVorbisDec.so)
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecBase::MtkOmxAudioDecBase this= 0x426104C0
+D/MtkOmxVorbisDec(  151): MtkOmxVorbisDec::MtkOmxVorbisDec this= 0x426104C0
+D/MtkOmxVorbisDec(  151): MtkOmxComponentCreate mCompHandle(0x426104C0)
+D/MtkOmxAudioDecBase(  151): ComponentInit (OMX.MTK.AUDIO.DECODER.VORBIS)
+D/MtkOmxVorbisDec(  151): MtkOmxVorbisDec::InitAudioParams(VORBIS)
+D/MtkOmxAudioDecBase(  151): 0x426104c0_Ctrl 0, total path is in ,out 
+D/MtkOmxCore(  151): MtkOmxSetCoreGlobal is NOT supported on this component
+D/MtkOmxCore(  151): +++++ dump_inst_handle_pool +++++
+D/MtkOmxCore(  151): gCoreCompInstance[0].comp_module=0x400F86FC, comp_handle=0x422ED8A4
+D/MtkOmxCore(  151): gCoreCompInstance[1].comp_module=0x400F86FC, comp_handle=0x426104C4
+D/MtkOmxCore(  151): ----- dump_inst_handle_pool -----
+D/MtkOmxAudioDecBase(  151): SetParameter index(0x01000017)
+D/OMXCodec(  151): !@@!>> create tid (3230) OMXCodec mOMXLivesLocally=1, mIsVideoDecoder(0), mIsVideoEncoder(0), mime(audio/vorbis)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x04000002)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x7F000008)
+I/OMXCodec(  151): mSupportsPartialFrames 0 err 0 
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_IDLE_PENDING
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/OMXCodec(  151): @@ [IN] def.nBufferSize = 32768
+D/OMXCodec(  151): allocating 5 buffers of size 32768 on input port
+D/OMXCodec(  151): @@ Input totalSize = 163840
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[0], pBuffHead(0x42A7ABC0), pBuffer(0x43E4E000)
+D/OMXCodec(  151): @@ Input[0], info.mData(0x43E4E000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[1], pBuffHead(0x421E15F8), pBuffer(0x43E56000)
+D/OMXCodec(  151): @@ Input[1], info.mData(0x43E56000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[2], pBuffHead(0x421E16D8), pBuffer(0x43E5E000)
+D/OMXCodec(  151): @@ Input[2], info.mData(0x43E5E000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[3], pBuffHead(0x421E17B8), pBuffer(0x43E66000)
+D/OMXCodec(  151): @@ Input[3], info.mData(0x43E66000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[4], pBuffHead(0x421E1880), pBuffer(0x43E6E000)
+D/MtkOmxAudioDecBase(  151): signal mInPortAllocDoneSem (1)
+D/MtkOmxAudioDecBase(  151): input port populated
+D/OMXCodec(  151): @@ Input[4], info.mData(0x43E6E000)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+E/OMXCodec(  151): @@ [OUT] def.nBufferSize = 32768
+E/OMXCodec(  151): @@ [OUT] totalSize = 131072
+D/OMXCodec(  151): OMXCodec::allocateBuffersOnOutputPort:totalSize=131072
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[0], pBuffHead(0x422EAA70), pBuffer(0x43E76000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[1], pBuffHead(0x422EABC0), pBuffer(0x43E7E000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[2], pBuffHead(0x422EAD10), pBuffer(0x43E86000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[3], pBuffHead(0x42607028), pBuffer(0x43E8E000)
+D/MtkOmxAudioDecBase(  151): signal mOutPortAllocDoneSem (1)
+D/MtkOmxAudioDecBase(  151): output port populated
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioCommandThread created pOmxAudioDec=0x426104C0
+D/MtkOmxAudioDecBase(  151): fdmax = 49
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateLoaded]-> [OMX_StateIdle]
+D/MtkOmxAudioDecBase(  151): wait on mInPortAllocDoneSem(1), mOutPortAllocDoneSem(1)!!
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecodeThread created pOmxAudioDec=0x426104C0, tid=3232
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateIdle]-> [OMX_StateExecuting]
+D/MtkOmxAudioDecBase(  151): state changes to OMX_StateExecuting
+D/MediaPlayerService(  151): [6] notify (0x42658990, 5, 0, 0)
+D/NotifySender(  151): sendMessage::owner(0x421e7df8),msg(5)
+D/MediaPlayerService(  151): [6] notify (0x42658990, 1, 0, 0)
+D/NotifySender(  151): sendMessage::owner(0x421e7df8),msg(1)
+D/MtkOmxVorbisDec(  151): discarding 856 frames at end of page
+D/MtkOmxVorbisDec(  151): Vorbis EOS received, TS=0
+D/MtkOmxVorbisDec(  151): FlushAudioDecoder(Vorbis)
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sched_setscheduler ok..., priority:95
+D/CameraService(  151): [CameraService::newMediaPlayer] -
+D/CameraService(  151): [CameraService::newMediaPlayer] + (/system/media/audio/ui/VideoRecord.ogg)
+D/AudioFlinger(  151): acquiring 15 from 2440
+D/AudioFlinger(  151):  added new entry for 15
+D/MediaPlayerService(  151): setDataSource(/system/media/audio/ui/VideoRecord.ogg)
+D/MediaPlayerFactory(  151): getPlayerType(): using url, check for DRM protected midi.
+D/DrmMtkUtil/DrmUtil(  151): checkDcf ----> path [/system/media/audio/ui/VideoRecord.ogg]
+V/DrmMtkUtil/DrmUtil(  151): checkExistence ----> [/system/media/audio/ui/VideoRecord.ogg]
+D/DrmMtkUtil/DrmUtil(  151): checkDcf ----> fd [53]
+V/DrmMtkUtil/DrmUtil(  151): checkDcf: first 3 bytes [4f][67][67]
+E/DrmMtkUtil/DrmUtil(  151): checkDcf: not dcf type, dcf version value [79]
+D/DrmMtkUtil/DrmUtil(  151): checkDcf: result [-1]
+D/MediaPlayerService(  151): player type = 3
+D/OMXCodec(  151): OMXCodec::on_message EOS received!!!!
+E/OMXCodec(  151): [OMX.MTK.AUDIO.DECODER.VORBIS] read() final return
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.jump.key.ms =-1
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.force.display.cnt=0
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.late.margin.ms = 250
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+D/AudioMTKPolicyManager(  151): getMmiModeState mMmiState = 0
+D/AudioSink(  151): AudioOutput(15)
+D/AwesomePlayer(  151): reset_l
+D/AudioMTKPolicyManager(  151): getMmiModeState mMmiState = 0
+D/AwesomePlayer(  151): setDataSource_l('/system/media/audio/ui/VideoRecord.ogg')
+D/AudioPlayer(  151): postEOSDelayUs =189 ms
+I/AwesomePlayer(  151): AudioCache needn't delay post EOS!!!
+D/AwesomePlayer(  151): onStreamDone:mStreamDoneStatus =-1011,video EOS=0,audio EOS=256
+D/AudioCache(  151): notify(0x42644458, 2, 0, 0)
+D/AwesomePlayer(  151): pause_l :at_eos=1
+D/MediaPlayerService(  151): return memory @ 0x423fa000, sampleRate=44100, channelCount = 2, format = 1
+I/AwesomePlayer(  151): stop extractor in reset
+D/MediaPlayerService(  151): setDataSource(/system/media/audio/ui/VideoRecord.ogg) done
+D/MediaPlayer(  151): Don't notify duration to /system/bin/mediaserver!
+D/MediaPlayerService(  151): [7] prepareAsync
+D/AwesomePlayer(  151): reset_l
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_IDLE_PENDING
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateExecuting]-> [OMX_StateIdle]
+D/MtkOmxAudioDecBase(  151): FlushInputPort -> mNumPendingInput(0)
+D/MtkOmxAudioDecBase(  151): -FlushInputPort
+D/MtkOmxAudioDecBase(  151): mFillThisBufQ[0]=0
+D/MtkOmxAudioDecBase(  151): pBuffHead(0x422E9868)
+D/MtkOmxAudioDecBase(  151): mFillThisBufQ[1]=1
+D/MtkOmxAudioDecBase(  151): pBuffHead(0x426211C8)
+D/MtkOmxAudioDecBase(  151): mFillThisBufQ[2]=2
+D/MtkOmxAudioDecBase(  151): pBuffHead(0x420E0528)
+D/MtkOmxAudioDecBase(  151): FlushOutputPort -> mNumPendingOutput(0)
+D/MtkOmxVorbisDec(  151): FlushAudioDecoder(Vorbis)
+D/MtkOmxAudioDecBase(  151): -FlushOutputPort -> mNumPendingOutput(0)
+D/MtkOmxVorbisDec(  151): DeinitAudioDecoder(Vorbis)
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_LOADED_PENDING
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateIdle]-> [OMX_StateLoaded]
+D/MtkOmxAudioDecBase(  151): wait on mInPortFreeDoneSem(0), mOutPortFreeDoneSem(0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x422EBCE0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x42612200)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x426223B8)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x422ECD30)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x420E0BA8)
+D/MtkOmxAudioDecBase(  151): FreeBuffer all input buffers have been freed!!! signal mInPortFreeDoneSem(0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x420E0D00)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x420E0528)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x426211C8)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x422E9868)
+D/MtkOmxAudioDecBase(  151): FreeBuffer all output buffers have been freed!!! signal mOutPortFreeDoneSem(0)
+D/DataSource(  151): fastsniff: fd is -1, urlStr is /system/media/audio/ui/VideoRecord.ogg, strlen(urlStr) is 38
+D/DataSource(  151): linkto is /system/media/audio/ui/VideoRecord.ogg
+D/DataSource(  151): fastsniff is .ogg
+D/MtkOmxAudioDecBase(  151): GetState (mState=OMX_StateLoaded)
+D/AwesomePlayer(  151): tmp.string() is application/ogg
+D/MediaExtractor(  151): JB +MediaExtractor::Create
+D/MtkOmxCore(  151): Mtk_OMX_FreeHandle
+D/MtkOmxAudioDecBase(  151): +ComponentDeInit
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecodeThread terminated pOmxAudioDec=0x422ED8A0
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioCommandThread terminated
+D/MtkOmxAudioDecBase(  151): -ComponentDeInit
+D/MtkOmxVorbisDec(  151): ~MtkOmxVorbisDec this= 0x422ED8A0
+D/MtkOmxAudioDecBase(  151): ~MtkOmxAudioDecBase this= 0x422ED8A0
+D/MtkOmxCore(  151): free_inst_handle dlclose(0x400F86FC), free(0x422ED8A4)
+D/OMXCodec(  151): !@@!>> destroy tid (151) 
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+D/MediaPlayerService(  151): decode(37, 7573288, 9572)
+D/Sonivox (  151): EAS_HWOpenFile ----> use file descriptor [43]
+D/DrmMtkUtil/DrmUtil(  151): checkDcf ----> fd [43]
+V/DrmMtkUtil/DrmUtil(  151): checkDcf: first 3 bytes [50][4b][3]
+E/DrmMtkUtil/DrmUtil(  151): checkDcf: not dcf type, dcf version value [80]
+D/DrmMtkUtil(  151): isDcf: result [-1]
+D/Sonivox (  151): EAS_HWOpenFile ----> checked, not a DRM file.
+D/MediaPlayerFactory(  151): getPlayerType(): using fd, check for DRM protected midi.
+D/DrmMtkUtil/DrmUtil(  151): checkDcf ----> fd [37]
+V/DrmMtkUtil/DrmUtil(  151): checkDcf: first 3 bytes [50][4b][3]
+E/DrmMtkUtil/DrmUtil(  151): checkDcf: not dcf type, dcf version value [80]
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.jump.key.ms =-1
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.force.display.cnt=0
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.late.margin.ms = 250
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+D/AwesomePlayer(  151): reset_l
+D/DataSource(  151): fastsniff: fd is 44, urlStr is , strlen(urlStr) is 0
+D/MediaExtractor(  151): JB +MediaExtractor::Create
+V/IDrmManagerService(Native)(  151): add uniqueid
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 1
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :ADD_UNIQUEID
+D/DrmManager(Native)(  149): DrmManager::addUniqueId()
+D/DrmManager(Native)(  149): DrmManager::addUniqueId() : server side try to find a unique id .size[3]-------->
+D/DrmManager(Native)(  149): DrmManager::addUniqueId() : server side generate unique id [7451]
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 3
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :ADD_CLIENT
+D/WVMDrmPlugIn(  149): WVMDrmPlugin::onInitialize : 7451
+D/WVMDrmPlugIn(  149): WVMDrmPlugin::onSetOnInfoListener : add 7451
+D/DrmMtkPlugIn(  149): DrmMtkPlugIn::onInitialize : 7451
+D/DrmMtkPlugIn(  149): DrmMtkPlugIn::onSetOnInfoListener : 7451
+V/IDrmManagerService(Native)(  151): Entering BpDrmManagerService::openDecryptSession
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 25
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :OPEN_DECRYPT_SESSION
+V/DrmManagerService(Native)(  149): Entering DrmManagerService::openDecryptSession
+D/DrmMtkPlugIn(  149): onOpenDecryptSession() [7451], Start with file descryptor
+D/DrmMtkUtil/DrmUtil(  149): parseDcf ----> fd [12]
+V/DrmMtkUtil/DrmUtil(  149): parseDcf: first 3 bytes [50][4b][3]
+E/DrmMtkUtil/DrmUtil(  149): parseDcf: not dcf type, dcf version value [80]
+E/DrmMtkPlugIn(  149): onOpenDecryptSession() : failed to parse dcf file.
+V/IDrmManagerService(Native)(  151): remove uniqueid
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 2
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :REMOVE_UNIQUEID
+D/DrmManager(Native)(  149): DrmManager::removeUniqueId() : uniqueId [7451]----------------->
+D/DrmManager(Native)(  149): DrmManager::removeUniqueId() : uniqueId [7451]<------------------
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 4
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :REMOVE_CLIENT
+D/WVMDrmPlugIn(  149): WVMDrmPlugin::onTerminate : 7451
+D/DrmMtkPlugIn(  149): DrmMtkPlugIn::onTerminate : 7451
+V/IDrmManagerService(Native)(  151): setDrmServiceListener
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 5
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :SET_DRM_SERVICE_LISTENER
+V/DrmManagerService(Native)(  149): Entering setDrmServiceListener
+D/MPEG2PSExtractor(  151): *******************SniffMPEGPS in *************
+D/MPEG2PSExtractor(  151): *********************readbuff:4f 67 67 53 00 ;02 00 00 00 00 *********************
+D/MPEG2PSExtractor(  151): ********************* parsePackHeader can't find pack header start code *********************
+D/MediaExtractor(  151): JB -MediaExtractor::Create
+D/MtkOmxCore(  151): Mtk_OMX_GetHandle (OMX.MTK.AUDIO.DECODER.VORBIS)
+D/MtkOmxCore(  151): comp_index(23), path(libMtkOmxVorbisDec.so)
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecBase::MtkOmxAudioDecBase this= 0x42646A50
+D/MtkOmxVorbisDec(  151): MtkOmxVorbisDec::MtkOmxVorbisDec this= 0x42646A50
+D/MtkOmxVorbisDec(  151): MtkOmxComponentCreate mCompHandle(0x42646A50)
+D/MtkOmxAudioDecBase(  151): ComponentInit (OMX.MTK.AUDIO.DECODER.VORBIS)
+D/MtkOmxVorbisDec(  151): MtkOmxVorbisDec::InitAudioParams(VORBIS)
+D/MtkOmxAudioDecBase(  151): 0x42646a50_Ctrl 0, total path is in ,out 
+D/MtkOmxCore(  151): MtkOmxSetCoreGlobal is NOT supported on this component
+D/MtkOmxCore(  151): +++++ dump_inst_handle_pool +++++
+D/MtkOmxCore(  151): gCoreCompInstance[0].comp_module=0x400F86FC, comp_handle=0x42646A54
+D/MtkOmxCore(  151): gCoreCompInstance[1].comp_module=0x400F86FC, comp_handle=0x426104C4
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecodeThread created pOmxAudioDec=0x42646A50, tid=3237
+D/MtkOmxCore(  151): ----- dump_inst_handle_pool -----
+D/MtkOmxAudioDecBase(  151): SetParameter index(0x01000017)
+D/OMXCodec(  151): !@@!>> create tid (3235) OMXCodec mOMXLivesLocally=1, mIsVideoDecoder(0), mIsVideoEncoder(0), mime(audio/vorbis)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x04000002)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x7F000008)
+I/OMXCodec(  151): mSupportsPartialFrames 0 err 0 
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_IDLE_PENDING
+I/AsfParser(  151): [ASF]mtk_asf_extractor_recognize IN
+I/AsfParser(  151): ASFExtractor: mFileSize=9572
+I/AsfParser(  151): +ASFExtractor 0x42622370, tid=501
+E/AsfParser(  151): unknown object: 5367674f-200-0-000000000000ebbc, 31863 bytes
+I/AsfParser(  151): obj->type=0,size=-6454502690952020873,datalen=0
+E/AsfParser(  151): error parsing header: -6
+I/AsfParser(  151): [ASF_ERROR]Not an ASF file!!!
+I/AsfParser(  151): -ASFExtractor 0x42622370, tid=501
+I/AsfParser(  151): ~ASFExtractor 0x42622370, tid=501
+I/AsfParser(  151): [ASF]mtk_asf_extractor_recognize OUT
+E/DataSource(  151): SniffASF return 0
+V/StateManager( 2440): startState class com.android.gallery3d.app.PhotoPage
+D/FlvExtractor(  151):  [FLV]mtk_flv_extractor_recognize IN
+D/FlvExtractor(  151):  +FLVExtractor 0x426226c8, tid=501
+D/FlvParser(  151):  IsflvFile:not FLV file, TAG=Ogg
+E/FlvExtractor(  151): [ERROR]:Not an FLV file!!!
+D/FlvExtractor(  151):  ~FLVExtractor 0x426226c8, tid=501
+D/FlvExtractor(  151):  +ClearVideoFrameQueue
+D/FlvExtractor(  151):  ClearVideoFrameQueue clear done,mVideoFrames.size()=0
+D/FlvExtractor(  151):  ClearmVideoConfigsQueue clear done,mVideoConfigs.size()=0
+D/FlvExtractor(  151):  +ClearAudioFrameQueue
+D/FlvExtractor(  151):  -ClearAudioFrameQueue clear done,mAudioFrames.size()=0
+D/FlvExtractor(  151):  ClearmAudioConfigsQueue clear done,mAudioConfigs.size()=0
+E/FlvExtractor(  151): [ERROR]:[FLV]mtk_flv_extractor_recognize OUT
+E/DataSource(  151): SniffFLV return 0
+D/MediaExtractor(  151): Autodetected media content as 'application/ogg' with confidence 0.20
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/OMXCodec(  151): @@ [IN] def.nBufferSize = 32768
+D/OMXCodec(  151): allocating 5 buffers of size 32768 on input port
+D/OMXCodec(  151): @@ Input totalSize = 163840
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[0], pBuffHead(0x426101F0), pBuffer(0x43906000)
+D/OMXCodec(  151): @@ Input[0], info.mData(0x43906000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[1], pBuffHead(0x442AAC90), pBuffer(0x4390E000)
+D/OMXCodec(  151): @@ Input[1], info.mData(0x4390E000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[2], pBuffHead(0x42646080), pBuffer(0x43916000)
+D/OMXCodec(  151): @@ Input[2], info.mData(0x43916000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[3], pBuffHead(0x42646130), pBuffer(0x4391E000)
+D/OMXCodec(  151): @@ Input[3], info.mData(0x4391E000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[4], pBuffHead(0x426461F8), pBuffer(0x43926000)
+D/MtkOmxAudioDecBase(  151): signal mInPortAllocDoneSem (1)
+D/MtkOmxAudioDecBase(  151): input port populated
+D/OMXCodec(  151): @@ Input[4], info.mData(0x43926000)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+E/OMXCodec(  151): @@ [OUT] def.nBufferSize = 32768
+E/OMXCodec(  151): @@ [OUT] totalSize = 131072
+D/OMXCodec(  151): OMXCodec::allocateBuffersOnOutputPort:totalSize=131072
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[0], pBuffHead(0x426464C0), pBuffer(0x4392E000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[1], pBuffHead(0x4260F5B0), pBuffer(0x43936000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[2], pBuffHead(0x4260F6C8), pBuffer(0x4393E000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[3], pBuffHead(0x4260F800), pBuffer(0x43946000)
+D/MtkOmxAudioDecBase(  151): signal mOutPortAllocDoneSem (1)
+D/MtkOmxAudioDecBase(  151): output port populated
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioCommandThread created pOmxAudioDec=0x42646A50
+D/MtkOmxAudioDecBase(  151): fdmax = 45
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateLoaded]-> [OMX_StateIdle]
+D/MtkOmxAudioDecBase(  151): wait on mInPortAllocDoneSem(1), mOutPortAllocDoneSem(1)!!
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateIdle]-> [OMX_StateExecuting]
+D/MtkOmxAudioDecBase(  151): state changes to OMX_StateExecuting
+D/MediaPlayerService(  151): [7] notify (0x42607188, 5, 0, 0)
+D/NotifySender(  151): sendMessage::owner(0x426073c8),msg(5)
+D/MediaPlayerService(  151): [7] notify (0x42607188, 1, 0, 0)
+D/NotifySender(  151): sendMessage::owner(0x426073c8),msg(1)
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sched_setscheduler ok..., priority:95
+D/CameraService(  151): [CameraService::newMediaPlayer] -
+D/CameraService(  151): [CameraService::loadSound] set thread to ori priority:0
+D/CameraClient(  151): CameraClient::initialize E (pid 2440, id 0)
+I/CameraClient(  151): Opening camera 0
+I/MtkCam/CamDevice(  151): [CamDeviceManager::openDevice] + mi4OpenNum(0), mi4DeviceNum(2)
+D/MtkCam/MtkCamUtils(  151): [CamPropertyMap::set] pid/tid=151/499 (client.appmode)=()
+I/MtkCam/CamDevice(  151): [CamDeviceManager::createIDevice] + tid:499 OpenID:0 ClientAppMode:Default
+I/MtkCam/CamDevice(  151): [CamDeviceManager::createDevice] + DevOpenID:0, eDeviceId:0
+D/MtkCam/CamDevice(  151): (499)[ICamDevice] ctor
+D/MtkCam/CamDevice(  151): (499)(Default:0)[CamDevice::CamDevice] 
+I/MtkCam/CamDevice(  151): [CamDeviceManager::createDevice] - 0x421e6ca8
+D/MtkCam/CamDevice(  151): (499)(Default:0)[onInit] +
+D/MtkCam/ResManager(  151): [open] DefaultCamDevice
+D/MtkCam/ResManager(  151): [init] First user(0)
+D/ResMgrDrv(  151): [Init]First user(0)
+D/ResMgrDrv(  151): [SetMode]ScenSw(1),ScenHw(0),Dev(0)
+D/ResMgrDrv(  151): [GetMode]ScenSw(0),ScenHw(0),Dev(0)
+D/ResMgrDrv(  151): [SetMode]CDP_LINK:LOCK->DISABLE->UNLOCK OK
+D/ResMgrDrv(  151): [SetMode]OK
+I/        (  151): [BWC INFO](499): [bwc.mm._Profile] Get : 0
+I/        (  151): [BWC INFO](499): [bwc.mm._Profile] Set : 0
+I/        (  151): [BWC INFO](499): [bwc.mm.SensorSize] Get : 
+I/        (  151): [BWC INFO](499): [bwc.mm.VideoRecordSize] Get : 
+I/        (  151): [BWC INFO](499): [bwc.mm.DisplaySize] Get : 
+I/        (  151): [BWC INFO](499): [bwc.mm.TvOutSize] Get : 
+I/        (  151): [BWC INFO](499): [bwc.mm.Fps] Get : 
+I/        (  151): [BWC INFO](499): [bwc.mm.VideoEncodeCodec] Get : 
+I/        (  151): [BWC INFO](499): [bwc.mm.VideoDecodeCodec] Get : 
+I/        (  151): [BWC INFO](499): BWC_SETTING::DumpInfo-------
+I/        (  151): 
+I/        (  151): [BWC INFO](499):          sensor_size =      0 x      0
+I/        (  151): [BWC INFO](499):              vr_size =      0 x      0
+I/        (  151): [BWC INFO](499):            disp_size =      0 x      0
+I/        (  151): [BWC INFO](499):              tv_size =      0 x      0
+I/        (  151): [BWC INFO](499):                  fps =      0
+I/        (  151): [BWC INFO](499):      venc_codec_type =      0
+I/        (  151): [BWC INFO](499):      vdec_codec_type =      0
+I/        (  151): [BWC INFO](499): ----------------------------
+I/        (  151): 
+I/        (  151): [BWC INFO](499): BWCLIMIT_VR_1066 VR=840222720
+I/        (  151): [BWC INFO](499): BWCLIMIT_VR_1066 VT=933534720
+I/        (  151): [BWC INFO](499): BWCLIMIT_VT_1066 VR=402278400
+I/        (  151): [BWC INFO](499): BWCLIMIT_VT_1066 VT=487987200
+I/        (  151): [BWC INFO](499): Read DDR type string:LPDDR2
+I/        (  151): [BWC INFO](499): DDR Type = 0
+I/        (  151): [BWC INFO](499): smi_bw_ctrl_set: scen 0, reduce cmd 0
+I/        (  151): [BWC INFO](499): emi_bw_ctrl_set: CON_SCE_CAM_PREVIEW OFF
+I/        (  151): [BWC INFO](499): Profile_Change:[BWCPT_CAMERA_PREVIEW]:OFF
+D/MediaExtractor(  151): JB -MediaExtractor::Create
+D/ResMgrDrv(  151): [CloseHdmi]En(1)
+W/ResMgrDrv(  151): [CloseHdmi]WRN(  470):HDMITX kernel open fail, errno(2):No such file or directory
+I/MtkCam/MtkCamUtils(  151): {CamProfile}[DefaultCamDevice::onInit] Resource -: (0-th) ===> [start-->now: 1 ms]
+D/MtkCam/CamDevice(  151): (499)(Default:0)[onInit] SensorHal::createInstance(), iHalSensorDevId:0x1
+D/SensorHal(  151): [getInstance][SensorHalImp] getInstance 
+D/SensorHal(  151): [createImp][createImp]: 0 
+D/SeninfDrv(  151): [getInstance][getInstance] 
+D/ImgSensorDrv(  151): [getInstance][ImgSensorDrv] getInstance 
+D/SeninfDrv(  151): [getInstance][getInstance] 
+D/SensorHal(  151): [sendCommand]  Sensor Dev: 1 
+D/SeninfDrv(  151): [sendCommand][sendCommand] cmd: 0x1000 
+D/SensorHal(  151): [init][init]: 0 
+D/ImgSensorDrv(  151): [getInstance][ImgSensorDrv] getInstance 
+D/SeninfDrv(  151): [getInstance][getInstance] 
+D/SeninfDrv(  151): [init][init]: Entry count 0 
+D/MtkOmxCore(  151): Mtk_OMX_GetHandle (OMX.MTK.AUDIO.DECODER.VORBIS)
+D/MtkOmxCore(  151): comp_index(23), path(libMtkOmxVorbisDec.so)
+D/SeninfDrv(  151): [init]  Open ISP kernel done 
+D/SeninfDrv(  151): [init]  Create ISP Instance done 
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecBase::MtkOmxAudioDecBase this= 0x42644628
+D/MtkOmxVorbisDec(  151): MtkOmxVorbisDec::MtkOmxVorbisDec this= 0x42644628
+D/MtkOmxVorbisDec(  151): MtkOmxComponentCreate mCompHandle(0x42644628)
+D/MtkOmxAudioDecBase(  151): ComponentInit (OMX.MTK.AUDIO.DECODER.VORBIS)
+D/MtkOmxVorbisDec(  151): MtkOmxVorbisDec::InitAudioParams(VORBIS)
+D/SeninfDrv(  151): [init]  IspDrv init done 
+D/SeninfDrv(  151): [init]  IspDrv getRegAddr done 
+D/MtkOmxAudioDecBase(  151): 0x42644628_Ctrl 0, total path is in ,out 
+D/SeninfDrv(  151): [init]  mmap 1 done 
+D/SeninfDrv(  151): [init][init]: Exit count 1 
+D/SensorHal(  151): [initSensor][initSensor]
+D/ImgSensorDrv(  151): [init][init] mUsers = 0
+D/ImgSensorDrv(  151): [init][init] m_fdSensor = 60  
+D/MtkOmxCore(  151): MtkOmxSetCoreGlobal is NOT supported on this component
+D/MtkOmxCore(  151): +++++ dump_inst_handle_pool +++++
+D/MtkOmxCore(  151): gCoreCompInstance[0].comp_module=0x400F86FC, comp_handle=0x42646A54
+D/MtkOmxCore(  151): gCoreCompInstance[1].comp_module=0x400F86FC, comp_handle=0x426104C4
+D/MtkOmxCore(  151): gCoreCompInstance[2].comp_module=0x400F86FC, comp_handle=0x4264462C
+D/MtkOmxCore(  151): ----- dump_inst_handle_pool -----
+D/ImgSensorDrv(  151): [init][init]: m_LineTimeInus[0] = 0
+D/SensorHal(  151): [initSensor]  Main/ATV sensor resolution, Preview: 1020/765, Full: 2040/1530 
+D/SensorHal(  151): [initSensor]  Sub/MAIN_2 sensor resolution, Preview: 0/0, Full: 0/0 
+D/ImgSensorDrv(  151): [getCurrentSensorType][getCurrentSensorType] 
+D/ImgSensorDrv(  151): [getInfo][getInfo] 
+D/SensorHal(  151): [getSensorInfo][getSensorInfo]
+D/ImgSensorDrv(  151): [getInfo][getInfo] 
+D/ImgSensorDrv(  151): [getCurrentSensorType][getCurrentSensorType] 
+D/ImgSensorDrv(  151): [getInfo][getInfo] 
+D/SensorHal(  151): [setTgPhase][setTgPhase] Tg1clk: 26, Tg2clk: 0 
+D/SensorHal(  151): [setTgPhase]  mclk1: 208000, clkCnt1: 7 
+D/SensorHal(  151): [setTgPhase][setTgPhase] u4PadPclkInv_1(0),u4PadPclkInv_2(0) 
+D/MtkOmxAudioDecBase(  151): SetParameter index(0x01000017)
+D/SeninfDrv(  151): [setTg1PhaseCounter][setTg1PhaseCounter] pcEn(1) clkPol(0)
+D/OMXCodec(  151): !@@!>> create tid (3240) OMXCodec mOMXLivesLocally=1, mIsVideoDecoder(0), mIsVideoEncoder(0), mime(audio/vorbis)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x04000002)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x7F000008)
+I/OMXCodec(  151): mSupportsPartialFrames 0 err 0 
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_IDLE_PENDING
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/OMXCodec(  151): @@ [IN] def.nBufferSize = 32768
+D/OMXCodec(  151): allocating 5 buffers of size 32768 on input port
+D/OMXCodec(  151): @@ Input totalSize = 163840
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[0], pBuffHead(0x421E5AC8), pBuffer(0x43EA6000)
+D/OMXCodec(  151): @@ Input[0], info.mData(0x43EA6000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[1], pBuffHead(0x4261FC98), pBuffer(0x43EAE000)
+D/OMXCodec(  151): @@ Input[1], info.mData(0x43EAE000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[2], pBuffHead(0x4261FD78), pBuffer(0x43EB6000)
+D/OMXCodec(  151): @@ Input[2], info.mData(0x43EB6000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[3], pBuffHead(0x4261FE58), pBuffer(0x43EBE000)
+D/OMXCodec(  151): @@ Input[3], info.mData(0x43EBE000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[4], pBuffHead(0x4261FF20), pBuffer(0x43EC6000)
+D/MtkOmxAudioDecBase(  151): signal mInPortAllocDoneSem (1)
+D/MtkOmxAudioDecBase(  151): input port populated
+D/OMXCodec(  151): @@ Input[4], info.mData(0x43EC6000)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+E/OMXCodec(  151): @@ [OUT] def.nBufferSize = 32768
+E/OMXCodec(  151): @@ [OUT] totalSize = 131072
+D/OMXCodec(  151): OMXCodec::allocateBuffersOnOutputPort:totalSize=131072
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[0], pBuffHead(0x426201B8), pBuffer(0x43ECE000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[1], pBuffHead(0x42620308), pBuffer(0x43ED6000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[2], pBuffHead(0x42620458), pBuffer(0x43EDE000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[3], pBuffHead(0x42620590), pBuffer(0x43EE6000)
+D/MtkOmxAudioDecBase(  151): signal mOutPortAllocDoneSem (1)
+D/MtkOmxAudioDecBase(  151): output port populated
+D/SeninfDrv(  151): [setTg1IODrivingCurrent][setIODrivingCurrent]:0 0x00055141
+D/SeninfDrv(  151): [initTg1CSI2][initCSI2]:enable = 1
+D/SeninfDrv(  151): [initTg1CSI2]efuseVar = 0x00002800
+D/SeninfDrv(  151): [initTg1CSI2]MIPI_RX_ANA24 Var original = 0x24248800
+D/SeninfDrv(  151): [initTg1CSI2]MIPI_RX_ANA24 Var after efuse = 0x24248800
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioCommandThread created pOmxAudioDec=0x42644628
+D/MtkOmxAudioDecBase(  151): fdmax = 58
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateLoaded]-> [OMX_StateIdle]
+D/MtkOmxAudioDecBase(  151): wait on mInPortAllocDoneSem(1), mOutPortAllocDoneSem(1)!!
+D/SeninfDrv(  151): [initTg1CSI2][initCSI2]:CSI0 calibration do !
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateIdle]-> [OMX_StateExecuting]
+D/MtkOmxAudioDecBase(  151): state changes to OMX_StateExecuting
+D/AudioCache(  151): notify(0x42644458, 5, 0, 0)
+D/AudioCache(  151): notify(0x42644458, 1, 0, 0)
+I/AwesomePlayer(  151): play 
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sched_setscheduler ok..., priority:95
+I/AwesomePlayer(  151): play_l:mFlags=0x10
+I/AwesomePlayer(  151): play_l:startAudioPlayer_l
+E/SeninfDrv(  151): SeninfDrv[mediatek/platform/mt6572/hardware/camera/core/drv/isp/seninf_drv.cpp, initTg1CSI2, line0875] ERROR: [initCSI2]: CIS2Polling calibration failed: 0x00000000
+D/SeninfDrv(  151): [initTg1CSI2][initCSI2]:CSI0 calibration end !
+D/SensorHal(  151): [setCSI2Config]enable Tg1 CSI2Config
+W/SeninfDrv(  151): SeninfDrv[setTg1CSI2] WARNING: [configTg1CSI2]:DataTermDelay:0 SettleDelay:14 ClkTermDelay:0 VsyncType:0 dlane_num:0 CSI2 enable:1 HeaderOrder:1 DataFlow:0
+W/SeninfDrv(  151): SeninfDrv[setTg1CSI2] WARNING: end of setTg1CSI2
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecodeThread created pOmxAudioDec=0x42644628, tid=3242
+D/MtkOmxVorbisDec(  151): DecodeAudio OMX_BUFFERFLAG_CODECCONFIG HEADERTYPE = 1
+D/MtkOmxVorbisDec(  151): Vorbis SWIP : nCh : 2, nSample : 44100, ret: 0
+D/MtkOmxVorbisDec(  151): out put pcm mode:channel count:2,sample rate:44100
+D/MtkOmxVorbisDec(  151): DecodeAudio OMX_BUFFERFLAG_CODECCONFIG HEADERTYPE = 5
+D/MtkOmxVorbisDec(  151): Vorbis SWIP get pcm output may fail!
+D/dalvikvm( 3206): threadid=1: all daemons have suspended
+D/dalvikvm( 3206): VM cleaning up
+D/dalvikvm( 3206): LinearAlloc 0x0 used 1020644 of 16777216 (6%)
+D/AudioCache(  151): open(44100, 2, 0x0, 1, 6)
+D/AudioMTKPolicyManager(  151): getMmiModeState mMmiState = 0
+I/AwesomePlayer(  151): AudioPlayer mLatencyUs 0
+D/PhotoPage( 2440): not has gyro sensor
+D/OrientationManager( 2440): lock orientation to portrait
+D/ADB_SERVICES(  226):  closing because is_eof=1 r=-1 s->fde.force_eof=0
+W/ADB_SERVICES(  226): entered. LS(32) fd=18
+D/InputReader(  569): InputReader:: getSwitchState lock 
+D/InputReader(  569): InputReader::getStateLocked:: return 
+I/PhotoPage( 2440): oncreate() -->  new mHdrLableView
+V/HdrLabel( 2440): HdrLabel 
+D/MtkOmxVorbisDec(  151): discarding 571 frames at end of page
+D/MtkOmxVorbisDec(  151): Vorbis EOS received, TS=0
+D/MtkOmxVorbisDec(  151): FlushAudioDecoder(Vorbis)
+D/OMXCodec(  151): OMXCodec::on_message EOS received!!!!
+E/OMXCodec(  151): [OMX.MTK.AUDIO.DECODER.VORBIS] No more output data in fillOutputBuffer, mFilledBuffers size=1
+D/AudioFlinger(  151): acquiring 16 from 2440
+D/AudioFlinger(  151):  added new entry for 16
+E/OMXCodec(  151): [OMX.MTK.AUDIO.DECODER.VORBIS] No more output data in fillOutputBuffer, mFilledBuffers size=0
+E/OMXCodec(  151): [OMX.MTK.AUDIO.DECODER.VORBIS] read() final return
+D/AudioMTKPolicyManager(  151): getMmiModeState mMmiState = 0
+D/AudioMTKPolicyManager(  151): getMmiModeState mMmiState = 0
+D/AudioPlayer(  151): postEOSDelayUs =192 ms
+I/AwesomePlayer(  151): AudioCache needn't delay post EOS!!!
+D/AwesomePlayer(  151): onStreamDone:mStreamDoneStatus =-1011,video EOS=0,audio EOS=256
+D/AudioCache(  151): notify(0x42644458, 2, 0, 0)
+D/AwesomePlayer(  151): pause_l :at_eos=1
+D/MediaPlayerService(  151): return memory @ 0x424fa000, sampleRate=44100, channelCount = 2, format = 1
+I/AwesomePlayer(  151): stop extractor in reset
+D/AwesomePlayer(  151): reset_l
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_IDLE_PENDING
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateExecuting]-> [OMX_StateIdle]
+D/MtkOmxAudioDecBase(  151): FlushInputPort -> mNumPendingInput(0)
+D/MtkOmxAudioDecBase(  151): -FlushInputPort
+D/MtkOmxAudioDecBase(  151): mFillThisBufQ[0]=1
+D/MtkOmxAudioDecBase(  151): pBuffHead(0x42620308)
+D/MtkOmxAudioDecBase(  151): FlushOutputPort -> mNumPendingOutput(0)
+D/MtkOmxVorbisDec(  151): FlushAudioDecoder(Vorbis)
+D/MtkOmxAudioDecBase(  151): -FlushOutputPort -> mNumPendingOutput(0)
+D/MtkOmxVorbisDec(  151): DeinitAudioDecoder(Vorbis)
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_LOADED_PENDING
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateIdle]-> [OMX_StateLoaded]
+D/MtkOmxAudioDecBase(  151): wait on mInPortFreeDoneSem(0), mOutPortFreeDoneSem(0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x4261FF20)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x4261FE58)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x4261FD78)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x4261FC98)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x421E5AC8)
+D/MtkOmxAudioDecBase(  151): FreeBuffer all input buffers have been freed!!! signal mInPortFreeDoneSem(0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x42620590)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x42620458)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x42620308)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x426201B8)
+D/MtkOmxAudioDecBase(  151): FreeBuffer all output buffers have been freed!!! signal mOutPortFreeDoneSem(0)
+D/MtkOmxAudioDecBase(  151): GetState (mState=OMX_StateLoaded)
+D/MtkOmxCore(  151): Mtk_OMX_FreeHandle
+D/MtkOmxAudioDecBase(  151): +ComponentDeInit
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecodeThread terminated pOmxAudioDec=0x42644628
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioCommandThread terminated
+D/MtkOmxAudioDecBase(  151): -ComponentDeInit
+D/MtkOmxVorbisDec(  151): ~MtkOmxVorbisDec this= 0x42644628
+D/MtkOmxAudioDecBase(  151): ~MtkOmxAudioDecBase this= 0x42644628
+D/MtkOmxCore(  151): free_inst_handle dlclose(0x400F86FC), free(0x4264462C)
+D/OMXCodec(  151): !@@!>> destroy tid (501) 
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+V/com.android.hwcamera.tips.TipsService( 2440): TipsService mOrientation0
+I/CAM_PhotoModule( 2440): FLOW init end
+I/CAM_activity( 2440): FLOW onCreate end
+D/MediaPlayerService(  151): decode(37, 7548868, 12932)
+D/Sonivox (  151): EAS_HWOpenFile ----> use file descriptor [44]
+D/DrmMtkUtil/DrmUtil(  151): checkDcf ----> fd [44]
+V/DrmMtkUtil/DrmUtil(  151): checkDcf: first 3 bytes [50][4b][3]
+E/DrmMtkUtil/DrmUtil(  151): checkDcf: not dcf type, dcf version value [80]
+D/DrmMtkUtil(  151): isDcf: result [-1]
+D/Sonivox (  151): EAS_HWOpenFile ----> checked, not a DRM file.
+D/MediaPlayerFactory(  151): getPlayerType(): using fd, check for DRM protected midi.
+D/DrmMtkUtil/DrmUtil(  151): checkDcf ----> fd [37]
+V/DrmMtkUtil/DrmUtil(  151): checkDcf: first 3 bytes [50][4b][3]
+E/DrmMtkUtil/DrmUtil(  151): checkDcf: not dcf type, dcf version value [80]
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.jump.key.ms =-1
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.force.display.cnt=0
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.late.margin.ms = 250
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+D/AwesomePlayer(  151): reset_l
+D/DataSource(  151): fastsniff: fd is 58, urlStr is , strlen(urlStr) is 0
+D/MediaExtractor(  151): JB +MediaExtractor::Create
+V/IDrmManagerService(Native)(  151): add uniqueid
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 1
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :ADD_UNIQUEID
+D/DrmManager(Native)(  149): DrmManager::addUniqueId()
+D/DrmManager(Native)(  149): DrmManager::addUniqueId() : server side try to find a unique id .size[3]-------->
+D/DrmManager(Native)(  149): DrmManager::addUniqueId() : server side generate unique id [7451]
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 3
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :ADD_CLIENT
+D/WVMDrmPlugIn(  149): WVMDrmPlugin::onInitialize : 7451
+D/WVMDrmPlugIn(  149): WVMDrmPlugin::onSetOnInfoListener : add 7451
+D/DrmMtkPlugIn(  149): DrmMtkPlugIn::onInitialize : 7451
+D/DrmMtkPlugIn(  149): DrmMtkPlugIn::onSetOnInfoListener : 7451
+V/IDrmManagerService(Native)(  151): Entering BpDrmManagerService::openDecryptSession
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 25
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :OPEN_DECRYPT_SESSION
+V/DrmManagerService(Native)(  149): Entering DrmManagerService::openDecryptSession
+D/DrmMtkPlugIn(  149): onOpenDecryptSession() [7451], Start with file descryptor
+D/DrmMtkUtil/DrmUtil(  149): parseDcf ----> fd [12]
+V/DrmMtkUtil/DrmUtil(  149): parseDcf: first 3 bytes [50][4b][3]
+E/DrmMtkUtil/DrmUtil(  149): parseDcf: not dcf type, dcf version value [80]
+E/DrmMtkPlugIn(  149): onOpenDecryptSession() : failed to parse dcf file.
+V/IDrmManagerService(Native)(  151): remove uniqueid
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 2
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :REMOVE_UNIQUEID
+D/DrmManager(Native)(  149): DrmManager::removeUniqueId() : uniqueId [7451]----------------->
+D/DrmManager(Native)(  149): DrmManager::removeUniqueId() : uniqueId [7451]<------------------
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 4
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :REMOVE_CLIENT
+D/WVMDrmPlugIn(  149): WVMDrmPlugin::onTerminate : 7451
+D/DrmMtkPlugIn(  149): DrmMtkPlugIn::onTerminate : 7451
+V/IDrmManagerService(Native)(  151): setDrmServiceListener
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 5
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :SET_DRM_SERVICE_LISTENER
+V/DrmManagerService(Native)(  149): Entering setDrmServiceListener
+I/CAM_activity( 2440): FLOW onResume begin
+D/SensorService(  569): SensorDevice::activate: ident=0x51de7378, handle=0x00000000, enabled=1, count=0
+D/SensorService(  569): ... index=-2
+D/SensorService(  569): 	>>> actuating h/w
+D/Sensors (  569): hwm__activate: handle 0, enable or disable 1!
+D/MPEG2PSExtractor(  151): *******************SniffMPEGPS in *************
+D/MPEG2PSExtractor(  151): *********************readbuff:4f 67 67 53 00 ;02 00 00 00 00 *********************
+D/MPEG2PSExtractor(  151): ********************* parsePackHeader can't find pack header start code *********************
+D/Sensors (  569): hwm__set_delay: Set delay 200000000 ns
+D/Sensors (  569): hwm__set_delay: Set delay 200000000 ns
+I/CAM_PhotoModule( 2440): FLOW onResumeBeforeSuper
+I/AsfParser(  151): [ASF]mtk_asf_extractor_recognize IN
+V/Provider/Settings( 2440):  from settings cache , name = haptic_feedback_enabled , value = 1
+I/AsfParser(  151): ASFExtractor: mFileSize=12932
+I/AsfParser(  151): +ASFExtractor 0x421e4c68, tid=501
+E/AsfParser(  151): unknown object: 5367674f-200-0-0000000000002f4f, 0 bytes
+I/AsfParser(  151): obj->type=0,size=4148659681738358784,datalen=0
+E/AsfParser(  151): error parsing header: -6
+I/AsfParser(  151): [ASF_ERROR]Not an ASF file!!!
+I/AsfParser(  151): -ASFExtractor 0x421e4c68, tid=501
+I/AsfParser(  151): ~ASFExtractor 0x421e4c68, tid=501
+I/AsfParser(  151): [ASF]mtk_asf_extractor_recognize OUT
+I/Thumbnail( 2440): Fail to load bitmap. java.io.FileNotFoundException: /data/data/com.android.gallery3d/files/last_thumb: open failed: ENOENT (No such file or directory)
+D/ActivityManager(  569): getContentProviderImpl: name=media, userId=0
+I/ProviderMap(  569): getProviderByName: media , callingUid = 10024
+D/ActivityManager(  569): getContentProviderImpl:  Caller Process Info:(caller= android.app.ApplicationThreadProxy@425bdf10r.uid=10024r.userId=0r.processName=com.android.gallery3d) 
+D/ActivityManager(  569): getContentProviderImpl:  ContentProviderRecord cpr:(, cpr.uid=10017, cpr.name=ComponentInfo{com.android.providers.media/com.android.providers.media.MediaProvider}, cpr.noReleaseNeeded=false)  Provider Info:(, cpi.authority=media, cpi.multiprocess=false, cpi.readPermission=null, cpi.readPermission=null)  Provider App Info:(, cpr.appInfo=media, cpi.multiprocess=false, cpi.readPermission=null, cpi.readPermission=null) 
+W/ContentProviderRecord(  569): canRunHere: bCanRunHere=falseinfo.multiprocess=falseinfo.processName=android.process.mediaapp.processName=com.android.gallery3duid=10017app.info.uid10024
+V/SMCSAMSHelper(  569): SMCSAMSHelper.addSTPEvent: cost 0 ms end.
+V/SMCSAMSHelper(  569): SMCSAMSHelper.smartTrimAddProcessRelation: cost 0 ms end.
+D/ActivityManager(  569): getContentProviderImpl: updateLruProcessLocked cpr.proc=ProcessRecord{425bd588 784:android.process.media/u0a10017}
+D/ActivityManager(  569): getContentProviderImpl: name=media, userId=0
+I/ProviderMap(  569): getProviderByName: media , callingUid = 10024
+D/ActivityManager(  569): getContentProviderImpl:  Caller Process Info:(caller= android.app.ApplicationThreadProxy@4284cd78r.uid=10024r.userId=0r.processName=com.android.gallery3d) 
+D/ActivityManager(  569): getContentProviderImpl:  ContentProviderRecord cpr:(, cpr.uid=10017, cpr.name=ComponentInfo{com.android.providers.media/com.android.providers.media.MediaProvider}, cpr.noReleaseNeeded=false)  Provider Info:(, cpi.authority=media, cpi.multiprocess=false, cpi.readPermission=null, cpi.readPermission=null)  Provider App Info:(, cpr.appInfo=media, cpi.multiprocess=false, cpi.readPermission=null, cpi.readPermission=null) 
+W/ContentProviderRecord(  569): canRunHere: bCanRunHere=falseinfo.multiprocess=falseinfo.processName=android.process.mediaapp.processName=com.android.gallery3duid=10017app.info.uid10024
+D/ActivityThread( 2440): installProvider: context=android.app.ContextImpl@41ec8808holder=android.app.IActivityManager$ContentProviderHolder@428253e8noisy=truenoReleaseNeeded=falsestable=true
+V/Provider/Settings( 2440):  from settings cache , name = accelerometer_rotation , value = 1
+D/SensorService(  569): SensorDevice::activate: ident=0x51de7378, handle=0x00000000, enabled=1, count=1
+D/SensorService(  569): ... index=0
+D/Sensors (  569): hwm__set_delay: Set delay 200000000 ns
+E/DataSource(  151): SniffASF return 0
+W/SensorService(  569): sensor 00000000 already enabled in connection 0x51de7378 (ignoring)
+D/Sensors (  569): hwm__set_delay: Set delay 200000000 ns
+D/FlvExtractor(  151):  [FLV]mtk_flv_extractor_recognize IN
+D/FlvExtractor(  151):  +FLVExtractor 0x421e4c68, tid=501
+D/FlvParser(  151):  IsflvFile:not FLV file, TAG=Ogg
+E/FlvExtractor(  151): [ERROR]:Not an FLV file!!!
+D/FlvExtractor(  151):  ~FLVExtractor 0x421e4c68, tid=501
+D/FlvExtractor(  151):  +ClearVideoFrameQueue
+D/FlvExtractor(  151):  ClearVideoFrameQueue clear done,mVideoFrames.size()=0
+D/FlvExtractor(  151):  ClearmVideoConfigsQueue clear done,mVideoConfigs.size()=0
+D/FlvExtractor(  151):  +ClearAudioFrameQueue
+D/FlvExtractor(  151):  -ClearAudioFrameQueue clear done,mAudioFrames.size()=0
+D/FlvExtractor(  151):  ClearmAudioConfigsQueue clear done,mAudioConfigs.size()=0
+E/FlvExtractor(  151): [ERROR]:[FLV]mtk_flv_extractor_recognize OUT
+E/DataSource(  151): SniffFLV return 0
+D/TelephonyManager( 2440): simid = -1
+D/MediaExtractor(  151): Autodetected media content as 'application/ogg' with confidence 0.20
+D/TelephonyRegistry(  569): listen: E pkg=com.android.gallery3d events=0x20 myUid=0 callerUid=0
+I/TelephonyRegistry(  569): listen: add new record={pkgForDebug=com.android.gallery3d callerUid=0 events=0}
+D/TelephonyRegistry(  569): validateEventsAndUserLocked: valid=false r.callerUid=0 foregroundUser=0 r.events=32 events=16
+D/TelephonyRegistry(  569): validateEventsAndUserLocked: valid=false r.callerUid=0 foregroundUser=0 r.events=32 events=1024
+I/CAM_PhotoModule( 2440): FLOW onResumeAfterSuper begin
+E/Util    ( 2440): mkdirs failure: /storage/emulated/0
+I/Util    ( 2440): storage path/storage/emulated/0 space:2096033792
+E/Util    ( 2440): mkdirs failure: /storage/sdcard1
+I/CAM_activity( 2440): getPictureRemains InternalAvailableSpace=2096033792, ExternalAvailableSpace=-1
+V/com.android.hwcamera.tips.TipsService( 2440): TipsService mOrientation0
+I/CAM_PhotoModule( 2440): FLOW onResumeAfterSuper end
+I/CAM_activity( 2440): FLOW onResume end 
+V/PhoneWindow( 2440): DecorView setVisiblity: visibility = 4
+D/MediaExtractor(  151): JB -MediaExtractor::Create
+D/ActivityThread( 2440): installProvider: context=android.app.ContextImpl@42b8df10holder=android.app.IActivityManager$ContentProviderHolder@42826a90noisy=truenoReleaseNeeded=falsestable=false
+D/MtkOmxCore(  151): Mtk_OMX_GetHandle (OMX.MTK.AUDIO.DECODER.VORBIS)
+D/MtkOmxCore(  151): comp_index(23), path(libMtkOmxVorbisDec.so)
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecBase::MtkOmxAudioDecBase this= 0x421E2D58
+D/MtkOmxVorbisDec(  151): MtkOmxVorbisDec::MtkOmxVorbisDec this= 0x421E2D58
+D/MtkOmxVorbisDec(  151): MtkOmxComponentCreate mCompHandle(0x421E2D58)
+D/MtkOmxAudioDecBase(  151): ComponentInit (OMX.MTK.AUDIO.DECODER.VORBIS)
+D/MtkOmxVorbisDec(  151): MtkOmxVorbisDec::InitAudioParams(VORBIS)
+D/MtkOmxAudioDecBase(  151): 0x421e2d58_Ctrl 0, total path is in ,out 
+D/MtkOmxCore(  151): MtkOmxSetCoreGlobal is NOT supported on this component
+D/MtkOmxCore(  151): +++++ dump_inst_handle_pool +++++
+D/MtkOmxCore(  151): gCoreCompInstance[0].comp_module=0x400F86FC, comp_handle=0x42646A54
+D/MtkOmxCore(  151): gCoreCompInstance[1].comp_module=0x400F86FC, comp_handle=0x426104C4
+D/MtkOmxCore(  151): gCoreCompInstance[2].comp_module=0x400F86FC, comp_handle=0x421E2D5C
+D/MtkOmxCore(  151): ----- dump_inst_handle_pool -----
+D/MtkOmxAudioDecBase(  151): SetParameter index(0x01000017)
+D/OMXCodec(  151): !@@!>> create tid (3249) OMXCodec mOMXLivesLocally=1, mIsVideoDecoder(0), mIsVideoEncoder(0), mime(audio/vorbis)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x04000002)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x7F000008)
+I/OMXCodec(  151): mSupportsPartialFrames 0 err 0 
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_IDLE_PENDING
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecodeThread created pOmxAudioDec=0x421E2D58, tid=3251
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/OMXCodec(  151): @@ [IN] def.nBufferSize = 32768
+D/OMXCodec(  151): allocating 5 buffers of size 32768 on input port
+D/OMXCodec(  151): @@ Input totalSize = 163840
+V/PhoneWindow( 2440): DecorView setVisiblity: visibility = 0
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[0], pBuffHead(0x4260C598), pBuffer(0x43EA6000)
+D/OMXCodec(  151): @@ Input[0], info.mData(0x43EA6000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[1], pBuffHead(0x4260C728), pBuffer(0x43EAE000)
+D/OMXCodec(  151): @@ Input[1], info.mData(0x43EAE000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[2], pBuffHead(0x421E66F8), pBuffer(0x43EB6000)
+D/OMXCodec(  151): @@ Input[2], info.mData(0x43EB6000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[3], pBuffHead(0x421E67D8), pBuffer(0x43EBE000)
+D/OMXCodec(  151): @@ Input[3], info.mData(0x43EBE000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[4], pBuffHead(0x421E68A0), pBuffer(0x43EC6000)
+D/MtkOmxAudioDecBase(  151): signal mInPortAllocDoneSem (1)
+D/MtkOmxAudioDecBase(  151): input port populated
+D/OMXCodec(  151): @@ Input[4], info.mData(0x43EC6000)
+I/CAM_activity( 2440): FLOW onPause begin
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+E/OMXCodec(  151): @@ [OUT] def.nBufferSize = 32768
+E/OMXCodec(  151): @@ [OUT] totalSize = 131072
+D/OMXCodec(  151): OMXCodec::allocateBuffersOnOutputPort:totalSize=131072
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[0], pBuffHead(0x4261FD10), pBuffer(0x43ECE000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[1], pBuffHead(0x4261FED8), pBuffer(0x43ED6000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[2], pBuffHead(0x42620028), pBuffer(0x43EDE000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[3], pBuffHead(0x42620160), pBuffer(0x43EE6000)
+D/MtkOmxAudioDecBase(  151): signal mOutPortAllocDoneSem (1)
+D/MtkOmxAudioDecBase(  151): output port populated
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioCommandThread created pOmxAudioDec=0x421E2D58
+D/MtkOmxAudioDecBase(  151): fdmax = 59
+I/CAM_PhotoModule( 2440): FLOW onPauseBeforeSuper begin
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateLoaded]-> [OMX_StateIdle]
+D/MtkOmxAudioDecBase(  151): wait on mInPortAllocDoneSem(1), mOutPortAllocDoneSem(1)!!
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+I/CAM_PhotoModule( 2440): FLOW onPauseBeforeSuper end
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateIdle]-> [OMX_StateExecuting]
+D/MtkOmxAudioDecBase(  151): state changes to OMX_StateExecuting
+D/SensorService(  569): SensorDevice::activate: ident=0x51de7378, handle=0x00000000, enabled=0, count=1
+D/SensorService(  569): ... index=0
+D/SensorService(  569): 	>>> actuating h/w
+D/Sensors (  569): hwm__activate: handle 0, enable or disable 0!
+D/AudioCache(  151): notify(0x42644458, 5, 0, 0)
+D/AudioCache(  151): notify(0x42644458, 1, 0, 0)
+I/AwesomePlayer(  151): play 
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sched_setscheduler ok..., priority:95
+I/AwesomePlayer(  151): play_l:mFlags=0x10
+I/AwesomePlayer(  151): play_l:startAudioPlayer_l
+D/Sensors (  569): hwm__set_delay: Set delay 200000000 ns
+D/MtkOmxVorbisDec(  151): DecodeAudio OMX_BUFFERFLAG_CODECCONFIG HEADERTYPE = 1
+D/MtkOmxVorbisDec(  151): Vorbis SWIP : nCh : 2, nSample : 44100, ret: 0
+D/MtkOmxVorbisDec(  151): out put pcm mode:channel count:2,sample rate:44100
+D/MtkOmxVorbisDec(  151): DecodeAudio OMX_BUFFERFLAG_CODECCONFIG HEADERTYPE = 5
+V/Provider/Settings(  569):  from settings cache , name = read_external_storage_enforced_default , value = null
+D/MtkOmxVorbisDec(  151): Vorbis SWIP get pcm output may fail!
+D/AudioCache(  151): open(44100, 2, 0x0, 1, 6)
+D/AudioMTKPolicyManager(  151): getMmiModeState mMmiState = 0
+I/AwesomePlayer(  151): AudioPlayer mLatencyUs 0
+V/MavSeekBar( 2440): set MavSeekBar state as STATE_LOADING
+D/TelephonyManager( 2440): simid = -1
+D/TelephonyRegistry(  569): listen: E pkg=com.android.gallery3d events=0x0 myUid=0 callerUid=0
+I/CAM_PhotoModule( 2440): FLOW onPauseAfterSuper begin
+D/Thumbnail( 2440): getLastImageThumbnail: /storage/emulated/0/DCIM/Camera/IMG_20100101_151643.jpg
+D/IPCThreadState(  569): [DN #5] BR_CLEAR_DEATH_NOTIFICATION_DONE cookie 0x5ce34c30
+D/IPCThreadState(  784): [DN #5] BR_CLEAR_DEATH_NOTIFICATION_DONE cookie 0x52d7cc00
+V/Provider/Settings(  569):  from settings cache , name = read_external_storage_enforced_default , value = null
+D/MtkOmxVorbisDec(  151): discarding 124 frames at end of page
+D/MtkOmxVorbisDec(  151): Vorbis EOS received, TS=0
+D/MtkOmxVorbisDec(  151): FlushAudioDecoder(Vorbis)
+D/OMXCodec(  151): OMXCodec::on_message EOS received!!!!
+E/OMXCodec(  151): [OMX.MTK.AUDIO.DECODER.VORBIS] No more output data in fillOutputBuffer, mFilledBuffers size=2
+E/OMXCodec(  151): [OMX.MTK.AUDIO.DECODER.VORBIS] No more output data in fillOutputBuffer, mFilledBuffers size=1
+E/OMXCodec(  151): [OMX.MTK.AUDIO.DECODER.VORBIS] No more output data in fillOutputBuffer, mFilledBuffers size=0
+E/OMXCodec(  151): [OMX.MTK.AUDIO.DECODER.VORBIS] read() final return
+D/AudioMTKPolicyManager(  151): getMmiModeState mMmiState = 0
+D/AudioMTKPolicyManager(  151): getMmiModeState mMmiState = 0
+D/AudioPlayer(  151): postEOSDelayUs =185 ms
+I/AwesomePlayer(  151): AudioCache needn't delay post EOS!!!
+D/AwesomePlayer(  151): onStreamDone:mStreamDoneStatus =-1011,video EOS=0,audio EOS=256
+D/AudioCache(  151): notify(0x42644458, 2, 0, 0)
+D/AwesomePlayer(  151): pause_l :at_eos=1
+D/MediaPlayerService(  151): return memory @ 0x43d4e000, sampleRate=44100, channelCount = 2, format = 1
+I/AwesomePlayer(  151): stop extractor in reset
+D/AwesomePlayer(  151): reset_l
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_IDLE_PENDING
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateExecuting]-> [OMX_StateIdle]
+D/MtkOmxAudioDecBase(  151): FlushInputPort -> mNumPendingInput(0)
+D/MtkOmxAudioDecBase(  151): -FlushInputPort
+D/MtkOmxAudioDecBase(  151): FlushOutputPort -> mNumPendingOutput(0)
+D/MtkOmxVorbisDec(  151): FlushAudioDecoder(Vorbis)
+D/MtkOmxAudioDecBase(  151): -FlushOutputPort -> mNumPendingOutput(0)
+D/MtkOmxVorbisDec(  151): DeinitAudioDecoder(Vorbis)
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_LOADED_PENDING
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateIdle]-> [OMX_StateLoaded]
+D/MtkOmxAudioDecBase(  151): wait on mInPortFreeDoneSem(0), mOutPortFreeDoneSem(0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x421E68A0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x421E67D8)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x421E66F8)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x4260C728)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x4260C598)
+D/MtkOmxAudioDecBase(  151): FreeBuffer all input buffers have been freed!!! signal mInPortFreeDoneSem(0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x42620160)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x42620028)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x4261FED8)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x4261FD10)
+D/MtkOmxAudioDecBase(  151): FreeBuffer all output buffers have been freed!!! signal mOutPortFreeDoneSem(0)
+D/MtkOmxAudioDecBase(  151): GetState (mState=OMX_StateLoaded)
+D/MtkOmxCore(  151): Mtk_OMX_FreeHandle
+D/MtkOmxAudioDecBase(  151): +ComponentDeInit
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecodeThread terminated pOmxAudioDec=0x421E2D58
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioCommandThread terminated
+D/MtkOmxAudioDecBase(  151): -ComponentDeInit
+D/MtkOmxVorbisDec(  151): ~MtkOmxVorbisDec this= 0x421E2D58
+D/MtkOmxAudioDecBase(  151): ~MtkOmxAudioDecBase this= 0x421E2D58
+D/MtkOmxCore(  151): free_inst_handle dlclose(0x400F86FC), free(0x421E2D5C)
+D/OMXCodec(  151): !@@!>> destroy tid (501) 
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+D/MediaPlayerService(  151): decode(37, 7561856, 11375)
+D/Sonivox (  151): EAS_HWOpenFile ----> use file descriptor [58]
+D/DrmMtkUtil/DrmUtil(  151): checkDcf ----> fd [58]
+V/DrmMtkUtil/DrmUtil(  151): checkDcf: first 3 bytes [50][4b][3]
+E/DrmMtkUtil/DrmUtil(  151): checkDcf: not dcf type, dcf version value [80]
+D/DrmMtkUtil(  151): isDcf: result [-1]
+D/Sonivox (  151): EAS_HWOpenFile ----> checked, not a DRM file.
+D/MediaPlayerFactory(  151): getPlayerType(): using fd, check for DRM protected midi.
+D/DrmMtkUtil/DrmUtil(  151): checkDcf ----> fd [37]
+V/DrmMtkUtil/DrmUtil(  151): checkDcf: first 3 bytes [50][4b][3]
+E/DrmMtkUtil/DrmUtil(  151): checkDcf: not dcf type, dcf version value [80]
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.jump.key.ms =-1
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.force.display.cnt=0
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.late.margin.ms = 250
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+D/AwesomePlayer(  151): reset_l
+D/DataSource(  151): fastsniff: fd is 59, urlStr is , strlen(urlStr) is 0
+D/MediaExtractor(  151): JB +MediaExtractor::Create
+V/IDrmManagerService(Native)(  151): add uniqueid
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 1
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :ADD_UNIQUEID
+D/DrmManager(Native)(  149): DrmManager::addUniqueId()
+D/DrmManager(Native)(  149): DrmManager::addUniqueId() : server side try to find a unique id .size[3]-------->
+D/DrmManager(Native)(  149): DrmManager::addUniqueId() : server side generate unique id [7451]
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 3
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :ADD_CLIENT
+D/WVMDrmPlugIn(  149): WVMDrmPlugin::onInitialize : 7451
+D/WVMDrmPlugIn(  149): WVMDrmPlugin::onSetOnInfoListener : add 7451
+D/DrmMtkPlugIn(  149): DrmMtkPlugIn::onInitialize : 7451
+D/DrmMtkPlugIn(  149): DrmMtkPlugIn::onSetOnInfoListener : 7451
+V/IDrmManagerService(Native)(  151): Entering BpDrmManagerService::openDecryptSession
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 25
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :OPEN_DECRYPT_SESSION
+V/DrmManagerService(Native)(  149): Entering DrmManagerService::openDecryptSession
+D/DrmMtkPlugIn(  149): onOpenDecryptSession() [7451], Start with file descryptor
+D/DrmMtkUtil/DrmUtil(  149): parseDcf ----> fd [12]
+V/DrmMtkUtil/DrmUtil(  149): parseDcf: first 3 bytes [50][4b][3]
+E/DrmMtkUtil/DrmUtil(  149): parseDcf: not dcf type, dcf version value [80]
+E/DrmMtkPlugIn(  149): onOpenDecryptSession() : failed to parse dcf file.
+V/IDrmManagerService(Native)(  151): remove uniqueid
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 2
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :REMOVE_UNIQUEID
+D/DrmManager(Native)(  149): DrmManager::removeUniqueId() : uniqueId [7451]----------------->
+D/DrmManager(Native)(  149): DrmManager::removeUniqueId() : uniqueId [7451]<------------------
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 4
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :REMOVE_CLIENT
+D/WVMDrmPlugIn(  149): WVMDrmPlugin::onTerminate : 7451
+D/DrmMtkPlugIn(  149): DrmMtkPlugIn::onTerminate : 7451
+V/IDrmManagerService(Native)(  151): setDrmServiceListener
+V/IDrmManagerService(Native)(  149): Entering BnDrmManagerService::onTransact with code 5
+V/IDrmManagerService(Native)(  149): BnDrmManagerService::onTransact :SET_DRM_SERVICE_LISTENER
+V/DrmManagerService(Native)(  149): Entering setDrmServiceListener
+D/IPCThreadState(  784): [DN #5] BR_CLEAR_DEATH_NOTIFICATION_DONE cookie 0x52d8ae98
+D/IPCThreadState(  569): [DN #5] BR_CLEAR_DEATH_NOTIFICATION_DONE cookie 0x5756bdf8
+D/MPEG2PSExtractor(  151): *******************SniffMPEGPS in *************
+D/MPEG2PSExtractor(  151): *********************readbuff:4f 67 67 53 00 ;02 00 00 00 00 *********************
+D/MPEG2PSExtractor(  151): ********************* parsePackHeader can't find pack header start code *********************
+D/skia    ( 2440): jpeg_decoder mode 0, config 6, w 128, h 160, sample 1, bsLength 3392!!
+I/AsfParser(  151): [ASF]mtk_asf_extractor_recognize IN
+I/AsfParser(  151): ASFExtractor: mFileSize=11375
+I/AsfParser(  151): +ASFExtractor 0x4260c360, tid=501
+E/AsfParser(  151): unknown object: 5367674f-200-0-000000000000d36f, 0 bytes
+I/AsfParser(  151): obj->type=0,size=585749426534875136,datalen=0
+E/AsfParser(  151): error parsing header: -6
+I/AsfParser(  151): [ASF_ERROR]Not an ASF file!!!
+I/AsfParser(  151): -ASFExtractor 0x4260c360, tid=501
+I/AsfParser(  151): ~ASFExtractor 0x4260c360, tid=501
+I/AsfParser(  151): [ASF]mtk_asf_extractor_recognize OUT
+E/DataSource(  151): SniffASF return 0
+D/skia    ( 2440): jpeg_decoder mode 0, config 6, w 1536, h 2048, sample 1, bsLength f1955!!
+D/FlvExtractor(  151):  [FLV]mtk_flv_extractor_recognize IN
+D/FlvExtractor(  151):  +FLVExtractor 0x4260c360, tid=501
+D/FlvParser(  151):  IsflvFile:not FLV file, TAG=Ogg
+E/FlvExtractor(  151): [ERROR]:Not an FLV file!!!
+D/FlvExtractor(  151):  ~FLVExtractor 0x4260c360, tid=501
+D/FlvExtractor(  151):  +ClearVideoFrameQueue
+D/FlvExtractor(  151):  ClearVideoFrameQueue clear done,mVideoFrames.size()=0
+D/FlvExtractor(  151):  ClearmVideoConfigsQueue clear done,mVideoConfigs.size()=0
+D/FlvExtractor(  151):  +ClearAudioFrameQueue
+D/FlvExtractor(  151):  -ClearAudioFrameQueue clear done,mAudioFrames.size()=0
+D/FlvExtractor(  151):  ClearmAudioConfigsQueue clear done,mAudioConfigs.size()=0
+E/FlvExtractor(  151): [ERROR]:[FLV]mtk_flv_extractor_recognize OUT
+E/DataSource(  151): SniffFLV return 0
+D/MediaExtractor(  151): Autodetected media content as 'application/ogg' with confidence 0.20
+D/skia    ( 2440): jpeg_decoder mode 1, config 6, w 1536, h 2048, sample 4, bsLength f1955!!
+D/MediaExtractor(  151): JB -MediaExtractor::Create
+D/MtkOmxCore(  151): Mtk_OMX_GetHandle (OMX.MTK.AUDIO.DECODER.VORBIS)
+D/MtkOmxCore(  151): comp_index(23), path(libMtkOmxVorbisDec.so)
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecBase::MtkOmxAudioDecBase this= 0x42644BD0
+D/MtkOmxVorbisDec(  151): MtkOmxVorbisDec::MtkOmxVorbisDec this= 0x42644BD0
+D/MtkOmxVorbisDec(  151): MtkOmxComponentCreate mCompHandle(0x42644BD0)
+D/MtkOmxAudioDecBase(  151): ComponentInit (OMX.MTK.AUDIO.DECODER.VORBIS)
+D/MtkOmxVorbisDec(  151): MtkOmxVorbisDec::InitAudioParams(VORBIS)
+D/MtkOmxAudioDecBase(  151): 0x42644bd0_Ctrl 0, total path is in ,out 
+D/MtkOmxCore(  151): MtkOmxSetCoreGlobal is NOT supported on this component
+D/MtkOmxCore(  151): +++++ dump_inst_handle_pool +++++
+D/MtkOmxCore(  151): gCoreCompInstance[0].comp_module=0x400F86FC, comp_handle=0x42646A54
+D/MtkOmxCore(  151): gCoreCompInstance[1].comp_module=0x400F86FC, comp_handle=0x426104C4
+D/MtkOmxCore(  151): gCoreCompInstance[2].comp_module=0x400F86FC, comp_handle=0x42644BD4
+D/MtkOmxCore(  151): ----- dump_inst_handle_pool -----
+D/MtkOmxAudioDecBase(  151): SetParameter index(0x01000017)
+D/OMXCodec(  151): !@@!>> create tid (3255) OMXCodec mOMXLivesLocally=1, mIsVideoDecoder(0), mIsVideoEncoder(0), mime(audio/vorbis)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x04000002)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x7F000008)
+I/OMXCodec(  151): mSupportsPartialFrames 0 err 0 
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_IDLE_PENDING
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/OMXCodec(  151): @@ [IN] def.nBufferSize = 32768
+D/OMXCodec(  151): allocating 5 buffers of size 32768 on input port
+D/OMXCodec(  151): @@ Input totalSize = 163840
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[0], pBuffHead(0x4260CF98), pBuffer(0x43EA6000)
+D/OMXCodec(  151): @@ Input[0], info.mData(0x43EA6000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[1], pBuffHead(0x4260D038), pBuffer(0x43EAE000)
+D/OMXCodec(  151): @@ Input[1], info.mData(0x43EAE000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[2], pBuffHead(0x42645500), pBuffer(0x43EB6000)
+D/OMXCodec(  151): @@ Input[2], info.mData(0x43EB6000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[3], pBuffHead(0x426455E0), pBuffer(0x43EBE000)
+D/OMXCodec(  151): @@ Input[3], info.mData(0x43EBE000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[4], pBuffHead(0x426456A8), pBuffer(0x43EC6000)
+D/MtkOmxAudioDecBase(  151): signal mInPortAllocDoneSem (1)
+D/MtkOmxAudioDecBase(  151): input port populated
+D/OMXCodec(  151): @@ Input[4], info.mData(0x43EC6000)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+E/OMXCodec(  151): @@ [OUT] def.nBufferSize = 32768
+E/OMXCodec(  151): @@ [OUT] totalSize = 131072
+D/OMXCodec(  151): OMXCodec::allocateBuffersOnOutputPort:totalSize=131072
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[0], pBuffHead(0x426458E8), pBuffer(0x43ECE000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[1], pBuffHead(0x42645A38), pBuffer(0x43ED6000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[2], pBuffHead(0x4261FD68), pBuffer(0x43EDE000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[3], pBuffHead(0x4261FEA0), pBuffer(0x43EE6000)
+D/MtkOmxAudioDecBase(  151): signal mOutPortAllocDoneSem (1)
+D/MtkOmxAudioDecBase(  151): output port populated
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecodeThread created pOmxAudioDec=0x42644BD0, tid=3257
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioCommandThread created pOmxAudioDec=0x42644BD0
+D/MtkOmxAudioDecBase(  151): fdmax = 61
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateLoaded]-> [OMX_StateIdle]
+D/MtkOmxAudioDecBase(  151): wait on mInPortAllocDoneSem(1), mOutPortAllocDoneSem(1)!!
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateIdle]-> [OMX_StateExecuting]
+D/MtkOmxAudioDecBase(  151): state changes to OMX_StateExecuting
+D/AudioCache(  151): notify(0x42644458, 5, 0, 0)
+D/AudioCache(  151): notify(0x42644458, 1, 0, 0)
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sched_setscheduler ok..., priority:95
+I/AwesomePlayer(  151): play 
+I/AwesomePlayer(  151): play_l:mFlags=0x10
+I/AwesomePlayer(  151): play_l:startAudioPlayer_l
+D/MtkOmxVorbisDec(  151): DecodeAudio OMX_BUFFERFLAG_CODECCONFIG HEADERTYPE = 1
+D/MtkOmxVorbisDec(  151): Vorbis SWIP : nCh : 2, nSample : 44100, ret: 0
+D/MtkOmxVorbisDec(  151): out put pcm mode:channel count:2,sample rate:44100
+D/MtkOmxVorbisDec(  151): DecodeAudio OMX_BUFFERFLAG_CODECCONFIG HEADERTYPE = 5
+D/MtkOmxVorbisDec(  151): Vorbis SWIP get pcm output may fail!
+D/AudioCache(  151): open(44100, 2, 0x0, 1, 6)
+D/AudioMTKPolicyManager(  151): getMmiModeState mMmiState = 0
+I/AwesomePlayer(  151): AudioPlayer mLatencyUs 0
+D/MtkOmxVorbisDec(  151): discarding 575 frames at end of page
+D/MtkOmxVorbisDec(  151): Vorbis EOS received, TS=0
+D/MtkOmxVorbisDec(  151): FlushAudioDecoder(Vorbis)
+D/OMXCodec(  151): OMXCodec::on_message EOS received!!!!
+E/OMXCodec(  151): [OMX.MTK.AUDIO.DECODER.VORBIS] No more output data in fillOutputBuffer, mFilledBuffers size=2
+E/OMXCodec(  151): [OMX.MTK.AUDIO.DECODER.VORBIS] No more output data in fillOutputBuffer, mFilledBuffers size=1
+E/OMXCodec(  151): [OMX.MTK.AUDIO.DECODER.VORBIS] No more output data in fillOutputBuffer, mFilledBuffers size=0
+E/OMXCodec(  151): [OMX.MTK.AUDIO.DECODER.VORBIS] read() final return
+D/AudioMTKPolicyManager(  151): getMmiModeState mMmiState = 0
+D/AudioMTKPolicyManager(  151): getMmiModeState mMmiState = 0
+D/AudioPlayer(  151): postEOSDelayUs =198 ms
+I/AwesomePlayer(  151): AudioCache needn't delay post EOS!!!
+D/AwesomePlayer(  151): onStreamDone:mStreamDoneStatus =-1011,video EOS=0,audio EOS=256
+D/AudioCache(  151): notify(0x42644458, 2, 0, 0)
+D/AwesomePlayer(  151): pause_l :at_eos=1
+D/MediaPlayerService(  151): return memory @ 0x44106000, sampleRate=44100, channelCount = 2, format = 1
+I/AwesomePlayer(  151): stop extractor in reset
+D/AwesomePlayer(  151): reset_l
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_IDLE_PENDING
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateExecuting]-> [OMX_StateIdle]
+D/MtkOmxAudioDecBase(  151): FlushInputPort -> mNumPendingInput(0)
+D/MtkOmxAudioDecBase(  151): -FlushInputPort
+D/MtkOmxAudioDecBase(  151): FlushOutputPort -> mNumPendingOutput(0)
+D/MtkOmxVorbisDec(  151): FlushAudioDecoder(Vorbis)
+D/MtkOmxAudioDecBase(  151): -FlushOutputPort -> mNumPendingOutput(0)
+D/MtkOmxVorbisDec(  151): DeinitAudioDecoder(Vorbis)
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_LOADED_PENDING
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateIdle]-> [OMX_StateLoaded]
+D/MtkOmxAudioDecBase(  151): wait on mInPortFreeDoneSem(0), mOutPortFreeDoneSem(0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x426456A8)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x426455E0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x42645500)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x4260D038)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x4260CF98)
+D/MtkOmxAudioDecBase(  151): FreeBuffer all input buffers have been freed!!! signal mInPortFreeDoneSem(0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x4261FEA0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x4261FD68)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x42645A38)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x426458E8)
+D/MtkOmxAudioDecBase(  151): FreeBuffer all output buffers have been freed!!! signal mOutPortFreeDoneSem(0)
+D/MtkOmxAudioDecBase(  151): GetState (mState=OMX_StateLoaded)
+D/MtkOmxCore(  151): Mtk_OMX_FreeHandle
+D/MtkOmxAudioDecBase(  151): +ComponentDeInit
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecodeThread terminated pOmxAudioDec=0x42644BD0
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioCommandThread terminated
+D/MtkOmxAudioDecBase(  151): -ComponentDeInit
+D/MtkOmxVorbisDec(  151): ~MtkOmxVorbisDec this= 0x42644BD0
+D/MtkOmxAudioDecBase(  151): ~MtkOmxAudioDecBase this= 0x42644BD0
+D/MtkOmxCore(  151): free_inst_handle dlclose(0x400F86FC), free(0x42644BD4)
+D/OMXCodec(  151): !@@!>> destroy tid (501) 
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+D/MediaPlayerService(  151): decode(37, 0, 14302)
+D/Sonivox (  151): EAS_HWOpenFile ----> use file descriptor [59]
+D/DrmMtkUtil/DrmUtil(  151): checkDcf ----> fd [59]
+V/DrmMtkUtil/DrmUtil(  151): checkDcf: first 3 bytes [4f][67][67]
+E/DrmMtkUtil/DrmUtil(  151): checkDcf: not dcf type, dcf version value [79]
+D/DrmMtkUtil(  151): isDcf: result [-1]
+D/Sonivox (  151): EAS_HWOpenFile ----> checked, not a DRM file.
+D/MediaPlayerFactory(  151): getPlayerType(): using fd, check for DRM protected midi.
+D/DrmMtkUtil/DrmUtil(  151): checkDcf ----> fd [37]
+V/DrmMtkUtil/DrmUtil(  151): checkDcf: first 3 bytes [4f][67][67]
+E/DrmMtkUtil/DrmUtil(  151): checkDcf: not dcf type, dcf version value [79]
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.jump.key.ms =-1
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.force.display.cnt=0
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sf.video.late.margin.ms = 250
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+D/AwesomePlayer(  151): reset_l
+D/DataSource(  151): fastsniff: fd is 61, urlStr is , strlen(urlStr) is 0
+D/DataSource(  151): fastsniff is .ogg
+D/MediaExtractor(  151): JB +MediaExtractor::Create
+D/MediaExtractor(  151): JB -MediaExtractor::Create
+D/dalvikvm( 2440): GC_FOR_ALLOC freed 4048K, 24% free 15809K/20744K, paused 80ms, total 80ms
+D/MtkOmxCore(  151): Mtk_OMX_GetHandle (OMX.MTK.AUDIO.DECODER.VORBIS)
+D/MtkOmxCore(  151): comp_index(23), path(libMtkOmxVorbisDec.so)
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecBase::MtkOmxAudioDecBase this= 0x42644D10
+D/MtkOmxVorbisDec(  151): MtkOmxVorbisDec::MtkOmxVorbisDec this= 0x42644D10
+D/MtkOmxVorbisDec(  151): MtkOmxComponentCreate mCompHandle(0x42644D10)
+D/MtkOmxAudioDecBase(  151): ComponentInit (OMX.MTK.AUDIO.DECODER.VORBIS)
+D/MtkOmxVorbisDec(  151): MtkOmxVorbisDec::InitAudioParams(VORBIS)
+D/MtkOmxAudioDecBase(  151): 0x42644d10_Ctrl 0, total path is in ,out 
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioCommandThread created pOmxAudioDec=0x42644D10
+D/MtkOmxAudioDecBase(  151): fdmax = 62
+D/MtkOmxCore(  151): MtkOmxSetCoreGlobal is NOT supported on this component
+D/MtkOmxCore(  151): +++++ dump_inst_handle_pool +++++
+D/MtkOmxCore(  151): gCoreCompInstance[0].comp_module=0x400F86FC, comp_handle=0x42646A54
+D/MtkOmxCore(  151): gCoreCompInstance[1].comp_module=0x400F86FC, comp_handle=0x426104C4
+D/MtkOmxCore(  151): gCoreCompInstance[2].comp_module=0x400F86FC, comp_handle=0x42644D14
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecodeThread created pOmxAudioDec=0x42644D10, tid=3263
+D/MtkOmxCore(  151): ----- dump_inst_handle_pool -----
+D/MtkOmxAudioDecBase(  151): SetParameter index(0x01000017)
+D/OMXCodec(  151): !@@!>> create tid (3261) OMXCodec mOMXLivesLocally=1, mIsVideoDecoder(0), mIsVideoEncoder(0), mime(audio/vorbis)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x04000002)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x7F000008)
+I/OMXCodec(  151): mSupportsPartialFrames 0 err 0 
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_IDLE_PENDING
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+D/OMXCodec(  151): @@ [IN] def.nBufferSize = 32768
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/OMXCodec(  151): allocating 5 buffers of size 32768 on input port
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateLoaded]-> [OMX_StateIdle]
+D/OMXCodec(  151): @@ Input totalSize = 163840
+D/MtkOmxAudioDecBase(  151): wait on mInPortAllocDoneSem(0), mOutPortAllocDoneSem(0)!!
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[0], pBuffHead(0x42C8FF78), pBuffer(0x43EA6000)
+D/OMXCodec(  151): @@ Input[0], info.mData(0x43EA6000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[1], pBuffHead(0x42645660), pBuffer(0x43EAE000)
+D/OMXCodec(  151): @@ Input[1], info.mData(0x43EAE000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[2], pBuffHead(0x42645970), pBuffer(0x43EB6000)
+D/OMXCodec(  151): @@ Input[2], info.mData(0x43EB6000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[3], pBuffHead(0x4261FC80), pBuffer(0x43EBE000)
+D/OMXCodec(  151): @@ Input[3], info.mData(0x43EBE000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x0), idx[4], pBuffHead(0x4261FD48), pBuffer(0x43EC6000)
+D/MtkOmxAudioDecBase(  151): signal mInPortAllocDoneSem (1)
+D/MtkOmxAudioDecBase(  151): input port populated
+D/OMXCodec(  151): @@ Input[4], info.mData(0x43EC6000)
+D/MtkOmxAudioDecBase(  151): GetParameter (0x02000001)
+E/OMXCodec(  151): @@ [OUT] def.nBufferSize = 32768
+E/OMXCodec(  151): @@ [OUT] totalSize = 131072
+D/OMXCodec(  151): OMXCodec::allocateBuffersOnOutputPort:totalSize=131072
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[0], pBuffHead(0x4261FFB8), pBuffer(0x43ECE000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[1], pBuffHead(0x42620180), pBuffer(0x43ED6000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[2], pBuffHead(0x426202D0), pBuffer(0x43EDE000)
+D/MtkOmxAudioDecBase(  151): UseBuffer port_idx(0x1), idx[3], pBuffHead(0x42620408), pBuffer(0x43EE6000)
+D/MtkOmxAudioDecBase(  151): signal mOutPortAllocDoneSem (1)
+D/MtkOmxAudioDecBase(  151): output port populated
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateIdle]-> [OMX_StateExecuting]
+D/MtkOmxAudioDecBase(  151): state changes to OMX_StateExecuting
+D/AudioCache(  151): notify(0x42644458, 5, 0, 0)
+D/AudioCache(  151): notify(0x42644458, 1, 0, 0)
+D/AwesomePlayer(  151): @@[SF_PROPERTY]sched_setscheduler ok..., priority:95
+I/AwesomePlayer(  151): play 
+I/AwesomePlayer(  151): play_l:mFlags=0x10
+I/AwesomePlayer(  151): play_l:startAudioPlayer_l
+D/MtkOmxVorbisDec(  151): DecodeAudio OMX_BUFFERFLAG_CODECCONFIG HEADERTYPE = 1
+D/MtkOmxVorbisDec(  151): Vorbis SWIP : nCh : 2, nSample : 44100, ret: 0
+D/MtkOmxVorbisDec(  151): out put pcm mode:channel count:2,sample rate:44100
+D/MtkOmxVorbisDec(  151): DecodeAudio OMX_BUFFERFLAG_CODECCONFIG HEADERTYPE = 5
+D/MtkOmxVorbisDec(  151): Vorbis SWIP get pcm output may fail!
+D/AudioCache(  151): open(44100, 2, 0x0, 1, 6)
+D/AudioMTKPolicyManager(  151): getMmiModeState mMmiState = 0
+I/AwesomePlayer(  151): AudioPlayer mLatencyUs 0
+D/MtkOmxVorbisDec(  151): Vorbis EOS received, TS=0
+D/MtkOmxVorbisDec(  151): FlushAudioDecoder(Vorbis)
+D/OMXCodec(  151): OMXCodec::on_message EOS received!!!!
+E/OMXCodec(  151): [OMX.MTK.AUDIO.DECODER.VORBIS] No more output data in fillOutputBuffer, mFilledBuffers size=0
+E/OMXCodec(  151): [OMX.MTK.AUDIO.DECODER.VORBIS] read() final return
+D/AudioMTKPolicyManager(  151): getMmiModeState mMmiState = 0
+D/AudioMTKPolicyManager(  151): getMmiModeState mMmiState = 0
+D/AudioPlayer(  151): postEOSDelayUs =194 ms
+I/AwesomePlayer(  151): AudioCache needn't delay post EOS!!!
+D/AwesomePlayer(  151): onStreamDone:mStreamDoneStatus =-1011,video EOS=0,audio EOS=256
+D/AudioCache(  151): notify(0x42644458, 2, 0, 0)
+D/AwesomePlayer(  151): pause_l :at_eos=1
+D/MediaPlayerService(  151): return memory @ 0x442ab000, sampleRate=44100, channelCount = 2, format = 1
+I/AwesomePlayer(  151): stop extractor in reset
+D/AwesomePlayer(  151): reset_l
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_IDLE_PENDING
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateExecuting]-> [OMX_StateIdle]
+D/MtkOmxAudioDecBase(  151): FlushInputPort -> mNumPendingInput(0)
+D/MtkOmxAudioDecBase(  151): -FlushInputPort
+D/MtkOmxAudioDecBase(  151): mFillThisBufQ[0]=1
+D/MtkOmxAudioDecBase(  151): pBuffHead(0x42620180)
+D/MtkOmxAudioDecBase(  151): mFillThisBufQ[1]=2
+D/MtkOmxAudioDecBase(  151): pBuffHead(0x426202D0)
+D/MtkOmxAudioDecBase(  151): FlushOutputPort -> mNumPendingOutput(0)
+D/MtkOmxVorbisDec(  151): FlushAudioDecoder(Vorbis)
+D/MtkOmxAudioDecBase(  151): -FlushOutputPort -> mNumPendingOutput(0)
+D/MtkOmxVorbisDec(  151): DeinitAudioDecoder(Vorbis)
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_LOADED_PENDING
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x4261FD48)
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateIdle]-> [OMX_StateLoaded]
+D/MtkOmxAudioDecBase(  151): wait on mInPortFreeDoneSem(0), mOutPortFreeDoneSem(0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x4261FC80)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x42645970)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x42645660)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x42C8FF78)
+D/MtkOmxAudioDecBase(  151): FreeBuffer all input buffers have been freed!!! signal mInPortFreeDoneSem(1)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x42620408)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x426202D0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x42620180)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x4261FFB8)
+D/MtkOmxAudioDecBase(  151): FreeBuffer all output buffers have been freed!!! signal mOutPortFreeDoneSem(1)
+D/MtkOmxAudioDecBase(  151): GetState (mState=OMX_StateLoaded)
+D/MtkOmxCore(  151): Mtk_OMX_FreeHandle
+D/MtkOmxAudioDecBase(  151): +ComponentDeInit
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecodeThread terminated pOmxAudioDec=0x42644D10
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioCommandThread terminated
+D/MtkOmxAudioDecBase(  151): -ComponentDeInit
+D/MtkOmxVorbisDec(  151): ~MtkOmxVorbisDec this= 0x42644D10
+D/MtkOmxAudioDecBase(  151): ~MtkOmxAudioDecBase this= 0x42644D10
+D/MtkOmxCore(  151): free_inst_handle dlclose(0x400F86FC), free(0x42644D14)
+D/OMXCodec(  151): !@@!>> destroy tid (501) 
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+W/ActivityManager(  569): Activity pause timeout for ActivityRecord{4231f500 u0 com.android.gallery3d/com.android.hwcamera}
+V/ActivityManager(  569): Activity idle: null
+I/libPerfService(  569): 1: set: 1
+V/ActivityManager(  569): Stopping ActivityRecord{4231f500 u0 com.android.gallery3d/com.android.hwcamera}: nowVisible=false waitingVisible=false finishing=false
+V/ActivityManager(  569): Ready to stop: ActivityRecord{4231f500 u0 com.android.gallery3d/com.android.hwcamera}
+D/skia    ( 2440): jpeg_decoder finish successfully, L:1403, reuse 0!!!
+V/Provider/Settings(  569):  from settings cache , name = read_external_storage_enforced_default , value = null
+D/IPCThreadState(  569): [DN #5] BR_CLEAR_DEATH_NOTIFICATION_DONE cookie 0x5bc68920
+V/Provider/Settings(  569):  from settings cache , name = read_external_storage_enforced_default , value = null
+I/MtkCam/MtkCamUtils(  151): {CamProfile}[DefaultCamDevice::onInit] Sensor Hal -: (1-th) ===> [start-->now: 650 ms] [last-->now: 649 ms]
+D/SensorHal(  151): [getInstance][SensorHalImp] getInstance 
+D/SensorHal(  151): [createImp][createImp]: 1 
+D/SensorHal(  151): [createImp]  Has created 
+D/ImgSensorDrv(  151): [getInstance][ImgSensorDrv] getInstance 
+D/SeninfDrv(  151): [getInstance][getInstance] 
+D/SensorHal(  151): [sendCommand]  Sensor Dev: 1 
+D/SeninfDrv(  151): [sendCommand][sendCommand] cmd: 0x1000 
+D/SensorHal(  151): [init][init]: 1 
+D/SensorHal(  151): [init]  Has inited 
+D/ImgSensorDrv(  151): [getInstance][ImgSensorDrv] getInstance 
+D/SeninfDrv(  151): [getInstance][getInstance] 
+D/SensorHal(  151): [uninit][uninit]: 2 
+D/SensorHal(  151): [uninit]  Still users 
+D/SensorHal(  151): [deleteImp][deleteImp]: 2 
+D/SensorHal(  151): [deleteImp]  Still users 
+D/SensorHal(  151): [getInstance][SensorHalImp] getInstance 
+D/SensorHal(  151): [createImp][createImp]: 1 
+D/SensorHal(  151): [createImp]  Has created 
+D/aaa_hal_yuv(  151): [m_pSensorHal]:0x4120a140 
+D/LensMCU (  151): LensMCUlensSearch() - Entry 
+D/LensMCU (  151): LensMCU[CurrSensorDev]0x0001 [CurrSensorId]0x0000
+D/LensMCU (  151): LensMCU[LensInitTable-0][SensorId]0xffff,[LensId]0xffff
+D/LensMCU (  151): LensMCU[LensInitTable-1][SensorId]0x4b03,[LensId]0x1000
+D/LensMCU (  151): LensMCU[LensInitTable-2][SensorId]0x0000,[LensId]0x0000
+D/LensMCU (  151): LensMCU[LensInitTable-3][SensorId]0x0000,[LensId]0x0000
+D/LensMCU (  151): LensMCU[CurrLensIdx]1
+D/aaa_hal_yuv(  151): [currLensId] 0x1000,dummylens(0)
+D/FlashlightDrv(  151): getInstance line=128
+D/FlashlightDrv(  151): init line=367
+D/FlashlightDrv(  151): [init] mUsers = 0
+D/FlashlightDrv(  151): 
+D/FlashlightDrv(  151): [init] m_fdSTROBE = 32 t=0
+D/FlashlightDrv(  151): 
+D/FlashlightDrv(  151): [init] sensorDev = 1
+D/FlashlightDrv(  151): 
+D/FlashlightDrv(  151): getFlashlightType line=318
+D/FlashlightDrv(  151): [getFlashlightType] m_flashType=0
+D/FlashlightDrv(  151): 
+D/FlashlightDrv(  151): uninit line=421
+D/FlashlightDrv(  151): [uninit] mUsers = 1
+D/FlashlightDrv(  151): 
+D/FlashlightDrv(  151): destroyInstance line=139
+D/aaa_hal_yuv(  151): strobe type:0
+D/aaa_hal_yuv(  151): [sendCommand()],11
+I/MtkCam/MtkCamUtils(  151): {CamProfile}[DefaultCamDevice::onInit] 3A Hal -: (2-th) ===> [start-->now: 651 ms] [last-->now: 0 ms]
+D/MtkCam/CamDevice(  151): (499)(Default:0)[CamDevice::onInit] +
+D/MtkCam/ParamsManager(  151): [updateDefaultParams] +
+D/MtkCam/ParamsManager(  151): [updateDefaultParams0] +
+D/MtkCam/ParamsManager(  151): [updateDefaultParams1] +
+D/MtkCam/ParamsManager(  151): [updateDefaultParams1_ByQuery] +
+D/MtkCam/ParamsManager(  151): [updateParams] [00] antibanding=off;antibanding-values=off,50hz,60hz,auto
+D/MtkCam/ParamsManager(  151): [updateParams] [01] cap-mode=normal;cap-mode-values=normal,continuousshot,smileshot,autorama
+D/MtkCam/ParamsManager(  151): [updateParams] [02] effect=none;effect-values=none,mono,negative,sepia
+D/MtkCam/ParamsManager(  151): [updateExposureCompensationParams] exposure-compensation=0;min-exposure-compensation=-1;max-exposure-compensation=1;exposure-compensation-step=1.0
+D/MtkCam/ParamsManager(  151): [updateParams] [04] focus-mode=infinity;focus-mode-values=infinity
+D/MtkCam/ParamsManager(  151): [updateParams] [05] iso-speed=auto;iso-speed-values=auto
+D/MtkCam/ParamsManager(  151): [updateParams] [06] picture-size=2048x1536;picture-size-values=640x480,1600x960,2048x1536
+D/MtkCam/ParamsManager(  151): [updatePreviewFpsParams] preview-fps-range=30000,30000;preview-fps-range-values=(15000,15000),(30000,30000)
+D/MtkCam/ParamsManager(  151): [updateParams] [08] preview-size=640x480;preview-size-values=176x144,320x240,352x288,480x320,480x368,640x480,720x480,800x480,800x600,864x480,960x540,1280x720
+D/MtkCam/ParamsManager(  151): [updateParams] [09] scene-mode=auto;scene-mode-values=auto,night
+D/MtkCam/ParamsManager(  151): [updateParams] [10] video-size=640x480;video-size-values=176x144,480x320,640x480
+D/MtkCam/ParamsManager(  151): [updateParams] [11] video-stabilization=false;video-stabilization-supported=true
+D/MtkCam/ParamsManager(  151): [updateParams] [12] whitebalance=auto;whitebalance-values=auto,incandescent,daylight,cloudy-daylight,fluorescent
+D/MtkCam/ParamsManager(  151): [updateZoomParams]  zoom-ratios=100,114,132,151,174,200,229,263,303,348,400
+D/MtkCam/ParamsManager(  151): [updateParams] [14] zsd-mode=off;zsd-mode-values=off
+D/MtkCam/ParamsManager(  151): [updateDefaultParams1_ByQuery] - ret(1)
+D/MtkCam/ParamsManager(  151): [updatePreferredPreviewSize] KEY_PREFERRED_PREVIEW_SIZE_FOR_VIDEO=640x480
+D/MtkCam/ParamsManager(  151): [updateDefaultParams1] -
+D/MtkCam/ParamsManager(  151): [updateDefaultParams2_ByQuery] +
+D/SensorHal(  151): [getInstance][SensorHalImp] getInstance 
+D/SensorHal(  151): [createImp][createImp]: 2 
+D/SensorHal(  151): [createImp]  Has created 
+D/ImgSensorDrv(  151): [getInstance][ImgSensorDrv] getInstance 
+D/SeninfDrv(  151): [getInstance][getInstance] 
+D/MtkCam/ParamsManager(  151): [updateDefaultParams2_ByQuery] view-angles:55 49
+D/SensorHal(  151): [deleteImp][deleteImp]: 3 
+D/SensorHal(  151): [deleteImp]  Still users 
+D/SensorHal(  151): [getInstance][SensorHalImp] getInstance 
+D/SensorHal(  151): [createImp][createImp]: 2 
+D/SensorHal(  151): [createImp]  Has created 
+D/ImgSensorDrv(  151): [getInstance][ImgSensorDrv] getInstance 
+D/SeninfDrv(  151): [getInstance][getInstance] 
+D/SensorHal(  151): [sendCommand]  Sensor Dev: 1 
+D/SeninfDrv(  151): [sendCommand][sendCommand] cmd: 0x1000 
+D/SensorHal(  151): [init][init]: 1 
+D/SensorHal(  151): [init]  Has inited 
+D/ImgSensorDrv(  151): [getInstance][ImgSensorDrv] getInstance 
+D/SeninfDrv(  151): [getInstance][getInstance] 
+D/SensorHal(  151): [uninit][uninit]: 2 
+D/SensorHal(  151): [uninit]  Still users 
+D/SensorHal(  151): [deleteImp][deleteImp]: 3 
+D/SensorHal(  151): [deleteImp]  Still users 
+D/aaa_hal_yuv(  151): [getSupportedParams()] 
+D/ImgSensorDrv(  151): [getInstance][ImgSensorDrv] getInstance 
+D/SeninfDrv(  151): [getInstance][getInstance] 
+D/aaa_hal_yuv(  151): AE_sup(0),AWB_sub(0) 
+D/ImgSensorDrv(  151): [getInstance][ImgSensorDrv] getInstance 
+D/SeninfDrv(  151): [getInstance][getInstance] 
+D/ImgSensorDrv(  151): [getInstance][ImgSensorDrv] getInstance 
+D/SeninfDrv(  151): [getInstance][getInstance] 
+D/aaa_hal_yuv(  151): FOCUS_max(0),METER_max(0) 
+D/MtkCam/ParamsManager(  151): [updateDefaultParams2_ByQuery] - ret(1)
+D/MtkCam/ParamsManager(  151): [showParameters]  3, 2043
+D/MtkCam/ParamsManager(  151): afeng-max-focus-step=0;afeng-min-focus-step=0;antibanding=off;antibanding-values=off,50hz,60hz,auto;auto-exposure-lock-supported=false;auto-whitebalance-lock-supported=false;brightness_value=0;burst-num=1;cap-mode=normal;cap-mode-values=normal,continuousshot,smileshot,autorama;capfname=/sdcard/DCIM/cap00;effect=none;effect-values=none,mono,negative,sepia;exposure-compensation=0;exposure-compensation-step=1.0;fb-sharp=0;fb-sharp-max=4;fb-sharp-min=-4;fb-skin-color=0;fb-skin-color-max=4;fb-skin-color-min=-4;fb-smooth-level=0;fb-smooth-level-max=4;fb-smooth-level-min=-4;focal-length=3.5;focus-distances=0.95,1.9,Infinity;focus-mode=infinity;focus-mode-values=infinity;horizontal-view-angle=55;iso-speed=auto;iso-speed-values=auto;jpeg-quality=100;jpeg-thumbnail-he
+D/MtkCam/ParamsManager(  151): ight=128;jpeg-thumbnail-quality=100;jpeg-thumbnail-size-values=0x0,160x128,320x240;jpeg-thumbnail-width=160;max-exposure-compensation=1;max-num-detected-faces-hw=15;max-num-detected-faces-sw=0;max-num-focus-areas=0;max-num-metering-areas=0;max-zoom=10;min-exposure-compensation=-1;mtk-cam-mode=0;picture-format=jpeg;picture-format-values=jpeg;picture-size=2048x1536;picture-size-values=640x480,1600x960,2048x1536;preferred-preview-size-for-video=640x480;preview-format=yuv420sp;preview-format-values=yuv420sp,yuv420p,yuv420i-yyuvyy-3plane;preview-fps-range=5000,60000;preview-fps-range-values=(5000,60000);preview-frame-rate=30;preview-frame-rate-values=15,30;preview-size=640x480;preview-size-values=176x144,320x240,352x288,480x320,480x368,640x480,720x480,800x480,800
+D/MtkCam/ParamsManager(  151): x600,864x480,960x540,1280x720;rotation=0;scene-mode=auto;scene-mode-values=auto,night;smooth-zoom-supported=true;vertical-view-angle=49;video-frame-format=yuv420i-yyuvyy-3plane;video-size=640x480;video-size-values=176x144,480x320,640x480;video-stabilization=false;video-stabilization-supported=true;whitebalance=auto;whitebalance-values=auto,incandescent,daylight,cloudy-daylight,fluorescent;zoom=0;zoom-ratios=100,114,132,151,174,200,229,263,303,348,400;zoom-supported=true;zsd-mode=off;zsd-mode-values=off
+D/MtkCam/ParamsManager(  151): [updateDefaultParams] - ret(1)
+D/MtkCam/ParamsManager(  151): [updateHalAppMode] + KEY_CAMERA_MODE:0
+D/MtkCam/MtkCamUtils(  151): [CamPropertyMap::set] pid/tid=151/499 (hal.appmode)=(Default)
+D/MtkCam/ParamsManager(  151): [updateHalAppMode] - property:hal.appmode=Default[0]
+D/MtkCam/CamClient(  151): (499)[CamClient] this(0x421e24c0)
+D/MtkCam/CamClient(  151): (499)[init] +
+D/MtkCam/PrvCB(  151): (499)[PreviewClient] + this(0x42610270)
+D/MtkCam/PrvCB(  151): (499)[PreviewClient] - debug.camera.previewclient.loglevel=1
+D/MtkCam/PrvCB(  151): (499)[init] +
+D/MtkCam/PrvCB(  151): (499)[init] -
+D/MtkCam/CamClient/RecordClient(  151): (499)[RecordClient] + this(0x4260f960)
+D/MtkCam/PrvCB(  151): (3268)[readyToRun] policy:(expect, result)=(2, 2), priority:(expect, result)=(268435546, 90)
+D/MtkCam/CamClient/RecordClient(  151): (499)[init] +
+D/MtkCam/CamClient/RecordClient(  151): (499)[init] -
+D/MtkCam/CamClient/RecordClient(  151): (3269)[readyToRun] policy:(expect, result)=(2, 2), priority:(expect, result)=(268435546, 90)
+D/MtkCam/CamClient/RecordClient(  151): (3269)[getCommand] + que size(0)
+D/MtkCam/CamClient/FDClient(  151): (499)[FDClient] + this(0x422ec7a0)
+D/MtkCam/CamClient/FDClient(  151): (499)[init] +
+D/MtkCam/CamClient/FDClient(  151): (499)[init] -
+D/MtkCam/CamClient/PREFEATUREBASE(  151): (499)[PREFEATUREABSE] + this(0x420e0528)
+D/MtkCam/CamClient/PREFEATUREBASE(  151): (499)[init] +
+D/MtkCam/CamClient/PREFEATUREBASE(  151): (499)[init] -
+D/MtkCam/CamClient(  151): (499)[init] - ret(1)
+D/MtkCam/CamDevice(  151): (499)(Default:0)[CamDevice::onInit] - ret(1)
+I/MtkCam/MtkCamUtils(  151): {CamProfile}[DefaultCamDevice::onInit] : (3-th) ===> [start-->now: 653 ms] [last-->now: 2 ms]
+D/MtkCam/CamDevice(  151): (499)(Default:0)[onInit] - ret(1)
+I/MtkCam/CamDevice(  151): [CamDeviceManager::createIDevice] - created instance=0x421e6ca8
+I/MtkCam/CamDevice(  151): [CamDeviceManager::openDevice] - mi4OpenNum(1)
+D/MtkCam/CamClient/PREFEATUREBASE(  151): (499)[setCallbacks] setCallbacks + 
+D/MtkCam/CamClient(  151): (499)[enableMsgType] msgType: 3085
+D/MtkCam/CamClient(  151): (499)[enableMsgType] msgType: -1073741824
+D/CameraClient(  151): CameraClient::initialize X (pid 2440, id 0)
+D/CameraService(  151): CameraService::connect X (id 0, this pid is 151)
+D/Camera-JNI( 2440): (tid:2889)[MtkJNICameraContext] this:0x4f7766a0 camera->getStrongCount(3) 
+D/HwExtCamera( 2440): open HwExtCamera, cameraID: 0
+I/FeatureCamera( 2440): feature Camera use hwextcamera
+D/CameraClient(  151): getParameters (pid 2440) (afeng-max-focus-step=0;afeng-min-focus-step=0;antibanding=off;antibanding-values=off,50hz,60hz,auto;auto-exposure-lock-supported=false;auto-whitebalance-lock-supported=false;brightness_value=0;burst-num=1;cap-mode=normal;cap-mode-values=normal,continuousshot,smileshot,autorama;capfname=/sdcard/DCIM/cap00;effect=none;effect-values=none,mono,negative,sepia;exposure-compensation=0;exposure-compensation-step=1.0;fb-sharp=0;fb-sharp-max=4;fb-sharp-min=-4;fb-skin-color=0;fb-skin-color-max=4;fb-skin-color-min=-4;fb-smooth-level=0;fb-smooth-level-max=4;fb-smooth-level-min=-4;focal-length=3.5;focus-distances=0.95,1.9,Infinity;focus-mode=infinity;focus-mode-values=infinity;horizontal-view-angle=55;iso-speed=auto;iso-speed-values=auto;jpeg-quality=100;jpeg-thumbnail-height=128;jpeg-thumbnail-quality=100;jpeg-thumbnail-size-values=0x0,160x128,320x240;jpeg-thumbnail-width=160;max-exposure-compensation=1;max-num-detected-faces-hw=15;max-num-detected-faces-sw=0;max-num-focus-areas=0;max-num-meteri
+V/AbstractGoogleCamera( 2440): HwExtCamera_Hander_Thread prepared
+I/Camera  ( 2440): Camera framework getParameters =afeng-max-focus-step=0;afeng-min-focus-step=0;antibanding=off;antibanding-values=off,50hz,60hz,auto;auto-exposure-lock-supported=false;auto-whitebalance-lock-supported=false;brightness_value=0;burst-num=1;cap-mode=normal;cap-mode-values=normal,continuousshot,smileshot,autorama;capfname=/sdcard/DCIM/cap00;effect=none;effect-values=none,mono,negative,sepia;exposure-compensation=0;exposure-compensation-step=1.0;fb-sharp=0;fb-sharp-max=4;fb-sharp-min=-4;fb-skin-color=0;fb-skin-color-max=4;fb-skin-color-min=-4;fb-smooth-level=0;fb-smooth-level-max=4;fb-smooth-level-min=-4;focal-length=3.5;focus-distances=0.95,1.9,Infinity;focus-mode=infinity;focus-mode-values=infinity;horizontal-view-angle=55;iso-speed=auto;iso-speed-values=auto;jpeg-quality=100;jpeg-thumbnail-height=128;jpeg-thumbnail-quality=100;jpeg-thumbnail-size-values=0x0,160x128,320x240;jpeg-thumbnail-width=160;max-exposure-compensation=1;max-num-detected-faces-hw=15;max-num-detected-faces-sw=0;max-num-focus-areas=0;max-num-metering-areas=0;max-zoom=10;min-exposure-compensation=-1;mtk-cam-mode=0;picture-format=jpeg;picture-format-values=jpeg;picture-size=2048x1536;picture-size-values=640x480,1600x960,2048x1536;preferred-preview-size-for-video=640x480;preview-format=yuv420sp;preview-format-values=yuv420sp,yuv420p,yuv420i-yyuvyy-3plane;preview-fps-range=5000,60000;preview-fps-range-values=(5000,60000);preview-frame-rate=30;preview-frame-rate-values=15,30;preview-size=640x480;preview-size-values=176x144,320x240,352x288,480x320,480x368,640x480,720x480,800x480,800x600,864x480,960x540,1280x720;rotation=0;scene-mode=auto;scene-mode-values=auto,night;smooth-zoom-supported=true;vertical-view-angle=49;video-frame-format=yuv420i-yyuvyy-3plane;video-size=640x480;video-size-values=176x144,480x320,640x480;video-stabilization=false;video-stabilization-supported=true;whitebalance=auto;whitebalance-values=auto,incandescent,daylight,cloudy-daylight,fluorescent;zoom=0;zoom-ratios=100,114,132,151,174,200,229,263,303,348,400;zoom-supported=true;zsd-mode=off;zsd-mode-values=off
+V/CAM_PhotoModule( 2440): performance test open camera end
+V/CAM_PhotoModule( 2440): mCameraState=1
+D/CameraClient(  151): cancelAutoFocus (pid 2440)
+D/MtkCam/CamClient(  151): (151)[enableMsgType] msgType: 1024
+D/CameraClient(  151): setParameters (pid 2440) (preferred-preview-size-for-video=640x480;zoom=0;fb-smooth-level-max=4;max-num-detected-faces-hw=15;video-stabilization=false;zoom-supported=true;fb-smooth-level=0;cap-mode=single;fb-sharp=0;whitebalance=auto;jpeg-quality=100;scene-mode=auto;afeng-min-focus-step=0;preview-format-values=yuv420sp,yuv420p,yuv420i-yyuvyy-3plane;rotation=0;jpeg-thumbnail-quality=100;burst-num=1;preview-format=yuv420sp;video-size-values=176x144,480x320,640x480;focal-length=3.5;preview-size=640x480;iso-speed=auto;cap-mode-values=normal,continuousshot,smileshot,autorama;preview-frame-rate-values=15,30;max-num-metering-areas=0;fb-sharp-max=4;preview-frame-rate=30;focus-mode-values=infinity;jpeg-thumbnail-width=160;scene-mode-values=auto,night;video-size=640x480;fb-sharp-min=-4;preview-fps-range-values=(5000,60000);jpeg-thumbnail-size-values=0x0,160x128,320x240;zoom-ratios=100,114,132,151,174,200,229,263,303,348,400;preview-size-values=176x144,320x240,352x288,480x320,480x368,640x480,720x480,800x480,800x600,864
+D/MtkCam/ParamsManager(  151): [showParameters]  3, 2043
+D/MtkCam/ParamsManager(  151): afeng-max-focus-step=0;afeng-min-focus-step=0;antibanding=off;antibanding-values=off,50hz,60hz,auto;auto-exposure-lock-supported=false;auto-whitebalance-lock-supported=false;brightness_value=0;burst-num=1;cap-mode=single;cap-mode-values=normal,continuousshot,smileshot,autorama;capfname=/sdcard/DCIM/cap00;effect=none;effect-values=none,mono,negative,sepia;exposure-compensation=0;exposure-compensation-step=1.0;fb-sharp=0;fb-sharp-max=4;fb-sharp-min=-4;fb-skin-color=0;fb-skin-color-max=4;fb-skin-color-min=-4;fb-smooth-level=0;fb-smooth-level-max=4;fb-smooth-level-min=-4;focal-length=3.5;focus-distances=0.95,1.9,Infinity;focus-mode=infinity;focus-mode-values=infinity;horizontal-view-angle=55;iso-speed=auto;iso-speed-values=auto;jpeg-quality=100;jpeg-thumbnail-he
+D/MtkCam/ParamsManager(  151): ight=128;jpeg-thumbnail-quality=100;jpeg-thumbnail-size-values=0x0,160x128,320x240;jpeg-thumbnail-width=160;max-exposure-compensation=1;max-num-detected-faces-hw=15;max-num-detected-faces-sw=0;max-num-focus-areas=0;max-num-metering-areas=0;max-zoom=10;min-exposure-compensation=-1;mtk-cam-mode=0;picture-format=jpeg;picture-format-values=jpeg;picture-size=2048x1536;picture-size-values=640x480,1600x960,2048x1536;preferred-preview-size-for-video=640x480;preview-format=yuv420sp;preview-format-values=yuv420sp,yuv420p,yuv420i-yyuvyy-3plane;preview-fps-range=5000,60000;preview-fps-range-values=(5000,60000);preview-frame-rate=30;preview-frame-rate-values=15,30;preview-size=640x480;preview-size-values=176x144,320x240,352x288,480x320,480x368,640x480,720x480,800x480,800
+D/MtkCam/ParamsManager(  151): x600,864x480,960x540,1280x720;rotation=0;scene-mode=auto;scene-mode-values=auto,night;smooth-zoom-supported=true;vertical-view-angle=49;video-frame-format=yuv420i-yyuvyy-3plane;video-size=640x480;video-size-values=176x144,480x320,640x480;video-stabilization=false;video-stabilization-supported=true;whitebalance=auto;whitebalance-values=auto,incandescent,daylight,cloudy-daylight,fluorescent;zoom=0;zoom-ratios=100,114,132,151,174,200,229,263,303,348,400;zoom-supported=true;zsd-mode=off;zsd-mode-values=off
+D/MtkCam/ParamsManager(  151): [setParameters] +
+D/MtkCam/ParamsManager(  151): [setParameters] AutoWLock
+D/MtkCam/ParamsManager(  151): [updatePreviewSize] +
+D/MtkCam/ParamsManager(  151): [updatePreviewSize] -
+D/MtkCam/ParamsManager(  151): [setParameters] -
+D/aaa_hal_yuv(  151): [setParams()] + 
+D/aaa_hal_yuv(  151): [setParams()] - 
+V/CAM_PhotoModule( 2440): stopPreview
+D/CameraClient(  151): stopPreview (pid 2440)
+I/MtkCam/CamDevice(  151): (499)(Default:0)[CamDevice::stopPreview] +
+D/MtkCam/CamDevice(  151): (499)(Default:0)[CamDevice::stopPreview] Preview already stopped, perhaps!
+D/MtkCam/CamDevice(  151): (499)(Default:0)[CamDevice::stopPreview] We still force to clean up again.
+D/MtkCam/CamClient(  151): (499)[stopPreview] +
+D/MtkCam/PrvCB(  151): (499)[stopPreview] + current mIsPrvStarted=0
+D/MtkCam/CamClient/FDClient(  151): (499)[stopFaceDetection] +
+D/MtkCam/CamClient/FDClient(  151): (499)[stopFaceDetection] isEnabledState(0) +
+W/MtkCam/CamClient/FDClient(  151): (499)[stopFaceDetection] FD was not running
+D/MtkCam/CamClient/FDClient(  151): (499)[stopFaceDetection] -
+D/MtkCam/CamClient(  151): (499)[stopPreview] -
+I/MtkCam/CamDevice(  151): (499)(Default:0)[CamDevice::stopPreview] -
+V/CAM_PhotoModule( 2440): mCameraState=0
+V/AbstractGoogleCamera( 2440): HwExtCamera_Hander_Thread quit
+D/HwExtCamera( 2440): setHandler - null Handler reference.
+D/HwExtCamera( 2440): really release camera
+D/Camera-JNI( 2440): (tid:2883)[native_release] + context=0x4f7766a0 camera=0x527f0b00 
+D/Camera-JNI( 2440): [native_release] context->getStrongCount(2) camera->getStrongCount(2) 
+D/CameraClient(  151): setPreviewCallbackFlag(0) (pid 2440)
+D/CameraClient(  151): disconnect E (pid 2440)
+D/CameraClient(  151): hardware teardown
+I/MtkCam/CamDevice(  151): (151)(Default:0)[CamDevice::stopPreview] +
+D/MtkCam/CamDevice(  151): (151)(Default:0)[CamDevice::stopPreview] Preview already stopped, perhaps!
+D/MtkCam/CamDevice(  151): (151)(Default:0)[CamDevice::stopPreview] We still force to clean up again.
+D/MtkCam/CamClient(  151): (151)[stopPreview] +
+D/MtkCam/PrvCB(  151): (151)[stopPreview] + current mIsPrvStarted=0
+D/MtkCam/CamClient/FDClient(  151): (151)[stopFaceDetection] +
+D/MtkCam/CamClient/FDClient(  151): (151)[stopFaceDetection] isEnabledState(0) +
+W/MtkCam/CamClient/FDClient(  151): (151)[stopFaceDetection] FD was not running
+D/MtkCam/CamClient/FDClient(  151): (151)[stopFaceDetection] -
+D/MtkCam/CamClient(  151): (151)[stopPreview] -
+I/MtkCam/CamDevice(  151): (151)(Default:0)[CamDevice::stopPreview] -
+D/MtkCam/CamDevice(  151): (151)(Default:0)[onUninit] +
+D/MtkCam/CamDevice(  151): (151)(Default:0)[CamDevice::onUninit] +
+I/MtkCam/CamClient(  151): (151)[uninit] + getStrongCount(1)
+D/MtkCam/PrvCB(  151): (151)[uninit] +
+D/MtkCam/PrvCB(  151): (151)[uninit] getThreadId(3268), getStrongCount(2), this(0x42610270)
+D/MtkCam/PrvCB(  151): (151)[requestExit] +
+D/MtkCam/PrvCB(  151): (151)[postCommand] - new command::eID_EXIT
+D/MtkCam/PrvCB(  151): (151)[requestExit] -
+D/MtkCam/PrvCB(  151): (3268)[getCommand] command:eID_EXIT
+D/MtkCam/PrvCB(  151): (3268)[threadLoop] Command::eID_EXIT
+D/MtkCam/PrvCB(  151): (3268)[threadLoop] -
+D/MtkCam/PrvCB(  151): (151)[uninit] join() exit
+D/MtkCam/PrvCB(  151): (151)[uninit] -
+D/MtkCam/PrvCB(  151): (151)[~PreviewClient] +
+D/MtkCam/CamClient/RecordClient(  151): (151)[uninit] +
+D/MtkCam/CamClient/RecordClient(  151): (151)[uninit] getThreadId(3269), getStrongCount(2), this(0x4260f960)
+D/MtkCam/CamClient/RecordClient(  151): (151)[requestExit] +
+D/MtkCam/CamClient/RecordClient(  151): (151)[postCommand] - new command::eID_EXIT
+D/MtkCam/CamClient/RecordClient(  151): (151)[requestExit] -
+D/MtkCam/CamClient/RecordClient(  151): (151)[uninit] mbThreadExit(0),waitThreadExitCnt(0)
+D/MtkCam/CamClient/RecordClient(  151): (3269)[getCommand] command:eID_EXIT
+D/MtkCam/CamClient/RecordClient(  151): (3269)[getCommand] - que size(0), ret(1)
+D/MtkCam/CamClient/RecordClient(  151): (3269)[threadLoop] Command::eID_EXIT
+D/MtkCam/CamClient/RecordClient(  151): (3269)[threadLoop] -
+D/MtkCam/CamClient/RecordClient(  151): (151)[uninit] mbThreadExit(1),waitThreadExitCnt(1)
+D/MtkCam/CamClient/RecordClient(  151): (151)[uninit] -
+D/MtkCam/CamClient/RecordClient(  151): (151)[~RecordClient] -
+D/MtkCam/CamClient/FDClient(  151): (151)[uninit] +
+D/MtkCam/CamClient/FDClient(  151): (151)[uninit] getThreadId(0), getStrongCount(1), this(0x422ec7a0)
+D/MtkCam/CamClient/FDClient(  151): (151)[requestExit] +
+D/MtkCam/CamClient/FDClient(  151): (151)[postCommand] - new command::1
+D/MtkCam/CamClient/FDClient(  151): (151)[requestExit] -
+D/MtkCam/CamClient/FDClient(  151): (151)[uninit] join() exit
+D/MtkCam/CamClient/FDClient(  151): (151)[uninit] -
+D/MtkCam/CamClient/FDClient(  151): (151)[~FDClient] -
+D/MtkCam/CamClient/PREFEATUREBASE(  151): (151)[uninit] +
+D/MtkCam/MtkCamUtils(  151): (PrvFeatureBuf@ImgBufQue)[flushProcessor] TODO Que.size(0)
+D/MtkCam/CamClient/PREFEATUREBASE(  151): (151)[uninit] -
+D/MtkCam/CamClient/PREFEATUREBASE(  151): (151)[~PREFEATUREABSE] -
+I/MtkCam/CamClient(  151): (151)[uninit] - getStrongCount(1)
+D/MtkCam/CamClient(  151): (151)[~CamClient] 
+D/MtkCam/CamDevice(  151): (151)(Default:0)[CamDevice::onUninit] -
+I/MtkCam/MtkCamUtils(  151): {CamProfile}[DefaultCamDevice::onUninit] CamDevice::onUninit() -: (0-th) ===> [start-->now: 10 ms]
+D/aaa_hal_yuv(  151): [sendCommand()],12
+D/SensorHal(  151): [deleteImp][deleteImp]: 2 
+D/SensorHal(  151): [deleteImp]  Still users 
+I/MtkCam/MtkCamUtils(  151): {CamProfile}[DefaultCamDevice::onUninit] 3A Hal -: (1-th) ===> [start-->now: 10 ms] [last-->now: 0 ms]
+D/SensorHal(  151): [uninit][uninit]: 1 
+D/SeninfDrv(  151): [initTg1CSI2][initCSI2]:enable = 0
+D/SeninfDrv(  151): [initTg1CSI2]efuseVar = 0x00002800
+D/SeninfDrv(  151): [initTg1CSI2]MIPI_RX_ANA24 Var original = 0x24248801
+D/SeninfDrv(  151): [initTg1CSI2]MIPI_RX_ANA24 Var after efuse = 0x24248801
+D/ImgSensorDrv(  151): [uninit][uninit] mUsers = 1
+D/SeninfDrv(  151): [uninit][uninit]: 1 
+W/SeninfDrv(  151): SeninfDrv[setTg1CSI2] WARNING: [configTg1CSI2]:DataTermDelay:0 SettleDelay:0 ClkTermDelay:0 VsyncType:0 dlane_num:0 CSI2 enable:0 HeaderOrder:0 DataFlow:0
+W/SeninfDrv(  151): SeninfDrv[setTg1CSI2] WARNING: end of setTg1CSI2
+D/SeninfDrv(  151): [setTg1PhaseCounter][setTg1PhaseCounter] pcEn(0) clkPol(0)
+D/SensorHal(  151): [deleteImp][deleteImp]: 1 
+D/SensorHal(  151): [uninit][uninit]: 0 
+D/MtkCam/CamDevice(  151): (151)(Default:0)[onUninit] SensorHal::destroyInstance()
+I/MtkCam/MtkCamUtils(  151): {CamProfile}[DefaultCamDevice::onUninit] Sensor Hal -: (2-th) ===> [start-->now: 23 ms] [last-->now: 13 ms]
+D/MtkCam/ResManager(  151): [close] DefaultCamDevice
+D/ResMgrDrv(  151): [SetMode]ScenSw(0),ScenHw(0),Dev(0)
+D/ResMgrDrv(  151): [GetMode]ScenSw(1),ScenHw(0),Dev(0)
+D/ResMgrDrv(  151): [SetMode]OK
+I/        (  151): [BWC INFO](151): [bwc.mm._Profile] Get : 0
+I/        (  151): [BWC INFO](151): [bwc.mm._Profile] Set : 0
+I/        (  151): [BWC INFO](151): [bwc.mm.SensorSize] Get : 
+I/        (  151): [BWC INFO](151): [bwc.mm.VideoRecordSize] Get : 
+I/        (  151): [BWC INFO](151): [bwc.mm.DisplaySize] Get : 
+I/        (  151): [BWC INFO](151): [bwc.mm.TvOutSize] Get : 
+I/        (  151): [BWC INFO](151): [bwc.mm.Fps] Get : 
+I/        (  151): [BWC INFO](151): [bwc.mm.VideoEncodeCodec] Get : 
+I/        (  151): [BWC INFO](151): [bwc.mm.VideoDecodeCodec] Get : 
+I/        (  151): [BWC INFO](151): BWC_SETTING::DumpInfo-------
+I/        (  151): 
+I/        (  151): [BWC INFO](151):          sensor_size =      0 x      0
+I/        (  151): [BWC INFO](151):              vr_size =      0 x      0
+I/        (  151): [BWC INFO](151):            disp_size =      0 x      0
+I/        (  151): [BWC INFO](151):              tv_size =      0 x      0
+I/        (  151): [BWC INFO](151):                  fps =      0
+I/        (  151): [BWC INFO](151):      venc_codec_type =      0
+I/        (  151): [BWC INFO](151):      vdec_codec_type =      0
+I/        (  151): [BWC INFO](151): ----------------------------
+I/        (  151): 
+I/        (  151): [BWC INFO](151): BWCLIMIT_VR_1066 VR=840222720
+I/        (  151): [BWC INFO](151): BWCLIMIT_VR_1066 VT=933534720
+I/        (  151): [BWC INFO](151): BWCLIMIT_VT_1066 VR=402278400
+I/        (  151): [BWC INFO](151): BWCLIMIT_VT_1066 VT=487987200
+I/        (  151): [BWC INFO](151): Read DDR type string:LPDDR2
+I/        (  151): [BWC INFO](151): DDR Type = 0
+I/        (  151): [BWC INFO](151): smi_bw_ctrl_set: scen 0, reduce cmd 0
+I/        (  151): [BWC INFO](151): emi_bw_ctrl_set: CON_SCE_CAM_PREVIEW OFF
+I/        (  151): [BWC INFO](151): Profile_Change:[BWCPT_CAMERA_PREVIEW]:OFF
+D/ResMgrDrv(  151): [CloseHdmi]En(0)
+W/ResMgrDrv(  151): [CloseHdmi]WRN(  470):HDMITX kernel open fail, errno(2):No such file or directory
+D/MtkCam/ResManager(  151): [uninit] Last user(0)
+D/ResMgrDrv(  151): [Uninit]Last user(0)
+I/MtkCam/MtkCamUtils(  151): {CamProfile}[DefaultCamDevice::onUninit] Resource -: (3-th) ===> [start-->now: 25 ms] [last-->now: 1 ms]
+I/MtkCam/MtkCamUtils(  151): {CamProfile}[DefaultCamDevice::onUninit] : (4-th) ===> [start-->now: 25 ms] [last-->now: 0 ms]
+D/MtkCam/CamDevice(  151): (151)(Default:0)[onUninit] -
+I/CameraClient(  151): Destroying camera 0
+I/MtkCam/CamDevice(  151): [CamDeviceManager::closeDevice] + device(0x421e6cb0), ICamDevice(0x421e6ca8)
+D/MtkCam/MtkCamUtils(  151): [CamPropertyMap::set] pid/tid=151/151 (client.appmode)=()
+D/MtkCam/CamDevice(  151): (151)(Default:0)[CamDevice::~CamDevice] 
+I/MtkCam/CamDevice(  151): [CamDeviceManager::closeDevice] - status(0)
+D/CameraService(  151): CameraService::removeClient E (pid 2440)
+D/CameraService(  151): removeClient: clear camera 0
+D/CameraService(  151): CameraService::removeClient X (pid 2440)
+D/CameraClient(  151): disconnect X (pid 2440)
+D/Camera-JNI( 2440): (tid:2883)[native_release] - context=0x4f7766a0 camera=0x0 
+D/Camera-JNI( 2440): (tid:2883)[release camera] - X context=0x4f7766a0 
+V/CAM_PhotoModule( 2440): mCameraState=0
+I/CAM_PhotoModule( 2440): FLOW onPauseAfterSuper end
+I/CAM_activity( 2440): FLOW onPause end
+E/MCA     ( 3271): [logswitch]:mtklogger_file open success!
+D/CameraClient(  151): CameraClient::~CameraClient E (pid 151, this 0x41c08d30)
+D/CameraClient(  151): disconnect E (pid 151)
+D/CameraClient(  151): CameraClient::~CameraClient X (pid 151, this 0x41c08d30)
+E/MCA     ( 3271): Here call up the service!
+D/CameraService(  151): CameraService::releaseSound ref=1
+D/MediaPlayerService(  151): disconnect(6) from pid 151
+I/AwesomePlayer(  151): stop extractor in reset
+D/AwesomePlayer(  151): reset_l
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_IDLE_PENDING
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateExecuting]-> [OMX_StateIdle]
+D/MtkOmxAudioDecBase(  151): FlushInputPort -> mNumPendingInput(0)
+D/MtkOmxAudioDecBase(  151): -FlushInputPort
+D/MtkOmxAudioDecBase(  151): FlushOutputPort -> mNumPendingOutput(0)
+D/MtkOmxAudioDecBase(  151): -FlushOutputPort -> mNumPendingOutput(0)
+D/MtkOmxVorbisDec(  151): DeinitAudioDecoder(Vorbis)
+D/IPCThreadState( 2440): [DN #5] BR_CLEAR_DEATH_NOTIFICATION_DONE cookie 0x53b8e288
+E/MCA     ( 3271): LT passed!
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_LOADED_PENDING
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x421E1880)
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateIdle]-> [OMX_StateLoaded]
+D/MtkOmxAudioDecBase(  151): wait on mInPortFreeDoneSem(0), mOutPortFreeDoneSem(0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x421E17B8)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x421E16D8)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x421E15F8)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x42A7ABC0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer all input buffers have been freed!!! signal mInPortFreeDoneSem(1)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x42607028)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x422EAD10)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x422EABC0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x422EAA70)
+D/MtkOmxAudioDecBase(  151): FreeBuffer all output buffers have been freed!!! signal mOutPortFreeDoneSem(1)
+D/MtkOmxAudioDecBase(  151): GetState (mState=OMX_StateLoaded)
+D/MtkOmxCore(  151): Mtk_OMX_FreeHandle
+D/MtkOmxAudioDecBase(  151): +ComponentDeInit
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecodeThread terminated pOmxAudioDec=0x426104C0
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioCommandThread terminated
+D/MtkOmxAudioDecBase(  151): -ComponentDeInit
+D/MtkOmxVorbisDec(  151): ~MtkOmxVorbisDec this= 0x426104C0
+D/MtkOmxAudioDecBase(  151): ~MtkOmxAudioDecBase this= 0x426104C0
+D/MtkOmxCore(  151): free_inst_handle dlclose(0x400F86FC), free(0x426104C4)
+D/OMXCodec(  151): !@@!>> destroy tid (501) 
+D/MediaPlayerService(  151): disconnect(6) from pid 151
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+D/MediaPlayerService(  151): [6]~Client
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+D/AudioSink(  151): close
+D/AudioFlinger(  151): releasing 14 from 151
+W/AudioFlinger(  151): session id 14 not found for pid 151
+D/MediaPlayerService(  151): disconnect(7) from pid 151
+I/AwesomePlayer(  151): stop extractor in reset
+D/AwesomePlayer(  151): reset_l
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_IDLE_PENDING
+I/Choreographer( 2440): Skipped 35 frames!  The application may be doing too much work on its main thread.
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateExecuting]-> [OMX_StateIdle]
+D/MtkOmxAudioDecBase(  151): FlushInputPort -> mNumPendingInput(0)
+D/MtkOmxAudioDecBase(  151): -FlushInputPort
+D/MtkOmxAudioDecBase(  151): FlushOutputPort -> mNumPendingOutput(0)
+D/MtkOmxAudioDecBase(  151): -FlushOutputPort -> mNumPendingOutput(0)
+D/MtkOmxVorbisDec(  151): DeinitAudioDecoder(Vorbis)
+D/MtkOmxAudioDecBase(  151): SendCommand cmd=OMX_CommandStateSet
+D/MtkOmxAudioDecBase(  151): set MTK_OMX_LOADED_PENDING
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x426461F8)
+D/MtkOmxAudioDecBase(  151): # Got general command (OMX_CommandStateSet)
+D/MtkOmxAudioDecBase(  151): Request [OMX_StateIdle]-> [OMX_StateLoaded]
+D/MtkOmxAudioDecBase(  151): wait on mInPortFreeDoneSem(0), mOutPortFreeDoneSem(0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x42646130)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x42646080)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x442AAC90)
+D/MtkOmxAudioDecBase(  151): FreeBuffer input (0x426101F0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer all input buffers have been freed!!! signal mInPortFreeDoneSem(1)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x4260F800)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x4260F6C8)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x4260F5B0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer output (0x426464C0)
+D/MtkOmxAudioDecBase(  151): FreeBuffer all output buffers have been freed!!! signal mOutPortFreeDoneSem(1)
+D/MtkOmxAudioDecBase(  151): GetState (mState=OMX_StateLoaded)
+D/MtkOmxCore(  151): Mtk_OMX_FreeHandle
+D/MtkOmxAudioDecBase(  151): +ComponentDeInit
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioDecodeThread terminated pOmxAudioDec=0x42646A50
+D/MtkOmxAudioDecBase(  151): MtkOmxAudioCommandThread terminated
+D/MtkOmxAudioDecBase(  151): -ComponentDeInit
+D/MtkOmxVorbisDec(  151): ~MtkOmxVorbisDec this= 0x42646A50
+D/MtkOmxAudioDecBase(  151): ~MtkOmxAudioDecBase this= 0x42646A50
+D/MtkOmxCore(  151): free_inst_handle dlclose(0x400F86FC), free(0x42646A54)
+D/OMXCodec(  151): !@@!>> destroy tid (501) 
+D/MediaPlayerService(  151): disconnect(7) from pid 151
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+D/MediaPlayerService(  151): [7]~Client
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+I/AwesomePlayer(  151): set flag for stopped
+D/AwesomePlayer(  151): reset_l
+D/AudioSink(  151): close
+D/AudioFlinger(  151): releasing 15 from 151
+W/AudioFlinger(  151): session id 15 not found for pid 151
+D/CameraService(  151): CameraService::removeClient E (pid 151)
+D/CameraService(  151): CameraService::removeClient X (pid 151)
+V/Provider/Settings(  569):  from settings cache , name = read_external_storage_enforced_default , value = null
+D/Camera-JNI( 2440): (tid:2451)[~MtkJNICameraContext] this:0x4f7766a0 
+D/IPCThreadState(  784): [DN #5] BR_CLEAR_DEATH_NOTIFICATION_DONE cookie 0x52c533e8
+D/IPCThreadState(  569): [DN #5] BR_CLEAR_DEATH_NOTIFICATION_DONE cookie 0x5c5a92f8
+I/BufferQueue(  146): [unnamed-146-14](this:0x4215b108,api:0) BufferQueue
+I/BufferQueue(  146): [unnamed-146-14](this:0x4215b108,api:0) consumerConnect
+I/BufferQueue(  146): [unnamed-146-14](this:0x4215b108,api:0) setConsumerName: unnamed-146-14
+I/SurfaceTexture(  146): [unnamed-146-14](this:0x41afbf48,api:0) SurfaceTexture
+I/BufferQueue(  146): [unnamed-146-14](this:0x4215b108,api:0) setSynchronousMode: enabled=1
+I/BufferQueue(  146): [unnamed-146-14](this:0x4215b108,api:0) setDefaultBufferSize: w=1, h=1
+I/BufferQueue(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4215b108,api:0) setConsumerName: com.android.gallery3d/com.android.hwcamera
+D/KeyguardViewMediator(  569): setHidden false
+D/KeyguardUpdateMonitor(  569): sendKeyguardVisibilityChanged(true)
+D/KeyguardUpdateMonitor(  569): handleKeyguardVisibilityChanged(1)
+V/KeyguardStatusView(  569): refresh statusview showing:true
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+D/KeyguardViewMediator(  569): handleMessage enter msg name=SET_HIDDEN
+D/KeyguardViewMediator(  569): handleMessage exit msg name=SET_HIDDEN
+I/BufferQueue(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4215b108,api:0) setDefaultBufferSize: w=480, h=800
+I/BufferQueue(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4215b108,api:0) connect: api=1
+I/BufferQueue(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4215b108,api:1) setSynchronousMode: enabled=1
+I/BufferQueue(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4215b108,api:1) setSynchronousMode: enabled=1
+I/BufferQueue(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4215b108,api:1) new GraphicBuffer needed
+D/BufferQueue(  146):     [OLD] gb:NULL
+I/GraphicBuffer(  146): allocate buffer (w:480 h:800 f:1) err(0)
+I/BufferQueue(  146):     [NEW] gb=0x41af6b00, handle=0x41af91c8, w=480, h=800, s=480, fmt=1
+D/BufferQueue(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4215b108,api:1) cancelBuffer: slot=0
+I/        ( 2440): [Mali]surface->num_buffers=4, surface->num_frames=3, win_min_undequeued=1
+I/        ( 2440): [Mali]max_allowed_dequeued_buffers=3
+I/BufferQueue(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4215b108,api:1) setBufferCount: count=4
+I/SurfaceTexture(  146): [com.android.gallery3d/com.android.hwcamera] [virtual android::status_t android::SurfaceTexture::forceAuxConversionLocked()] mCurrentTexture:-1, mCurrentBuf:0x0
+I/BufferQueue(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4215b108,api:1) getReleasedBuffers: returning mask 0xffffffff
+I/BufferQueue(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4215b108,api:1) new GraphicBuffer needed
+D/BufferQueue(  146):     [OLD] gb:NULL
+I/GraphicBuffer(  146): allocate buffer (w:480 h:800 f:1) err(0)
+I/BufferQueue(  146):     [NEW] gb=0x41af6b00, handle=0x41af91c8, w=480, h=800, s=480, fmt=1
+I/CAM_ScreenNail( 2440): preview layout size: 480/640
+I/CAM_ScreenNail( 2440): aspect ratio clamping disabled
+I/SurfaceView( 2440): Changes: creating=true format=true size=true visible=true left=true top=true mUpdateWindowNeeded=false mReportDrawNeeded=false redrawNeeded=false forceSizeChanged=true mVisible=false mRequestedVisible=true
+I/SurfaceView( 2440): Cur surface: Surface(name=null, identity=-1)
+I/BufferQueue(  146): [unnamed-146-15](this:0x41973008,api:0) BufferQueue
+I/BufferQueue(  146): [unnamed-146-15](this:0x41973008,api:0) consumerConnect
+I/BufferQueue(  146): [unnamed-146-15](this:0x41973008,api:0) setConsumerName: unnamed-146-15
+I/SurfaceTexture(  146): [unnamed-146-15](this:0x4244f808,api:0) SurfaceTexture
+I/BufferQueue(  146): [unnamed-146-15](this:0x41973008,api:0) setSynchronousMode: enabled=1
+I/BufferQueue(  146): [unnamed-146-15](this:0x41973008,api:0) setDefaultBufferSize: w=480, h=800
+I/BufferQueue(  146): [SurfaceView](this:0x41973008,api:0) setConsumerName: SurfaceView
+D/KeyguardViewMediator(  569): setHidden false
+D/KeyguardUpdateMonitor(  569): sendKeyguardVisibilityChanged(true)
+D/KeyguardViewMediator(  569): handleMessage enter msg name=SET_HIDDEN
+D/KeyguardViewMediator(  569): handleMessage exit msg name=SET_HIDDEN
+V/SurfaceView( 2440): com.android.gallery3d.ui.GLRootView{42a98198 V.E..... ......ID 0,0-480,800 #41000f5 com.android.gallery3d:id/gl_root_view} got resized: w=480 h=800, cur w=-1 h=-1
+I/SurfaceView( 2440): New surface: Surface(name=null, identity=19), vis=true, frame=Rect(0, 0 - 480, 800)
+I/SurfaceView( 2440): visibleChanged -- surfaceCreated
+I/SurfaceView( 2440): surfaceChanged -- format=3 w=480 h=800
+I/SurfaceView( 2440): surfaceRedrawNeeded
+I/SurfaceView( 2440): finishedDrawing
+V/WindowManager(  569): IWindow finishDrawing called for android.view.IWindow$Stub$Proxy@424d7460
+D/KeyguardViewMediator(  569): setHidden false
+D/KeyguardUpdateMonitor(  569): sendKeyguardVisibilityChanged(true)
+D/KeyguardViewMediator(  569): handleMessage enter msg name=SET_HIDDEN
+D/KeyguardViewMediator(  569): handleMessage exit msg name=SET_HIDDEN
+V/SurfaceView( 2440): Layout: x=0 y=0 w=480 h=800, frame=Rect(0, 0 - 480, 800)
+V/StateManager( 2440): saveState
+V/StateManager( 2440): saveState class com.android.gallery3d.app.PhotoPage
+V/ActivityManager(  569): Activity slept: token=Token{4269e460 ActivityRecord{4231f500 u0 com.android.gallery3d/com.android.hwcamera}}
+D/KeyguardViewMediator(  569): setHidden false
+D/KeyguardUpdateMonitor(  569): sendKeyguardVisibilityChanged(true)
+D/KeyguardViewMediator(  569): handleMessage enter msg name=SET_HIDDEN
+D/KeyguardViewMediator(  569): handleMessage exit msg name=SET_HIDDEN
+D/KeyguardViewMediator(  569): setHidden false
+D/KeyguardUpdateMonitor(  569): sendKeyguardVisibilityChanged(true)
+I/SurfaceView( 2440): Changes: creating=false format=false size=false visible=false left=false top=false mUpdateWindowNeeded=true mReportDrawNeeded=true redrawNeeded=false forceSizeChanged=false mVisible=true mRequestedVisible=true
+I/SurfaceView( 2440): Cur surface: Surface(name=null, identity=19)
+D/KeyguardViewMediator(  569): setHidden false
+D/KeyguardUpdateMonitor(  569): sendKeyguardVisibilityChanged(true)
+D/KeyguardUpdateMonitor(  569): handleKeyguardVisibilityChanged(1)
+V/KeyguardStatusView(  569): refresh statusview showing:true
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+I/SurfaceView( 2440): New surface: Surface(name=null, identity=19), vis=true, frame=Rect(0, 0 - 480, 800)
+I/SurfaceView( 2440): surfaceRedrawNeeded
+I/SurfaceView( 2440): finishedDrawing
+V/WindowManager(  569): IWindow finishDrawing called for android.view.IWindow$Stub$Proxy@427b12f8
+V/SurfaceView( 2440): Layout: x=0 y=0 w=480 h=800, frame=Rect(0, 0 - 480, 800)
+D/KeyguardUpdateMonitor(  569): handleKeyguardVisibilityChanged(1)
+V/KeyguardStatusView(  569): refresh statusview showing:true
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+D/KeyguardUpdateMonitor(  569): handleKeyguardVisibilityChanged(1)
+V/KeyguardStatusView(  569): refresh statusview showing:true
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+D/KeyguardUpdateMonitor(  569): handleKeyguardVisibilityChanged(1)
+V/KeyguardStatusView(  569): refresh statusview showing:true
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+V/WindowManager(  569): IWindow finishDrawing called for android.view.IWindow$Stub$Proxy@4275b220
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+D/KeyguardViewMediator(  569): setHidden false
+D/KeyguardUpdateMonitor(  569): sendKeyguardVisibilityChanged(true)
+D/KeyguardUpdateMonitor(  569): handleKeyguardVisibilityChanged(1)
+V/KeyguardStatusView(  569): refresh statusview showing:true
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+I/SurfaceTexture(  146): [com.android.gallery3d/com.android.hwcamera](this:0x41afbf48,api:1) [void* android::SurfaceTexture::createImage(EGLDisplay, const android::sp<android::GraphicBuffer>&)]
+D/SurfaceTexture(  146):     GraphicBuffer: gb=0x41af6b00 handle=0x41af91c8
+D/SurfaceTexture(  146):     EGLImage: dpy=0x1, img=0x10000003
+I/ActivityManager(  569): [AppLaunch] Displayed Displayed com.android.gallery3d/com.android.hwcamera: +1s32ms
+D/ActivityManager(  569): AP_PROF:AppLaunch_LaunchTime:com.android.gallery3d/com.android.hwcamera:1032:759727
+D/KeyguardViewMediator(  569): setHidden false
+D/KeyguardUpdateMonitor(  569): sendKeyguardVisibilityChanged(true)
+D/KeyguardUpdateMonitor(  569): handleKeyguardVisibilityChanged(1)
+V/KeyguardStatusView(  569): refresh statusview showing:true
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+D/KeyguardUpdateMonitor(  569): handleKeyguardVisibilityChanged(1)
+V/KeyguardStatusView(  569): refresh statusview showing:true
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+I/SurfaceView( 2440): Changes: creating=false format=false size=false visible=false left=false top=false mUpdateWindowNeeded=false mReportDrawNeeded=true redrawNeeded=false forceSizeChanged=false mVisible=true mRequestedVisible=true
+I/SurfaceView( 2440): Cur surface: Surface(name=null, identity=19)
+D/KeyguardViewMediator(  569): handleMessage enter msg name=SET_HIDDEN
+D/KeyguardViewMediator(  569): handleMessage exit msg name=SET_HIDDEN
+D/KeyguardViewMediator(  569): setHidden false
+D/KeyguardUpdateMonitor(  569): sendKeyguardVisibilityChanged(true)
+D/KeyguardViewMediator(  569): handleMessage enter msg name=SET_HIDDEN
+D/KeyguardViewMediator(  569): handleMessage exit msg name=SET_HIDDEN
+I/SurfaceView( 2440): New surface: Surface(name=null, identity=19), vis=true, frame=Rect(0, 0 - 480, 800)
+I/SurfaceView( 2440): surfaceRedrawNeeded
+I/SurfaceView( 2440): finishedDrawing
+V/WindowManager(  569): IWindow finishDrawing called for android.view.IWindow$Stub$Proxy@427de578
+V/SurfaceView( 2440): Layout: x=0 y=0 w=480 h=800, frame=Rect(0, 0 - 480, 800)
+V/ActivityManager(  569): Activity stopped: token=Token{4269e460 ActivityRecord{4231f500 u0 com.android.gallery3d/com.android.hwcamera}}
+I/SurfaceView( 2440): Changes: creating=false format=false size=false visible=false left=false top=false mUpdateWindowNeeded=false mReportDrawNeeded=true redrawNeeded=false forceSizeChanged=false mVisible=true mRequestedVisible=true
+I/SurfaceView( 2440): Cur surface: Surface(name=null, identity=19)
+D/KeyguardViewMediator(  569): setHidden false
+D/KeyguardUpdateMonitor(  569): sendKeyguardVisibilityChanged(true)
+I/SurfaceView( 2440): New surface: Surface(name=null, identity=19), vis=true, frame=Rect(0, 0 - 480, 800)
+I/SurfaceView( 2440): surfaceRedrawNeeded
+I/SurfaceView( 2440): finishedDrawing
+V/WindowManager(  569): IWindow finishDrawing called for android.view.IWindow$Stub$Proxy@425911a0
+V/SurfaceView( 2440): Layout: x=0 y=0 w=480 h=800, frame=Rect(0, 0 - 480, 800)
+I/BufferQueue(  146): [com.android.gallery3d/com.android.hwcamera](this:0x4215b108,api:1) new GraphicBuffer needed
+D/BufferQueue(  146):     [OLD] gb:NULL
+I/GraphicBuffer(  146): allocate buffer (w:480 h:800 f:1) err(0)
+I/BufferQueue(  146):     [NEW] gb=0x42740050, handle=0x422d4688, w=480, h=800, s=480, fmt=1
+D/KeyguardUpdateMonitor(  569): handleKeyguardVisibilityChanged(1)
+V/KeyguardStatusView(  569): refresh statusview showing:true
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+D/KeyguardUpdateMonitor(  569): handleKeyguardVisibilityChanged(1)
+V/KeyguardStatusView(  569): refresh statusview showing:true
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+V/Provider/Settings(  569):  from settings cache , name = time_12_24 , value = null
+V/WindowManager(  569): IWindow finishDrawing called for android.view.IWindow$Stub$Proxy@4267ae68
+D/KeyguardViewMediator(  569): handleMessage enter msg name=SET_HIDDEN
+D/KeyguardViewMediator(  569): handleMessage exit msg name=SET_HIDDEN
+V/ActivityManager(  569): Activity idle: Token{4269e460 ActivityRecord{4231f500 u0 com.android.gallery3d/com.android.hwcamera}}
+I/SurfaceTexture(  146): [com.android.gallery3d/com.android.hwcamera](this:0x41afbf48,api:1) [void* android::SurfaceTexture::createImage(EGLDisplay, const android::sp<android::GraphicBuffer>&)]
+D/SurfaceTexture(  146):     GraphicBuffer: gb=0x42740050 handle=0x422d4688
+D/SurfaceTexture(  146):     EGLImage: dpy=0x1, img=0x10000004
+D/battery_warning(  158): systemServerStarted: ps -t | grep ActivityManager 
+D/battery_warning(  158): cmd result: system    588   569   416140 57116 ffffffff 00000000 S ActivityManager
+E/MCA     ( 3275): [logswitch]:mtklogger_file open success!
+E/MCA     ( 3275): Here call up the service!
+E/MCA     ( 3275): LT passed!
+D/ADB_SERVICES(  226): adb fdevent_process list (18) (16) (5) (19) 
+W/ADB_SERVICES(  226): create_local_service_socket() name=shell:export ANDROID_LOG_TAGS="''"; exec logcat '-d'
+W/ADB_SERVICES(  226): LS(33): bound to 'shell:export ANDROID_LOG_TAGS="''"; exec logcat '-d'' via 18
+D/ADB_SERVICES(  226): adb local_socket_ready list (18) 
+W/ADB_SERVICES( 3276): adb: unable to open /proc/3276/oom_adj
+D/ADB_SERVICES(  226): adb socket read list (18) 
+D/ADB_SERVICES(  226): read_data=371
+D/ADB_SERVICES(  226): max_read_time=0.000075 max_send_time=0.000048 

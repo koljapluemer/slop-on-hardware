@@ -94,9 +94,54 @@ No GPT `by-name`. Sizes from fastboot `getvar all`.
 - Expect `fastboot flash`/`boot` to be refused too (not tested, to avoid thrashing). ⇒ don't rely on
   fastboot; use the BROM path.
 
+SP Flash Tool v5.1648 on Linux caught the preloader on `/dev/ttyACM0`
+with its own `MTK_AllInOne_DA.bin` (2026-12-06). The device returned
+`0x2001` during SEND_DA, before the boot or recovery readback began.
+The console exited with code 0 despite the error in the GLB log. Neither
+backup file was created. Reconnecting with this same agent repeats the
+configuration that failed.
+
+## Stock boot image identification (2026-12-06)
+
+The live handset reports `hw/eu` in `/data/custom.bin`, customization `C432D001`,
+and kernel build `Thu Aug 14 21:28:23 CST 2014`. ADB shell gets EACCES when
+reading both `/dev/bootimg` and `/dev/block/mmcblk0`.
+
+The [AndroidFileHost B133 archive](https://androidfilehost.com/?fid=11410963190603900808)
+matches the mirror's published MD5 `c6bf9d7a8866de14a2b583098248e086`.
+Its `boot-sign.img` contains an Android boot header at byte 16448, MTK KERNEL and
+ROOTFS wrappers, and a kernel built `Sat Sep 20 14:45:21 CST 2014`. It is a
+format reference. A backup of the August kernel still requires a handset readback.
+
+Windows v3.1324 readback in VirtualBox: the MediaTek VCOM driver bound to COM3
+and the tool detected the Y330. The console log in `C:\Y330\readback.log`
+reports `S_BROM_CMD_STARTCMD_FAIL (2005)` during the initial USB handshake.
+No agent transfer or partition read followed. Both expected output files were
+absent on inspection of the powered-off VM disk.
+
+Native Linux address-based SP Flash Tool readback (v5.1648, Secboot agent):
+an ADB reboot exposed the preloader, the tool opened ttyACM0 and sent 100%
+of the agent, then returned S_FT_DA_NO_RESPONSE (4001) before either read.
+The Windows tool's detailed trace instead shows COM3 opening at 115200,
+followed by Windows error 31 on its initial write. These failures occurred
+at different stages.
+
 ## Next steps
 
-1. Confirm BROM port + mtkclient handshake (phone off, hold vol key, plug in). Read back a backup first.
-2. Full read-only probe with busybox pushed (adapt `../taiwan-mobile/scripts/probe.sh`).
-3. Build a `bootimg` with our init (reuse J2/X5 recipe); write via mtkclient; keep stock `bootimg`/`recovery`
-   backups. Remember Android may rebuild recovery on normal boot (check `/system/etc/install-recovery.sh`).
+1. Located the service tool named in the [Y330-U01 USB update guide](https://www.scribd.com/document/362002226/HUAWEI-Y330-U01-V100R001C00B129CUSTKENC18D001-Update-Guide-2-2-G-doc):
+   `SP_Flash_Tool_exe_v3.1324.0.177_Secboot.rar`. The guide describes the B129 Kenya
+   package, product code `05012KVP`. Its firmware is a different regional build from this handset.
+   The [archived Huawei ZIP](https://web.archive.org/web/20180206205800id_/http://download-c.huawei.com/download/downloadCenter?downloadId=42048&version=78411&siteCode=ke)
+   lists SD/USB firmware, two USB driver archives and the guide. The named Secboot archive
+   has no entry in its ZIP directory. A [generic 3.1324 distribution](https://spflashtools.com/windows/sp-flash-tool-v3-1324/)
+   includes MT6572 agents and a saved configuration for a Spice Mi-520. Its Huawei signing provenance
+   is unverified. It has not been used on the handset.
+   Tested the [Secboot archive](https://www.mediafire.com/download/aa577aliv2h7mgt/SP_Flash_Tool_exe_v3.1324.0.177_Secboot.rar)
+   on the handset. Its MTK_AllInOne_DA.bin (SHA-256
+   `440e54ba23ad397b434533b1bb86d70b40cbfd32cdf30af17208e4c94cd4e944`)
+   uploaded and returned the first sync byte `c0` after the jump. Linux SP Flash Tool
+   v5.1648 timed out on SPECIAL_CMD_SETUP_ENVIRONMENT. Neither partition was read.
+2. Use the paired v3.1324 host for readback of `bootimg` and `recovery`. Inspect the
+   logs and the output files. Confirm the kernel build against the handset and retain the backups.
+3. Build the first-boot ramdisk with `python3 bringup/build-ramdisk.py OUTPUT.gz` from this
+   directory. Use the handset boot image to check its container format before repacking.
