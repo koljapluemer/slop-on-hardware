@@ -1,10 +1,11 @@
 # Roadmap
 
-State (2026-12-06): phone probed over adb + fastboot without root (`../NOTES.md`). Nothing written yet.
-Quick jailbreakability check done — verdict: **very jailbreakable, via MTK BROM, not fastboot** (locked LK,
-no `oem unlock`, `continue` → "not support on security"). Target stack, bottom-up: BROM → preloader → LK
-(stock, untouched) → **stock 3.4 kernel** → **our PID 1 (= the app)**. No Android userspace, `android`
-(system) partition unused. No SELinux to fight.
+State (2026-12-06): phone surveyed over adb + fastboot without root (`../NOTES.md`). Nothing written yet.
+App: wall-mounted **makerspace photo-gallery appliance** — camera bring-up is the main work, planned in
+`camera-plan.md`. Target stack, bottom-up: download mode → preloader → LK (stock, untouched) →
+**stock 3.4 kernel** → **our PID 1 (= the app)**. No Android userspace, `android` (system) partition
+unused. No SELinux to work around. Images written via MediaTek download mode (LK fastboot is reduced:
+no `oem unlock`, `continue` refused — exit the bootloader by power-cycling).
 
 ## 0. Safety net first (before any write)
 
@@ -30,6 +31,9 @@ no `oem unlock`, `continue` → "not support on security"). Target stack, bottom
 - [ ] Keys: `mtk-kpd` (event0) has real POWER + VOL +/-; cap MENU/BACK/HOMEPAGE on `mtk-tpd-kpd`.
 - [ ] Backlight: `/sys/class/leds/lcd-backlight/brightness` 0–255.
 - [ ] Screen-off / suspend handshake (reuse the X5 earlysuspend + wakelock + fb-sleep findings).
+- [ ] **Camera** — the main research item for this device. Full staged plan in `camera-plan.md`
+      (YUV sensor, reuse `libcamdrv` or drive the kernel nodes directly, encode JPEG ourselves).
+- [ ] Storage: photos + annotations on `usrdata` (`mmcblk0p8`, ext4) and/or SD (`mmcblk1p1`, vfat).
 
 ## Notes
 

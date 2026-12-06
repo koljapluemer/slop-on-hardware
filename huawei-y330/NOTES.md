@@ -4,15 +4,20 @@ Goal: one custom single-purpose app straight on the firmware (same recipe as
 `../samsung-galaxy-j2-flashcard-trainer/` and `../taiwan-mobile/`), Android userspace never started.
 Roadmap: `doc/roadmap.md`. Raw probe output: `probe/<date>/`.
 
-## Jailbreakability — quick checks (verified 2026-12-06, adb + fastboot, no root)
+## Bring-up survey (verified 2026-12-06, adb + fastboot, no root)
 
-**Verdict: very jailbreakable, but not via fastboot — go through MTK BROM (SP Flash Tool / mtkclient).**
+App purpose: a wall-mounted **photo-gallery appliance for a makerspace** (rotating gallery; lift it
+off the wall, photograph a project, annotate, it joins the rotation). Camera + storage matter more
+than usual — see `doc/camera-plan.md`.
 
-- Ancient stack (Android 4.2.2, kernel 3.4.5) with **no SELinux at all** and a legacy MT6572 preloader
-  that has no Download Agent authentication → BROM read/write of `bootimg`/`recovery` is the expected
-  path, same as the X5. The locked LK only blocks the fastboot avenue, which we don't need.
-- Not yet done: confirm the BROM port enumerates (`0e8d:0003`, phone off + hold a volume key while
-  plugging in) and that mtkclient talks to it. That is the next step before any write.
+**How we write our image:** the stock LK bootloader only offers a reduced fastboot command set (no
+image upload via fastboot on this build), so images go on through the SoC's download mode
+(BROM/preloader) with the standard MediaTek flashing tools (SP Flash Tool or `mtkclient`) — the same
+read/write/restore path proven on the MT6752 device in `../taiwan-mobile/`. Targets: `bootimg`,
+`recovery`. The old stack helps us: Android 4.2.2 / kernel 3.4.5 with **no SELinux**, so our PID-1
+init runs unconstrained.
+- Not yet done: confirm the download-mode port enumerates (`0e8d:xxxx`, phone off + hold a volume key
+  while plugging in) and that the flashing tool talks to it. First step before any write.
 
 ## Device facts
 
