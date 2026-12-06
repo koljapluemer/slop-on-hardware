@@ -39,6 +39,34 @@ no `oem unlock`, `continue` refused — exit the bootloader by power-cycling).
 | Agent starts, then 2001 appears | Check guest capture and driver binding for 2001. Establish whether the host and agent resume communication. |
 | Tool reaches storage and produces files | Verify the backups below. A successful process exit alone has previously been misleading. |
 
+### Shortest path to hello-world — does NOT need the backup or the DA write path (assessed 2026-12-07)
+
+A visible first boot has three parts; two are ready.
+
+1. **Payload — done.** `bringup/init` is a self-contained witness: waits for the kernel framebuffer,
+   `mknod /dev/fb0`, backlight on, then loops static/black across all three fb pages. Needs only busybox
+   and a kernel that brings up `mtkfb` (stock does, for Android). `build-ramdisk.py` packs it.
+2. **Boot-image assembly — ~1 session, offline, low risk.** Reuse the X5 packer
+   `../taiwan-mobile/scripts/bootimg.py` (`parse`/`unpack`/`repack`/`mtk_wrap`/`selftest`, proven on X5):
+   unpack the **B133 `boot-sign.img`** (this is why the backup is not needed — the stock kernel comes from
+   the package, not the handset), swap its ramdisk for ours, repack, round-trip verify. Wrinkle: B133 carries
+   a signature wrapper the plain X5 layout lacks — strip/ignore for a RAM test.
+3. **Loading path + signature posture — the only real unknowns.**
+   - **`fastboot boot boot.img` (RAM-only, non-destructive, UNTESTED).** Cheapest shot at hello-world and
+     **independent of the DA/Windows blocker entirely.** If the reduced LK implements temporary boot and
+     doesn't re-verify the image, the screen flickers in one session — no backup, no DA, no Windows. Risk:
+     locked LK (`continue` refused, no `oem unlock`) may have stripped `fastboot boot` or may reject an
+     unsigned image.
+   - **DA write to boot** — gated behind the same stage-2 protocol that is blocking everything else
+     (Windows v3.1324 or finish the DA RE); destructive.
+   - **Signature gate behind either path:** the preloader already rejected an unsigned DA with
+     `DA_IMAGE_SIG_VERIFY_FAIL (0x2001)`. If LK verifies the boot partition the same way, a repacked image is
+     refused regardless of how it is loaded — a possible hard wall on this locked unit.
+
+   **Do first, before any Windows/DA investment:** build the repacked image offline, get the phone into LK,
+   try `fastboot boot`. It either yields hello-world directly or reveals the lock/signature posture at near-zero
+   cost. Only if that is refused does hello-world become gated behind the DA write path below.
+
 ### From readback to a first boot
 
 - Use the handset's eMMC **user-area** offsets from its dumchar survey: boot starts at `0x01d80000` and spans 8 MiB; recovery starts at `0x02580000` and spans 16 MiB. Check the tool's region and address convention before interpreting data. Firmware scatter linear addresses differ.
