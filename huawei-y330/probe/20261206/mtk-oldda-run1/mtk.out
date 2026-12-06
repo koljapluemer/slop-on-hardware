@@ -1,0 +1,286 @@
+DAconfig - Using custom loader: /home/brokkoli/VirtualBox VMs/share/y330-service/SP_Flash_Tool_exe_v3.1324.0.177_Secboot/MTK_AllInOne_DA.bin
+Main
+Main - [LIB]: [95m/data/x5/mtkclient/mtk.py ro 0x1d80000 0x1800000 /data/y330/backup/boot+recovery-run1.bin --loader /home/brokkoli/VirtualBox VMs/share/y330-service/SP_Flash_Tool_exe_v3.1324.0.177_Secboot/MTK_AllInOne_DA.bin --stock --noreconnect --debugmode[0m
+DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+Preloader - Status: Waiting for PreLoader VCOM, please reconnect mobile/iot device to brom mode
+DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+
+Port - Hint:
+
+Power off the phone before connecting.
+For brom mode, press and hold vol up, vol dwn, or all hw buttons and connect usb.
+For preloader mode, don't press any hw button and connect usb.
+If it is already connected and on, hold power for 10 seconds to reset.
+
+
+DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+.DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+.DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+.DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+.DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+.DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+.DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+.DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+.DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+.DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+.DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+.
+DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+DeviceClass
+DeviceClass - [LIB]: [95mCouldn't detect the device. Is it connected ?[0m
+DeviceClass
+DeviceClass - [LIB]: [95m  CONFIGURATION 1: 500 mA ==================================
+   bLength              :    0x9 (9 bytes)
+   bDescriptorType      :    0x2 Configuration
+   wTotalLength         :   0x43 (67 bytes)
+   bNumInterfaces       :    0x2
+   bConfigurationValue  :    0x1
+   iConfiguration       :    0x3 USB CDC ACM for preloader
+   bmAttributes         :   0xc0 Self Powered
+   bMaxPower            :   0xfa (500 mA)
+    INTERFACE 0: CDC Data ==================================
+     bLength            :    0x9 (9 bytes)
+     bDescriptorType    :    0x4 Interface
+     bInterfaceNumber   :    0x0
+     bAlternateSetting  :    0x0
+     bNumEndpoints      :    0x2
+     bInterfaceClass    :    0xa CDC Data
+     bInterfaceSubClass :    0x0
+     bInterfaceProtocol :    0x0
+     iInterface         :    0x4 CDC ACM Data Interface
+      ENDPOINT 0x1: Bulk OUT ===============================
+       bLength          :    0x7 (7 bytes)
+       bDescriptorType  :    0x5 Endpoint
+       bEndpointAddress :    0x1 OUT
+       bmAttributes     :    0x2 Bulk
+       wMaxPacketSize   :  0x200 (512 bytes)
+       bInterval        :    0x0
+      ENDPOINT 0x81: Bulk IN ===============================
+       bLength          :    0x7 (7 bytes)
+       bDescriptorType  :    0x5 Endpoint
+       bEndpointAddress :   0x81 IN
+       bmAttributes     :    0x2 Bulk
+       wMaxPacketSize   :  0x200 (512 bytes)
+       bInterval        :    0x0
+    INTERFACE 1: CDC Communication =========================
+     bLength            :    0x9 (9 bytes)
+     bDescriptorType    :    0x4 Interface
+     bInterfaceNumber   :    0x1
+     bAlternateSetting  :    0x0
+     bNumEndpoints      :    0x1
+     bInterfaceClass    :    0x2 CDC Communication
+     bInterfaceSubClass :    0x2
+     bInterfaceProtocol :    0x1
+     iInterface         :    0x5 CDC ACM Communication Interface
+      ENDPOINT 0x83: Interrupt IN ==========================
+       bLength          :    0x7 (7 bytes)
+       bDescriptorType  :    0x5 Endpoint
+       bEndpointAddress :   0x83 IN
+       bmAttributes     :    0x3 Interrupt
+       wMaxPacketSize   :   0x40 (64 bytes)
+       bInterval        :   0x10[0m
+DeviceClass
+DeviceClass - [LIB]: [95mDetaching kernel driver[0m
+DeviceClass
+DeviceClass - [LIB]: [95m  CONFIGURATION 1: 500 mA ==================================
+   bLength              :    0x9 (9 bytes)
+   bDescriptorType      :    0x2 Configuration
+   wTotalLength         :   0x43 (67 bytes)
+   bNumInterfaces       :    0x2
+   bConfigurationValue  :    0x1
+   iConfiguration       :    0x3 USB CDC ACM for preloader
+   bmAttributes         :   0xc0 Self Powered
+   bMaxPower            :   0xfa (500 mA)
+    INTERFACE 0: CDC Data ==================================
+     bLength            :    0x9 (9 bytes)
+     bDescriptorType    :    0x4 Interface
+     bInterfaceNumber   :    0x0
+     bAlternateSetting  :    0x0
+     bNumEndpoints      :    0x2
+     bInterfaceClass    :    0xa CDC Data
+     bInterfaceSubClass :    0x0
+     bInterfaceProtocol :    0x0
+     iInterface         :    0x4 CDC ACM Data Interface
+      ENDPOINT 0x1: Bulk OUT ===============================
+       bLength          :    0x7 (7 bytes)
+       bDescriptorType  :    0x5 Endpoint
+       bEndpointAddress :    0x1 OUT
+       bmAttributes     :    0x2 Bulk
+       wMaxPacketSize   :  0x200 (512 bytes)
+       bInterval        :    0x0
+      ENDPOINT 0x81: Bulk IN ===============================
+       bLength          :    0x7 (7 bytes)
+       bDescriptorType  :    0x5 Endpoint
+       bEndpointAddress :   0x81 IN
+       bmAttributes     :    0x2 Bulk
+       wMaxPacketSize   :  0x200 (512 bytes)
+       bInterval        :    0x0
+    INTERFACE 1: CDC Communication =========================
+     bLength            :    0x9 (9 bytes)
+     bDescriptorType    :    0x4 Interface
+     bInterfaceNumber   :    0x1
+     bAlternateSetting  :    0x0
+     bNumEndpoints      :    0x1
+     bInterfaceClass    :    0x2 CDC Communication
+     bInterfaceSubClass :    0x2
+     bInterfaceProtocol :    0x1
+     iInterface         :    0x5 CDC ACM Communication Interface
+      ENDPOINT 0x83: Interrupt IN ==========================
+       bLength          :    0x7 (7 bytes)
+       bDescriptorType  :    0x5 Endpoint
+       bEndpointAddress :   0x83 IN
+       bmAttributes     :    0x3 Interrupt
+       wMaxPacketSize   :   0x40 (64 bytes)
+       bInterval        :   0x10[0m
+Port
+Port - [LIB]: [95mHandshake attempt 1 failed: [Errno 75] Overflow[0m
+Port
+Port - [LIB]: [95mHandshake attempt 2 failed: [Errno 75] Overflow[0m
+Port
+Port - [LIB]: [95mHandshake attempt 3 failed: [Errno 75] Overflow[0m
+Port - Device detected :)
+DeviceClass
+DeviceClass - [LIB]: [95mTX:fd[0m
+DeviceClass
+DeviceClass - [LIB]: [95mUSB echo: length(0x1)[0m
+DeviceClass
+DeviceClass - [LIB]: [95mRX:fd[0m
+DeviceClass
+DeviceClass - [LIB]: [95mUSB rdword: length(0x4)[0m
+DeviceClass
+DeviceClass - [LIB]: [95mRX:65720000[0m
+Preloader - Detected regular mode !
+Preloader - 	CPU:			MT6572()
+Preloader - 	HW version:		0x0
+Preloader - 	WDT:			0x10007000
+Preloader - 	Uart:			0x11005000
+Preloader - 	Brom payload addr:	0x10036a0
+Preloader - 	DA payload addr:	0x2008000
+Preloader - 	Var1:			0xa
+Preloader - Disabling Watchdog...
+DeviceClass
+DeviceClass - [LIB]: [95mTX:d4[0m
+DeviceClass
+DeviceClass - [LIB]: [95mUSB echo: length(0x1)[0m
+DeviceClass
+DeviceClass - [LIB]: [95mRX:d4[0m
+DeviceClass
+DeviceClass - [LIB]: [95mTX:10007000[0m
+DeviceClass
+DeviceClass - [LIB]: [95mUSB echo: length(0x4)[0m
+DeviceClass
+DeviceClass - [LIB]: [95mRX:10007000[0m
+DeviceClass
+DeviceClass - [LIB]: [95mTX:00000001[0m
+DeviceClass
+DeviceClass - [LIB]: [95mUSB echo: length(0x4)[0m
+DeviceClass
+DeviceClass - [LIB]: [95mRX:00000001[0m
+DeviceClass
+DeviceClass - [LIB]: [95mUSB rword: length(0x2)[0m
+DeviceClass
+DeviceClass - [LIB]: [95mRX:0000[0m
+DeviceClass
+DeviceClass - [LIB]: [95mTX:22000064[0m
+DeviceClass
+DeviceClass - [LIB]: [95mUSB echo: length(0x4)[0m
+DeviceClass
+DeviceClass - [LIB]: [95mRX:22000064[0m
+DeviceClass
+DeviceClass - [LIB]: [95mUSB rword: length(0x2)[0m
+DeviceClass
+DeviceClass - [LIB]: [95mRX:0000[0m
+Preloader - HW code:			0x6572
+DeviceClass
+DeviceClass - [LIB]: [95mTX:d8[0m
+DeviceClass
+DeviceClass - [LIB]: [95mUSB echo: length(0x1)[0m
+DeviceClass
+DeviceClass - [LIB]: [95mRX:d8[0m
+DeviceClass
+DeviceClass - [LIB]: [95mUSB rbyte: length(0x6)[0m
+DeviceClass
+DeviceClass - [LIB]: [95mRX:000000000000[0m
+Preloader - Target config:		0x0
+Preloader - 	SBC enabled:		False
+Preloader - 	SLA enabled:		False
+Preloader - 	DAA enabled:		False
+Preloader - 	SWJTAG enabled:		False
+Preloader - 	EPP_PARAM at 0x600 after EMMC_BOOT/SDMMC_BOOT:	False
+Preloader - 	Root cert required:	False
+Preloader - 	Mem read auth:		False
+Preloader - 	Mem write auth:		False
+Preloader - 	Cmd 0xC8 blocked:	False
+Preloader - Get Target info
+DeviceClass
+DeviceClass - [LIB]: [95mTX:fe[0m
+DeviceClass
+DeviceClass - [LIB]: [95mUSB get_blver: length(0x1)[0m
+DeviceClass
+DeviceClass - [LIB]: [95mRX:01[0m
+DeviceClass
+DeviceClass - [LIB]: [95mTX:ff[0m
+DeviceClass
+DeviceClass - [LIB]: [95mUSB get_bromver: length(0x1)[0m
+DeviceClass
+DeviceClass - [LIB]: [95mRX:ff[0m
+DeviceClass
+DeviceClass - [LIB]: [95mTX:fc[0m
+DeviceClass
+DeviceClass - [LIB]: [95mUSB mtk_cmd: length(0x1)[0m
+DeviceClass
+DeviceClass - [LIB]: [95mRX:fc[0m
+DeviceClass
+DeviceClass - [LIB]: [95mUSB mtk_cmd: length(0x8)[0m
+DeviceClass
+DeviceClass - [LIB]: [95mRX:8a00ca0100000000[0m
+Preloader - 	HW subcode:		0x8a00
+Preloader - 	HW Ver:			0xca01
+Preloader - 	SW Ver:			0x0
+DeviceClass
+DeviceClass - [LIB]: [95mTX:fe[0m
+DeviceClass
+DeviceClass - [LIB]: [95mUSB get_meid: length(0x1)[0m
+DeviceClass
+DeviceClass - [LIB]: [95mRX:01[0m
+DaHandler - Device is unprotected.
+DaHandler - Device is in Preloader-Mode.
+DAconfig
+DAconfig - [LIB]: [31mNo da_loader config set up[0m
+DALegacy - Uploading legacy da...
+DALegacy
+DALegacy - [LIB]: [31mNo valid da loader found... aborting.[0m
+DaHandler
+DaHandler - [LIB]: [31mFailed to upload da.[0m

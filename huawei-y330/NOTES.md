@@ -126,6 +126,20 @@ The Windows tool's detailed trace instead shows COM3 opening at 115200,
 followed by Windows error 31 on its initial write. These failures occurred
 at different stages.
 
+## Readback diagnosis (2026-12-06 evening, traced with usbmon)
+
+- **VirtualBox guest cannot do it.** The preloader stays about 2.6 s without a handshake. The VBox capture and reset
+  use about 2.2 s, and the guest opens COM 140 ms before the preloader leaves. No byte reaches the phone (error 31 / 2005).
+- **Linux host interference:** ModemManager probes the MTK ACM port (it advertises AT commands). It is now ignored via
+  `/etc/udev/rules.d/53-mtk-no-modemmanager.rules`. VBoxSVC or fwupd reset the phone during SEND_DA once. Stop both
+  before runs.
+- **The Huawei Secboot DA runs** (signed DA1 at 0x02007000 accepted, sync `c0`). It uses an **older post-sync handshake**:
+  `04 02 88` (DA v4.2, BBCHIP 0x88 = MT6572) immediately. SP Flash Tool v5.1648 and mtkclient expect a
+  flash-info block first. v5 then stalls with 4001.
+- With that handled (`probe/mtk_oldda.py`), the DA accepts the legacy stage-2 config (`00000000`) and ACKs the
+  stage-2 header. It then stays silent after the first 4 KiB block of stage 2. That per-block protocol is the open item.
+- Details, traces and paths are in `doc/roadmap.md` → Resume here.
+
 ## Next steps
 
 1. Located the service tool named in the [Y330-U01 USB update guide](https://www.scribd.com/document/362002226/HUAWEI-Y330-U01-V100R001C00B129CUSTKENC18D001-Update-Guide-2-2-G-doc):
