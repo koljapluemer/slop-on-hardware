@@ -1,0 +1,101 @@
+Begin
+MediaTek SP Flash Tool v5.1648.00
+Build Time: Nov 30 2016 13:31:37
+Init config from config file
+Readback ::Create
+General settings creat command
+General Command exec
+General Command ::LoadDA
+General Command ::LoadScatterFile
+General Command ::LoadRoms
+load roms in rom list
+General Command ::LoadAuthFile
+General Command ::LoadCertFile
+General command exec done!
+Connection create done!
+Command (0)::Execute
+Connecting to BROM...
+Scanning USB port...
+Search usb, timeout set as 3600000 ms
+remove@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.0/host0/target0:0:0/0:0:0:0/bsg/0:0:0:0
+
+remove@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.0/host0/target0:0:0/0:0:0:0/scsi_generic/sg0
+
+remove@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.0/host0/target0:0:0/0:0:0:0/scsi_device/0:0:0:0
+
+remove@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.0/host0/target0:0:0/0:0:0:0/scsi_disk/0:0:0:0
+
+remove@/devices/virtual/bdi/8:0
+
+remove@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.0/host0/target0:0:0/0:0:0:0/block/sda
+
+unbind@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.0/host0/target0:0:0/0:0:0:0
+
+remove@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.0/host0/target0:0:0/0:0:0:0
+
+remove@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.0/host0/target0:0:0
+
+remove@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.0/host0/scsi_host/host0
+
+remove@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.0/host0
+
+remove@/devices/virtual/workqueue/scsi_tmf_0
+
+unbind@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.0
+
+remove@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.0
+
+unbind@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.1
+
+remove@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.1
+
+unbind@/devices/pci0000:80/0000:80:14.0/usb3/3-7
+
+remove@/devices/pci0000:80/0000:80:14.0/usb3/3-7
+
+add@/devices/pci0000:80/0000:80:14.0/usb3/3-7
+
+add@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.0
+
+add@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.1
+
+bind@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.0
+
+add@/devices/pci0000:80/0000:80:14.0/usb3/3-7/3-7:1.1/tty/ttyACM0
+
+vid is 0e8d
+
+device vid = 0e8d
+
+pid is 2000
+
+device pid = 2000
+
+com portName is: /dev/ttyACM0
+
+Total wait time = -1796594599.000000
+USB port is obtained. path name(/dev/ttyACM0), port name(/dev/ttyACM0)
+USB port detected: /dev/ttyACM0
+BROM connected
+Downloading & Connecting to DA...
+connect DA end stage: 2, enable DRAM in 1st DA: 0
+COM port is open. Trying to sync with the target...
+Download DA now...
+20% of DA has been sent.
+40% of DA has been sent.
+100% of DA has been sent.
+Failed to Connect DA: S_BROM_DOWNLOAD_DA_FAIL
+Disconnect!
+Uncaught BaseException in main():  ERROR : S_BROM_DOWNLOAD_DA_FAIL (2004)
+
+[H/W] Fail to download DA to baseband chip's internal SRAM! 
+[HINT]:
+1. There's an cable communication problem between FlashTool and BootROM.
+2. Target might be shutdown unexpectedly or target lost power supply.
+[ACTION]
+1. Try again.
+2. Proceed H/W checking in download cable and target side com port.
+3. Monitor if power-drop occured in target side.
+(ConnectDA,../../../flashtool/Conn/Connection.cpp,131)
+
+Logger deinited.

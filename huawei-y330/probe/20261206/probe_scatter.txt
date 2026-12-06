@@ -1,0 +1,38 @@
+- general: MTK_PLATFORM_CFG
+  info:
+    - config_version: V1.1.1
+      platform: MT6572
+      project: huawei72_we_jb3
+      storage: EMMC
+      boot_channel: MSDC_0
+      block_size: 0x20000
+
+- partition_index: SYS0
+  partition_name: BOOTIMG
+  file_name: NONE
+  is_download: false
+  type: NORMAL_ROM
+  linear_start_addr: 0x3180000
+  physical_start_addr: 0x1d80000
+  partition_size: 0x800000
+  region: EMMC_USER
+  storage: HW_STORAGE_EMMC
+  boundary_check: true
+  is_reserved: false
+  operation_type: UPDATE
+  reserve: 0x00
+
+- partition_index: SYS1
+  partition_name: RECOVERY
+  file_name: NONE
+  is_download: false
+  type: NORMAL_ROM
+  linear_start_addr: 0x3980000
+  physical_start_addr: 0x2580000
+  partition_size: 0x1000000
+  region: EMMC_USER
+  storage: HW_STORAGE_EMMC
+  boundary_check: true
+  is_reserved: false
+  operation_type: UPDATE
+  reserve: 0x00

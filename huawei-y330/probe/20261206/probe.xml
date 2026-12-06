@@ -1,0 +1,11 @@
+<flashtool-config version="2.0">
+    <general>
+        <chip-name>MT6572</chip-name>
+        <storage-type>EMMC</storage-type>
+        <download-agent>/home/brokkoli/VirtualBox VMs/share/y330-service/SP_Flash_Tool_exe_v3.1324.0.177_Secboot/MTK_AllInOne_DA.bin</download-agent>
+        <scatter>/data/y330/run-linux/probe_scatter.txt</scatter>
+        <authentication />
+        <certification />
+        <rom-list><rom enable="false" index="0" partition="BOOTIMG" /></rom-list><connection type="BromUSB" high-speed="true" power="AutoDetect" timeout-count="3600000" com-port="" />
+    </general>
+    <commands><readback><physical-readback is-physical-readback="true" /><readback-list><readback-rom-item readback-index="0" readback-enable="true" readback-flag="NUTL_READ_PAGE_ONLY" start-address="0x1d80000" readback-length="0x800000" addr-flag="NUTL_ADDR_PHYSICAL" part-id="8">/data/y330/backup/bootimg-run1.bin</readback-rom-item><readback-rom-item readback-index="1" readback-enable="true" readback-flag="NUTL_READ_PAGE_ONLY" start-address="0x2580000" readback-length="0x1000000" addr-flag="NUTL_ADDR_PHYSICAL" part-id="8">/data/y330/backup/recovery-run1.bin</readback-rom-item></readback-list></readback></commands></flashtool-config>
