@@ -22,7 +22,7 @@ init runs unconstrained.
   **But the stock (Huawei) preloader rejects mtkclient's bundled DA** (`MTK_AllInOne_DA_mt6590.bin`):
   `DA_IMAGE_SIG_VERIFY_FAIL (0x2001)`. `--crash` / `mtk.py crash` could not crash the preloader into BROM
   either. Holding a volume key while plugging in **still gives the preloader**, not BROM `0e8d:0003`
-  (at least one key tried properly; both keys together not yet). Holding a key at a normal power-on
+  (Vol Up, Vol Down and both together all tried, 2026-12-06 → BROM is not reachable by keys on this board). Holding a key at a normal power-on
   instead enters LK fastboot.
   After any mtkclient session the phone **hangs on a dead preloader port** (mtkclient disables the
   watchdog; Power does nothing) → **pull the battery** to reset.
