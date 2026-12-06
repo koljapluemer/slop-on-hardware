@@ -35,6 +35,15 @@ init runs unconstrained.
 | USB gadget | normal `12d1:1038` (mass_storage,adb); fastboot reports product `mt6572v1_phone` |
 | adb | authorized for this PC. Toolbox is minimal (no `getenforce`/`wm`/`basename`/`which`) → push busybox for a real survey |
 
+## Camera (Stage 0, 2026-12-06): details in `doc/camera-plan.md`
+
+- Main camera = **Samsung S5K5CAGX** 3 MP YUV (2040×1530 full, 1020×765 preview, MIPI, MCLK 26 MHz,
+  fixed focus). Stock app saves 2048×1536 JPEGs to `/sdcard/DCIM/Camera`.
+- Camera nodes need `system:camera` (kd_camera_hw 0660) or root (ion, M4U_device) → nothing camera-side
+  runs from adb shell. Test code needs our own boot image.
+- `/proc/driver/camsensor` (world-readable) returns uninitialised kernel memory: harmless, just noise.
+- Sensor init tables are in the kernel driver, so no userspace tables are needed.
+
 ## Partitions (`/proc/dumchar_info`, legacy MTK dumchar — all mapped to `mmcblk0` by offset, type 2/EMMC)
 
 No GPT `by-name`. Sizes from fastboot `getvar all`.

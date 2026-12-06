@@ -1,6 +1,7 @@
 # Camera bring-up plan — Huawei Y330-U01 photo-gallery appliance
 
-**Status:** planning / recon done (2026-12-06). No code written yet.
+**Status:** Stage 0 done (2026-12-06): sensor identified (**Samsung S5K5CAGX**, see §3), kernel
+headers found. Stage 1 is blocked on running code with camera privileges (see §5). No code written yet.
 
 This document is self-contained: it has everything needed to start the camera work without
 reading any other file. It describes how to capture a photo from the device's built-in camera
@@ -79,8 +80,23 @@ to memory; the library strings confirm a sensor **bypass scenario** (`configSens
 byPassScenario, …)`, `SENSOR_CMD_GET_RAW_INFO`, `SensorHalImp::getRawInfo`). That turns a very hard
 problem (full ISP pipeline) into a modest one (power the sensor, start streaming, copy a frame).
 
-Which of the two sensors is actually fitted is not yet confirmed; both drivers are compiled in and
-the platform probes at camera-open time. Determine it in Stage 0 below.
+**Fitted sensor (Stage 0, 2026-12-06): Samsung S5K5CAGX** (3 MP YUV, sensor ID `0x05CA`, driver
+`s5k5cagxyuv`). `libcameracustom.so` actually lists four YUV drivers (S5K5CAGX, MT9D113 MIPI,
+HI-258 MIPI, OV2685), not two. The camera HAL logs `Main sensor resolution, Preview: 1020/765,
+Full: 2040/1530`, and the MTK S5K5CAGX kernel driver defines full size as `(2048-8)×(1536-6)` =
+2040×1530 and preview as half that. The other three are 1600×1200 parts. Consistent evidence:
+stock photos are 2048×1536 (`picture-size-values=640x480,1600x960,2048x1536`); the HAL sets the
+interface with `setCSI2Config` (MIPI), MCLK 26 MHz; pass-1 preview buffers are 1558560 B =
+1020×764×2 (YUV422). Fixed focus (`focus-mode-values=infinity`). The sensor-search log line itself
+was not captured: the probe runs once in mediaserver at boot, before adbd attaches, and the ring
+buffer had already wrapped. Re-confirm with `KDIMGSENSORIOC_X_SET_DRIVER` / `GETINFO` in Stage 1.
+
+**The sensor register tables are in the kernel, not in userspace.** On MTK, YUV sensor drivers
+(`s5k5cagx_Sensor.c`, with its init/preview/capture tables) are compiled into the kernel and run from
+`kd_camera_hw` ioctls. Userspace only selects the driver and asks for a scenario
+(`KDIMGSENSORIOC_X_SET_DRIVER` → `T_OPEN` → `X_CONTROL(scenario)` → `X_FEATURECONCTROL`). So
+Approach B does **not** need tables pulled out of `libcameracustom.so`; that library holds only
+HAL-side feature/tuning tables.
 
 ### The vendor driver library is largely self-contained
 `libcamdrv.so` (95 KB) is the low-level driver. Its shared-library dependencies are only logging
@@ -134,17 +150,29 @@ Either way, once we hold a YUV frame we **encode JPEG ourselves** with a library
 ## 5. Staged steps
 
 **Stage 0 — identify the sensor and read the kernel source (no device writes)**
-- [ ] Confirm which sensor is fitted (OV2685 vs HI-258). Easiest: boot stock Android once, open the
-      camera app, and read `dmesg` for the sensor driver that probes; or inspect
-      `libcameracustom.so` for the enabled main-sensor entry. Record the result here.
-- [ ] Obtain the **MT6572 / Y330-U01 kernel source** (Huawei publishes GPL kernel sources for this
-      model). We need the headers/structs for the three char devices: the ISP driver (`ISP_IOC_*`
-      struct layouts), `kd_camera_hw` (sensor power/I2C ioctls), and the ION custom ioctl. These
-      define the exact binary layouts our code must match.
-- [ ] Extract the fitted sensor's init / mode register sequence from `libcameracustom.so` (and
-      cross-check against the public OV2685 / HI-258 datasheets).
+- [x] Confirm which sensor is fitted → **S5K5CAGX** (§3). `dmesg` is not readable as shell
+      (`dmesg_restrict=1`); identified from the HAL's logged resolution instead.
+- [x] Kernel headers. No Y330-U01 source package found yet (Huawei's portal
+      consumer.huawei.com/en/opensource; fallback is mobile@huawei.com). Used a public **MT6572 ALPS
+      JB3** tree instead: github.com/ChiefzReloaded/MTK_mt6572_kernel_master @ `d973fed`. It is the
+      same reference design: board `cci72_we_jb3` vs. our product `HUAWEI72_WE_JB3`. Copies of
+      `kd_imgsensor*.h`, `camera_isp.h`, `camera_pipe_mgr.h`, `ion_drv.h`, `kd_camera_hw.[ch]` and
+      `s5k5cagx_Sensor.[ch]` are in `../probe/20261206/kernel-ref/` (local, not committed).
+      **Caveat:** Huawei may have changed structs or sensor tables. Check ioctl numbers/sizes against
+      our own kernel (extract `zImage` from the `bootimg` backup and look at the handlers) before
+      trusting them.
+- [x] ~~Extract sensor init tables from `libcameracustom.so`~~: not needed. They live in the
+      kernel driver (§3).
 
 **Stage 1 — minimal capture path, proven on a running stock system first**
+
+> **Blocker (2026-12-06):** the original idea of running the test from `adb shell` does not work.
+> `/dev/kd_camera_hw` is `crw-rw---- system:camera`, `/dev/ion` and `/dev/M4U_device` are root-owned,
+> and adb shell is uid 2000 with no `camera` group. Code needs root or `system/camera` to touch
+> the camera. The way in is our own boot image: once the BROM write path works (roadmap §0/§1), a
+> stock `bootimg` whose ramdisk `init.rc` also starts our test binary as root gives "stock Android
+> running + our test with privileges". That is the Stage 1 harness. So roadmap §0 (BROM backup +
+> write-back proof) comes first.
 - [ ] Build a tiny standalone ARM test program (not PID 1 yet) that runs from `adb shell` on the
       stock system and, via Approach A, opens the sensor through `libcamdrv` and grabs one frame to
       a file. Running it alongside stock Android first lets us lean on the vendor libs being present
@@ -170,7 +198,8 @@ Either way, once we hold a YUV frame we **encode JPEG ourselves** with a library
       findings from `taiwan-mobile/`).
 
 ## 6. Open questions to resolve as we go
-- Exact fitted sensor and its native resolution / output format (Stage 0).
+- ~~Exact fitted sensor~~ → S5K5CAGX, 2040×1530 full / 1020×765 preview, YUV422 over MIPI. Still to
+  confirm: the exact YUV byte order (UYVY vs YUYV) and whether the Huawei kernel tables differ.
 - Whether `libcamdrv` can initialise the sensor with the ISP in pure bypass (simplest) or whether a
   minimal ISP configuration is still required for a YUV sensor on this platform.
 - The C++ call sequence into `libcamdrv` (which object to construct, open/config/start/dequeue

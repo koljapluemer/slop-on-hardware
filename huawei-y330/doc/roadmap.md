@@ -33,6 +33,8 @@ no `oem unlock`, `continue` refused — exit the bootloader by power-cycling).
 - [ ] Screen-off / suspend handshake (reuse the X5 earlysuspend + wakelock + fb-sleep findings).
 - [ ] **Camera** — the main research item for this device. Full staged plan in `camera-plan.md`
       (YUV sensor, reuse `libcamdrv` or drive the kernel nodes directly, encode JPEG ourselves).
+      Stage 0 done 2026-12-06: sensor = S5K5CAGX, headers from a public MT6572 JB3 tree. Stage 1 needs
+      privileged code, so it waits on §0/§1 (BROM write path).
 - [ ] Storage: photos + annotations on `usrdata` (`mmcblk0p8`, ext4) and/or SD (`mmcblk1p1`, vfat).
 
 ## Notes
