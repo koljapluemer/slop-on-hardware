@@ -16,7 +16,19 @@ image upload via fastboot on this build), so images go on through the SoC's down
 read/write/restore path proven on the MT6752 device in `../taiwan-mobile/`. Targets: `bootimg`,
 `recovery`. The old stack helps us: Android 4.2.2 / kernel 3.4.5 with **no SELinux**, so our PID-1
 init runs unconstrained.
-- Not yet done: confirm the download-mode port enumerates (`0e8d:xxxx`, phone off + hold a volume key
+- **Download mode, first contact (2026-12-06)** with `/data/x5/mtkclient` (f591dcf, `uv run python mtk.py …`):
+  the phone powered off with USB plugged in, no keys → **preloader** `0e8d:2000`, caught every time. Target
+  config `0x0`: **SBC, SLA, DAA, mem read/write auth all off**.
+  **But the stock (Huawei) preloader rejects mtkclient's bundled DA** (`MTK_AllInOne_DA_mt6590.bin`):
+  `DA_IMAGE_SIG_VERIFY_FAIL (0x2001)`. `--crash` / `mtk.py crash` could not crash the preloader into BROM
+  either. Holding a volume key while plugging in **still gives the preloader**, not BROM `0e8d:0003`
+  (at least one key tried properly; both keys together not yet). Holding a key at a normal power-on
+  instead enters LK fastboot.
+  After any mtkclient session the phone **hangs on a dead preloader port** (mtkclient disables the
+  watchdog; Power does nothing) → **pull the battery** to reset.
+  Options: a MediaTek-signed DA (SP Flash Tool's `MTK_AllInOne_DA.bin`, via `--loader`), or a BROM
+  test point on the board.
+- Superseded note: confirm the download-mode port enumerates (`0e8d:xxxx`, phone off + hold a volume key
   while plugging in) and that the flashing tool talks to it. First step before any write.
 
 ## Device facts
