@@ -1,0 +1,38 @@
+23:28:05.666 DA1 35008 bytes -> 0x02007000, sig 256
+23:28:05.666 waiting for preloader 0e8d:2000 ...
+23:28:09.513 port /dev/ttyACM0
+23:28:09.595 handshake ok
+23:28:09.595   GET_HW_CODE status 0x0000
+23:28:09.595   hwcode 6572
+23:28:09.596   GET_BL_VER -> 0x01
+23:28:09.596   GET_VERSION -> 0xff
+23:28:09.597   WRITE32 setup status 0x0000
+23:28:09.597   WRITE32 data status 0x0000
+23:28:09.598   SEND_DA setup status 0x0000
+23:28:09.620   SEND_DA checksum target b229 host b229/29b2
+23:28:09.714   SEND_DA status 0x0000
+23:28:09.715   JUMP_DA status 0x0000
+23:28:09.740 DA sync c0
+23:28:09.740 DA version/chip bytes 040288
+23:28:10.741   short read 0/64: 
+23:28:10.741 unsolicited after version: (none)
+23:28:10.741 sending stage-2 config ff010008007007ffff010000000001010200
+23:28:11.242   short read 4/256: 00000000
+23:28:11.242   DA -> 00000000
+23:28:11.743   short read 0/256: 
+23:28:12.243   short read 0/256: 
+23:28:12.744   short read 0/256: 
+23:28:13.244   short read 0/256: 
+23:28:13.745   short read 0/256: 
+23:28:14.246   short read 0/256: 
+23:28:14.746   short read 0/256: 
+23:28:15.247   short read 0/256: 
+23:28:15.748   short read 0/256: 
+23:28:16.248   short read 0/256: 
+23:28:16.749   short read 0/256: 
+23:28:17.249   short read 0/256: 
+23:28:17.750   short read 0/256: 
+23:28:18.250   short read 0/256: 
+23:28:18.751   short read 0/256: 
+23:28:18.751 total DA reply after config: 4 bytes
+23:28:18.751 done; DA left waiting. Power-cycle the phone to return to Android.
