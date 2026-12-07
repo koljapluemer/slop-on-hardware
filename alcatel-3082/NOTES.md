@@ -16,7 +16,7 @@ Route: boot-ROM download mode → unsigned loader in RAM (ilyakurdyukov/spreadtr
 
 - **Both volume keys held while plugging in: not the boot key.** `4d00` appears but the BROM never answers
   `check baud` (`ver expected`, see upstream issues #2/#36/#40).
-- Boot key: **TODO — record which key worked** (battery out/in, hold key, plug USB).
+- **Boot key: `*` (star).** Battery out/in, hold `*`, plug USB → BROM answers. (Same key as the Maxwest NEO 4G in upstream #40.)
 - Boot-ROM replies `SPRD3\0` → **secure boot off**; unsigned `t117_fdl1.bin` (release 1.20260403,
   sha256 `062d5e1a…7414`) loads at `0x6200` and runs.
 - Read-only command that worked:
