@@ -23,5 +23,6 @@ Boot notes:
   Fedora Media Writer is the reliable way to boot in EFI mode.
 - Working stick: Arch Linux 2026.12.01 ISO contents copied onto one FAT32 partition
   (GPT, label `ARCH_202612`) together with `collect-info.sh`. Arch finds its files by the
-  `boot/<date>.uuid` marker, so no `dd` is needed and the stick stays writable. On the Mac:
-  `mount -o remount,rw /run/archiso/bootmnt && bash /run/archiso/bootmnt/collect-info.sh`.
+  `boot/<date>.uuid` marker, so no `dd` is needed and the stick stays writable. The live
+  system copies itself to RAM and unmounts the stick (no `/run/archiso/bootmnt`), so on the Mac:
+  `mkdir -p /mnt/s && mount /dev/disk/by-label/ARCH_202612 /mnt/s && bash /mnt/s/collect-info.sh`.
