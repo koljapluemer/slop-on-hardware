@@ -65,3 +65,7 @@ with donor `pinmap.bin`/`keymap.bin` (fpdoom release `t117_maps.7z`) in the work
   connect (`ver expected`). So CS0 is the only usable LCM chip-select, and the panel doesn't answer on it.
   **Route 1 (donor maps) is exhausted**; the missing piece is board-specific (LCD reset/power GPIO or pin mux)
   → needs this phone's own pinmap (route 2).
+
+## Next: route 2 (own flash reader)
+
+Plan for checkpoint A (desk-only, boot-ROM analysis): `doc/route2-checkpoint-A.md`.
