@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Collect hardware facts and a power/boot baseline for the 13" MacBook Pro (A1278, mid 2010,
-# MacBookPro7,1), from a live Linux USB stick. Read-only: changes nothing on the laptop.
+# Collect hardware facts and a power/boot baseline for the 13" MacBook Pro (A1278, mid 2009,
+# MacBookPro5,5), from a live Linux USB stick. Read-only: changes nothing on the laptop.
 #
 #   sudo bash /path/to/collect-info.sh            # inventory + 60 s idle power sample
 #   sudo bash /path/to/collect-info.sh --flash    # also read the Apple EFI flash (read-only)
@@ -16,9 +16,9 @@ want_flash=0
 
 here="$(cd "$(dirname "$0")" && pwd)"
 stamp="$(date +%Y%m%d-%H%M%S)"
-out="$here/mbp2010-info-$stamp"
+out="$here/mbp-info-$stamp"
 if ! mkdir -p "$out" 2>/dev/null || ! touch "$out/.w" 2>/dev/null; then
-	out="/tmp/mbp2010-info-$stamp"
+	out="/tmp/mbp-info-$stamp"
 	mkdir -p "$out"
 	echo "WARNING: $here is read-only, writing to $out instead. Copy it off before powering down!"
 fi
@@ -57,7 +57,7 @@ echo "Collecting into $out ..."
 [ "$(id -u)" -eq 0 ] || echo "Note: not running as root, some sections will be thin. Better: sudo bash $0"
 
 {
-	echo "MacBook Pro 2010 info report, $(date -Is)"
+	echo "MacBook Pro 13" (MacBookPro5,5) info report, $(date -Is)"
 	echo "root: $([ "$(id -u)" -eq 0 ] && echo yes || echo no)"
 } >"$report"
 

@@ -1,0 +1,44 @@
+# MacBook Pro 13" mid 2009 (A1278, MacBookPro5,5)
+
+Goal: a dedicated note-taking machine. Apple's EFI firmware loads a minimal Linux kernel
+directly (EFI stub), which runs one app that draws straight to the display (DRM/KMS) and
+shows plaintext notes, with a zettelkasten-style graph view later. Optimised for boot
+time and battery life.
+
+(First thought to be a 2010 model; the inventory showed it is the 2009 one.)
+
+## Hardware (from `collect-info.sh`, 2026-12-07)
+
+| Part | What | Linux status |
+|---|---|---|
+| Firmware | Apple EFI 64-bit, `MBP55.88Z.00AC.B03.0906151708`, no firmware password | EFI-stub boot works (Arch live booted from a FAT32 stick) |
+| CPU | Core 2 Duo P8700, 2.53 GHz, 2 cores | `acpi-cpufreq` 0.8–2.53 GHz, `intel_idle` C1–C3 |
+| RAM | 2 × 2 GiB DDR3-1333 (Hynix) | 3.6 GiB usable (256 MiB goes to the GPU) |
+| GPU | Nvidia GeForce 9400M (MCP79 chipset graphics) | `nouveau` works; `simpledrm` before it; LVDS panel 1280×800; `nv_backlight` 0–100 |
+| Disk | Intel X25-M G2 80 GB SSD, SATA 3 Gb/s | SMART passes; 74 % wear left; 50 reallocated sectors; firmware 2CV102HD (Intel lists an update) |
+| Wi-Fi | Broadcom BCM4322 | `b43` loads but needs `ucode16_mimo.fw` (b43-fwcutter), or use `broadcom-wl` |
+| Ethernet | MCP79 gigabit | `forcedeth`, works out of the box |
+| Input | Apple keyboard/trackpad (ISO), IR receiver | `usbhid` + `bcm5974` |
+| Other | keyboard backlight `smc::kbd_backlight`, fan + sensors via `applesmc`, iSight (`uvcvideo`), SD reader, Bluetooth BCM2046, FireWire 800, DVD drive | |
+| Sleep | `mem_sleep: s2idle [deep]` | S3 offered; lid wakeup enabled; not tested yet |
+
+Internal disk still holds a macOS install (`Clean`, HFS+) and `Recovery HD`.
+
+## Problems found
+
+- **Battery is worn out:** 1444 of 4400 mAh design (32 %), 357 cycles, read 8.78 V and 0 %
+  while "Full" on the charger. Needs a new A1322 battery before battery-life work means anything.
+- **Clock resets:** the RTC read 2001-01-01 at boot (systemd moved it forward to the ISO's
+  build date). The OS must set the time over the network, or notes get wrong timestamps.
+- The live system took ~90 s to boot, mostly copying the 1 GB root image to RAM over
+  USB 2.0. That says nothing about the final system.
+
+## Running the inventory again
+
+Arch Linux ISO contents copied onto one FAT32 partition (GPT, label `ARCH_202612`) together
+with `collect-info.sh`. Arch finds its files by the `boot/<date>.uuid` marker, so no `dd`
+is needed and the stick stays writable. Ventoy and Rufus sticks froze at the boot picker.
+The live system copies itself to RAM and unmounts the stick, so on the Mac:
+
+    mkdir -p /mnt/s && mount /dev/disk/by-label/ARCH_202612 /mnt/s
+    bash /mnt/s/collect-info.sh          # unplugged for the power sample; --flash for an EFI backup
