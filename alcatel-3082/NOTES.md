@@ -51,3 +51,12 @@ with donor `pinmap.bin`/`keymap.bin` (fpdoom release `t117_maps.7z`) in the work
   app keeps running. Panel isn't accepting the init/pixels.
 - Best guess: GalaxyCore GC9305 like older Alcatels (fpdoom's SC6531 table has `cmd9305_alcatel`,
   id read via `0xd3` = `0x10009305`, slow timings 25,250,255,50,60,60). Not in the T117 table → needs a build.
+- Custom retris build (fpdoom HEAD + `patches/fpdoom-t117-gc9305-probe.patch`: GC9305 Alcatel entry in the
+  T117 table, ID read via both `0x04` and `0xd3`), cross-built with `arm-linux-gnueabi-gcc` 15,
+  `make T117=1 TOOLCHAIN=/usr/bin/arm-linux-gnueabi`.
+  With i-TOP P100 maps: `cmd04 = 0x44444444`, `cmdd3 = 0xc1c1c1c1`, so every byte is the same and it changes
+  with the command sent. **The panel never drives the bus**: we read back bus residue. It's likely not
+  selected / not reset / not powered on this board → donor maps don't match our LCD chip-select/reset/power pins.
+  Forced GC9305 run didn't load (handshake `timeout reached`, flaky connect; happens ~1 in 4 attempts).
+- Conclusion: donor guessing has hit its limit. Next real step is this phone's own pinmap
+  (flash reader, route 2), or opening the phone to read the display chip/FPC markings.
