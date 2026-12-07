@@ -1,0 +1,275 @@
+diff --git a/t117_fdl/Makefile b/t117_fdl/Makefile
+index 2323863..3b02025 100644
+--- a/t117_fdl/Makefile
++++ b/t117_fdl/Makefile
+@@ -1,7 +1,7 @@
+ # 0 - detect
+ CHIP = 0
+ OBJDIR = obj$(CHIP)
+-SRCS = start entry common usbio packet channel main sdram_init
++SRCS = start entry common usbio packet channel main sdram_init nand
+ OBJS = $(SRCS:%=$(OBJDIR)/%.o)
+ FDL = 1
+ LDSCRIPT = ums9117_fdl$(FDL).ld
+diff --git a/t117_fdl/main.c b/t117_fdl/main.c
+index b705bba..5989004 100644
+--- a/t117_fdl/main.c
++++ b/t117_fdl/main.c
+@@ -85,6 +85,8 @@ static int set_baudrate(uint8_t *pkt) {
+ 	return BSL_REP_ACK;
+ }
+ 
++int nand_mem_read(uint8_t *dst, uint32_t addr, uint32_t size);
++
+ static int read_flash(uint8_t *pkt) {
+ 	unsigned len = READ16_BE(pkt + 2);
+ 	uint32_t addr = READ32_BE(pkt + 4);
+@@ -103,7 +105,8 @@ static int read_flash(uint8_t *pkt) {
+ 	pkt = dl_send_buf();
+ 	WRITE16_BE(pkt, BSL_REP_READ_FLASH);
+ 	WRITE16_BE(pkt + 2, size);
+-	memcpy(pkt + 4, (void*)addr, size);
++	if (!nand_mem_read(pkt + 4, addr, size))
++		memcpy(pkt + 4, (void*)addr, size);
+ 	dl_send_packet(pkt);
+ 	return 0;
+ }
+diff --git a/t117_fdl/nand.c b/t117_fdl/nand.c
+new file mode 100644
+index 0000000..6c3be4e
+--- /dev/null
++++ b/t117_fdl/nand.c
+@@ -0,0 +1,233 @@
++// SPI-NAND reader for UMS9117, ported from the boot-ROM's own sequence
++// (see alcatel-3082/doc/brom-notes.md). Reached through BSL_CMD_READ_FLASH
++// (spd_dump read_mem) at pseudo-addresses:
++//   0xB0000000 len  : init + reset + READ ID + get features (only if strap says SPI;
++//                     0xB0000100 forces it). Returns struct nand_info.
++//   0xB1000000|n    : set bytes read per page to n (16..0x840), returns struct nand_info.
++//   0xB2000000 len  : return struct nand_info, touch nothing.
++//   0xC0000000 + (page << 12) + col : page data (column col of page), read with the
++//                     ROM's header-read sequence (0x13 / 0x0F C0 poll / 0x6B).
++#include "common.h"
++
++#define NC 0x21a00000
++#define STRAP 0x402e002c
++#define PAGE_BUF_MAX 0x840
++
++struct nand_info {
++	uint32_t magic;     // 'NAND'
++	uint32_t strap;     // *0x402e002c
++	uint32_t inited;    // 1 = controller set up
++	uint32_t st_reset;  // int status after reset (bit24 = done)
++	uint32_t st_id;     // int status after READ ID
++	uint32_t id;        // *0x21a0019c after READ ID (MID = 15:8, DID = 7:0)
++	uint32_t feat_a0, feat_b0, feat_c0; // *0x21a0019c after GET FEATURE
++	uint32_t st_last;   // int status of last page read
++	uint32_t last_page; // page in buffer, ~0 = none
++	uint32_t page_len;  // bytes read per page
++	uint32_t reads;     // page reads done
++	uint32_t timeouts;  // ops that timed out
++	uint32_t nc0, nc10; // controller regs +0, +0x10 now
++};
++
++static struct nand_info info = { 0x444e414e, 0, 0, 0, 0, 0, 0, 0, 0, 0, ~0u, 512, 0, 0, 0, 0 };
++static uint8_t page_buf[PAGE_BUF_MAX] ALIGN(64);
++static unsigned mc_idx;
++
++static void mc_reset(void) { mc_idx = 0; }
++
++static void mc(unsigned v) {
++	uint32_t a = NC + 0x220 + (mc_idx >> 1) * 4, w = MEM4(a);
++	if (mc_idx & 1) w = (w & 0xffff) | v << 16;
++	else w = (w & 0xffff0000) | v;
++	MEM4(a) = w;
++	mc_idx++;
++}
++
++static void int_clr(void) { MEM4(NC + 0x10) |= 0x7f00; }
++
++// start the loaded program and wait for done (bit24 of +0x10)
++static uint32_t run(uint32_t start, uint32_t ms) {
++	uint32_t t0, st;
++	int_clr();
++	MEM4(NC) = start;
++	t0 = sys_timer_ms();
++	for (;;) {
++		st = MEM4(NC + 0x10);
++		if (st & 1 << 24) break;
++		if (sys_timer_ms() - t0 > ms) {
++			MEM4(NC) |= 2; // ROM does this on timeout
++			info.timeouts++;
++			break;
++		}
++	}
++	int_clr();
++	return st;
++}
++
++// ROM 0xffff2eb4 with mode 3 (SPI)
++static void nand_init(void) {
++	uint32_t a;
++	MEM4(0x20e00000) |= 0x200;      // AHB enable
++	MEM4(0x20e00004) |= 0x80;       // soft reset pulse
++	DELAY(1000)
++	MEM4(0x20e00004) &= ~0x80;
++
++	MEM4(0x402e0000) |= 0x100000;   // ROM 0x2df0 (pins)
++	MEM4(0x402e00b0) |= 0x1000;
++	MEM4(0x402a0024) |= 0x1000;
++	for (a = 0x402a0154; a <= 0x402a0194; a += 4) MEM4(a) = 0;
++	for (a = 0x402a0554; a <= 0x402a0594; a += 4) MEM4(a) = 0x300000;
++	MEM4(0x402a0574) = 0x00300080;
++	MEM4(0x402a0558) = 0x00301000;
++
++	MEM4(0x21500060) = 8 | 0x300;   // ROM 0x2e9c, mode 3
++	MEM4(0x21500024) |= 2;          // ROM stores 2, Nokia FDL2 ORs 2
++
++	for (a = NC + 0x200; a < NC + 0x280; a += 4) MEM4(a) = 0;
++	MEM4(NC + 0x14) = 0x3a493146;
++	MEM4(NC + 0x18) = 0x192a0000;
++	MEM4(NC + 0x34) = 0x81000000;
++	MEM4(NC + 0x38) = 0x00030005;
++	MEM4(NC + 0xb0) = 0x1004;
++	MEM4(NC + 0xb4) = 0x1004;
++	MEM4(NC + 0xb8) = 0x4013;
++	MEM4(NC + 0xbc) = 0x00400010;
++	MEM4(NC + 0xdc) = 6;
++	MEM4(NC + 0xe0) = 0x100;
++	MEM4(NC + 0xe4) = 0x100;
++	MEM4(NC + 0xe8) = 0xbf;
++	MEM4(NC + 0xec) = 0xc80;
++	MEM4(NC + 0x180) = 0x680;
++	MEM4(NC + 0x188) = 3;
++	MEM4(NC + 0x12c) = 0x548a;
++	info.inited = 1;
++}
++
++// ROM 0xffff305a, SPI branch
++static uint32_t nand_reset(void) {
++	MEM4(NC + 4) = 0x01008176;
++	MEM4(NC + 8) = 0x0a1f33ff;
++	MEM4(NC + 0xc) = 0x2101000b;
++	MEM4(NC + 0xec) = 0x00040002;
++	MEM4(NC + 0xf8) |= 2;
++	mc_reset();
++	mc(0x00ff); mc(0xe000);                     // RESET
++	mc(0x000f); mc(0x00c0); mc(0x1000); mc(0xe001); // GET FEATURE C0 until ready
++	mc(0xf000);
++	return run(MEM4(NC) | 1, 50);
++}
++
++// Nokia FDL2 FUN_8010866c
++static uint32_t nand_read_id(void) {
++	MEM4(NC + 4) = 2;
++	MEM4(NC + 0xf8) |= 2;
++	MEM4(NC + 8) = 0x3000;
++	mc_reset();
++	mc(0x009f); mc(0x0000); mc(0x1000); mc(0x1000); mc(0xe000); mc(0xf000);
++	return run(1, 50);
++}
++
++static uint32_t nand_get_feature(unsigned addr) {
++	MEM4(NC + 4) = 2;
++	MEM4(NC + 0xf8) |= 2;
++	MEM4(NC + 8) = 0x3000;
++	mc_reset();
++	mc(0x000f); mc(addr); mc(0x1000); mc(0xe000); mc(0xf000);
++	run(1, 50);
++	return MEM4(NC + 0x19c);
++}
++
++// ROM 0xffff300c
++static uint32_t nand_set_feature(unsigned addr, unsigned val) {
++	MEM4(NC + 4) = 2;
++	MEM4(NC + 0xf8) |= 2;
++	mc_reset();
++	mc(0x001f); mc(addr); mc(val); mc(0xe000); mc(0xf000);
++	return run(1, 10);
++}
++
++// ROM 0xffff3662, SPI branch: read page_len bytes from column 0 of `row`
++static uint32_t nand_read_page(uint32_t row, uint8_t *buf, unsigned len) {
++	MEM4(NC + 8) = (len - 1) | 3 << 12;
++	MEM4(NC + 0xf8) = 0x3a;
++	nand_set_feature(0xb0, 0x09);
++	mc_reset();
++	mc(0x0013); mc(row >> 16 & 0xff); mc(row >> 8 & 0xff); mc(row & 0xff); mc(0xe000);
++	mc(0x000f); mc(0x00c0); mc(0x1000); mc(0xe001);
++	MEM4(NC + 0x200) = 0;
++	MEM4(NC + 0x204) = (uint32_t)buf;
++	MEM4(NC + 0x208) = ~0u;
++	MEM4(NC + 0x20c) = ~0u;
++	MEM4(NC + 0x210) = ~0u;
++	MEM4(NC + 0x214) = ~0u;
++	mc(0x006b); mc(0x0000); mc(0x0000); mc(0x6000); mc(0x3200); mc(0xe000); mc(0xf000);
++	int_clr();
++	MEM4(NC + 4) = 0x50;
++	info.reads++;
++	return run(1, 50);
++}
++
++static void info_update(void) {
++	info.strap = MEM4(STRAP);
++	info.nc0 = MEM4(NC);
++	info.nc10 = MEM4(NC + 0x10);
++}
++
++static void copy_info(uint8_t *dst, uint32_t size) {
++	unsigned n = sizeof(info);
++	info_update();
++	if (n > size) n = size;
++	memcpy(dst, &info, n);
++	if (size > n) memset(dst + n, 0, size - n);
++}
++
++static void nand_probe(int force) {
++	info.strap = MEM4(STRAP);
++	if (!force && (info.strap & 3) != 2) return;
++	nand_init();
++	info.st_reset = nand_reset();
++	info.st_id = nand_read_id();
++	info.id = MEM4(NC + 0x19c);
++	info.feat_a0 = nand_get_feature(0xa0);
++	info.feat_b0 = nand_get_feature(0xb0);
++	info.feat_c0 = nand_get_feature(0xc0);
++	info.last_page = ~0u;
++}
++
++// returns 1 if addr is ours
++int nand_mem_read(uint8_t *dst, uint32_t addr, uint32_t size) {
++	switch (addr >> 24) {
++	case 0xb0:
++		nand_probe(addr & 0x100);
++		copy_info(dst, size);
++		return 1;
++	case 0xb1: {
++		unsigned n = addr & 0xffff;
++		if (n >= 16 && n <= PAGE_BUF_MAX) info.page_len = n;
++		info.last_page = ~0u;
++		copy_info(dst, size);
++		return 1;
++	}
++	case 0xb2:
++		copy_info(dst, size);
++		return 1;
++	}
++	if (addr >> 28 == 0xc) {
++		uint32_t page = (addr >> 12) & 0xffff, col = addr & 0xfff, n;
++		if (!info.inited) {
++			memset(dst, 0xee, size);
++			return 1;
++		}
++		if (page != info.last_page) {
++			memset(page_buf, 0xee, sizeof(page_buf));
++			info.st_last = nand_read_page(page, page_buf, info.page_len);
++			info.last_page = page;
++		}
++		n = col < info.page_len ? info.page_len - col : 0;
++		if (n > size) n = size;
++		memcpy(dst, page_buf + col, n);
++		if (size > n) memset(dst + n, 0xee, size - n);
++		return 1;
++	}
++	return 0;
++}

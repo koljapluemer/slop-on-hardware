@@ -1,2 +1,4 @@
 # Rust build output (any crate)
 target/
+# local build trees, tools and loaders (rebuildable)
+alcatel-3082/work/
