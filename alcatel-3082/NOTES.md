@@ -69,3 +69,11 @@ with donor `pinmap.bin`/`keymap.bin` (fpdoom release `t117_maps.7z`) in the work
 ## Next: route 2 (own flash reader)
 
 Plan for checkpoint A (desk-only, boot-ROM analysis): `doc/route2-checkpoint-A.md`.
+
+### Checkpoint A result (2026-12-07): GO
+
+Boot-ROM analysed (`doc/brom-notes.md`): NAND controller at `0x21a00000`, does SPI or parallel NAND
+by boot strap `0x402e002c[1:0]`. ROM SPI-NAND init/read sequence written down; the Nokia FDL2 uses the
+same controller with identical values and adds READ ID (`0x9F`). Next: checkpoint B, read the strap,
+then add ID + page read to `t117_fdl`.
+Board flex markings: `-KEY-V0.1`, `FF606-` / `CF8-LS0…` (Nokia 2660 NV is `FF618V01_…`, maybe same ODM family).
