@@ -60,3 +60,8 @@ with donor `pinmap.bin`/`keymap.bin` (fpdoom release `t117_maps.7z`) in the work
   Forced GC9305 run didn't load (handshake `timeout reached`, flaky connect; happens ~1 in 4 attempts).
 - Conclusion: donor guessing has hit its limit. Next real step is this phone's own pinmap
   (flash reader, route 2), or opening the phone to read the display chip/FPC markings.
+- Chip-select sweep (i-TOP P100 maps, custom build): `--lcd_cs 1` and `--lcd_cs 2` hang the phone at the
+  first LCD bus access (USB drops right after `clk_rate`, before any ID is logged). `--lcd_cs 3` didn't
+  connect (`ver expected`). So CS0 is the only usable LCM chip-select, and the panel doesn't answer on it.
+  **Route 1 (donor maps) is exhausted**; the missing piece is board-specific (LCD reset/power GPIO or pin mux)
+  → needs this phone's own pinmap (route 2).
