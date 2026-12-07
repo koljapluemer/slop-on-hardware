@@ -36,10 +36,10 @@ index b705bba..5989004 100644
  }
 diff --git a/t117_fdl/nand.c b/t117_fdl/nand.c
 new file mode 100644
-index 0000000..6c3be4e
+index 0000000..49beffc
 --- /dev/null
 +++ b/t117_fdl/nand.c
-@@ -0,0 +1,233 @@
+@@ -0,0 +1,244 @@
 +// SPI-NAND reader for UMS9117, ported from the boot-ROM's own sequence
 +// (see alcatel-3082/doc/brom-notes.md). Reached through BSL_CMD_READ_FLASH
 +// (spd_dump read_mem) at pseudo-addresses:
@@ -47,6 +47,8 @@ index 0000000..6c3be4e
 +//                     0xB0000100 forces it). Returns struct nand_info.
 +//   0xB1000000|n    : set bytes read per page to n (16..0x840), returns struct nand_info.
 +//   0xB2000000 len  : return struct nand_info, touch nothing.
++//   0xB3000000|v    : value written to feature 0xB0 before each page read
++//                     (ROM: 0x09 = on-die ECC off; chip default 0x10 = ECC on).
 +//   0xC0000000 + (page << 12) + col : page data (column col of page), read with the
 +//                     ROM's header-read sequence (0x13 / 0x0F C0 poll / 0x6B).
 +#include "common.h"
@@ -69,9 +71,11 @@ index 0000000..6c3be4e
 +	uint32_t reads;     // page reads done
 +	uint32_t timeouts;  // ops that timed out
 +	uint32_t nc0, nc10; // controller regs +0, +0x10 now
++	uint32_t b0_val;    // feature 0xB0 value used for page reads
++	uint32_t feat_b0_after, feat_c0_after; // read back after last page read
 +};
 +
-+static struct nand_info info = { 0x444e414e, 0, 0, 0, 0, 0, 0, 0, 0, 0, ~0u, 512, 0, 0, 0, 0 };
++static struct nand_info info = { 0x444e414e, 0, 0, 0, 0, 0, 0, 0, 0, 0, ~0u, 512, 0, 0, 0, 0, 0x09, 0, 0 };
 +static uint8_t page_buf[PAGE_BUF_MAX] ALIGN(64);
 +static unsigned mc_idx;
 +
@@ -192,7 +196,7 @@ index 0000000..6c3be4e
 +static uint32_t nand_read_page(uint32_t row, uint8_t *buf, unsigned len) {
 +	MEM4(NC + 8) = (len - 1) | 3 << 12;
 +	MEM4(NC + 0xf8) = 0x3a;
-+	nand_set_feature(0xb0, 0x09);
++	nand_set_feature(0xb0, info.b0_val);
 +	mc_reset();
 +	mc(0x0013); mc(row >> 16 & 0xff); mc(row >> 8 & 0xff); mc(row & 0xff); mc(0xe000);
 +	mc(0x000f); mc(0x00c0); mc(0x1000); mc(0xe001);
@@ -253,6 +257,11 @@ index 0000000..6c3be4e
 +	case 0xb2:
 +		copy_info(dst, size);
 +		return 1;
++	case 0xb3:
++		info.b0_val = addr & 0xff;
++		info.last_page = ~0u;
++		copy_info(dst, size);
++		return 1;
 +	}
 +	if (addr >> 28 == 0xc) {
 +		uint32_t page = (addr >> 12) & 0xffff, col = addr & 0xfff, n;
@@ -263,6 +272,8 @@ index 0000000..6c3be4e
 +		if (page != info.last_page) {
 +			memset(page_buf, 0xee, sizeof(page_buf));
 +			info.st_last = nand_read_page(page, page_buf, info.page_len);
++			info.feat_b0_after = nand_get_feature(0xb0);
++			info.feat_c0_after = nand_get_feature(0xc0);
 +			info.last_page = page;
 +		}
 +		n = col < info.page_len ? info.page_len - col : 0;

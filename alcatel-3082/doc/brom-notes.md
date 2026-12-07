@@ -108,7 +108,7 @@ run{ 0x00FF, 0xE000, 0x000F, 0x00C0, 0x1000, 0xE001, 0xF000 }   // RESET; GET FE
 /* read ID — Nokia FDL2 FUN_8010866c (not in ROM) */
 W(NC+4)=2; W(NC+0xf8)|=2; W(NC+8)=0x3000;
 run{ 0x009F, 0x0000, 0x1000, 0x1000, 0xE000, 0xF000 }
-id = W(NC+0x19c);  // MID = bits 15:8, DID = bits 7:0
+id = W(NC+0x19c);  // first byte (MID) = bits 7:0, second (DID) = bits 15:8 (verified: 0x11c8)
 
 /* set_feature(0xB0, 0x09) — ROM 0x300c */
 W(NC+4)=2; W(NC+0xf8)|=2; run{ 0x001F, 0x00B0, 0x0009, 0xE000, 0xF000 }
@@ -188,3 +188,15 @@ ID instruction (`0x90` + IDST) is not in the ROM and would need more work.
 
 Flex cables on the opened phone: `-KEY-V0.1` (keypad), `FF606-` / `CF8-LS0…`. The Nokia 2660 firmware's
 NV image is named `FF618V01_…`. Similar `FF6xx` codes hint (not proof) at the same ODM/platform family.
+
+## Checkpoint B results
+
+**Step 1 (2026-12-07, 1 replug, `patches/t117_fdl-spinand-read.patch`):** works on the first try.
+- Strap `0x402e002c = 0x1e` → bits 1:0 = 2 → **SPI NAND**.
+- Reset and READ ID done without timeouts. ID register `0x000011c8` → **MID `0xC8`, DID `0x11`**:
+  ESMT **F50D1G41LB** (1 Gbit / 128 MiB, 1.8 V, 2048+64 B pages, 64 pages/block, 1024 blocks).
+  The maker ID `0xC8` is shared with GigaDevice; we identified the part from the device ID.
+- Features: `A0 = 0x7c` (block-protect bits set; doesn't matter for reads), `B0 = 0x10` (on-die ECC on,
+  chip default), `C0 = 0` (ready).
+- Pages `0` and `0x40` (512 B, ROM sequence, randomizer off, `B0 = 0x09`) both start with
+  `DHTB`, version 1, payload size `0x7660` (30304 B). That's the SPL and its backup copy. No scrambling.
