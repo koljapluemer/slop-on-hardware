@@ -84,3 +84,10 @@ Own SPI-NAND reader in `t117_fdl` (`patches/t117_fdl-spinand-read.patch`): 128 M
 (ESMT F50D1G41LB). `fphelper_t117` extracts this phone's `pinmap.bin`/`keymap.bin` from the kernel;
 the display is a **GC9305 on SPI1** (not parallel LCM, which is why the donor maps failed). Details: `doc/brom-notes.md`.
 Runner: `work/fpdoom-run/go.sh [app] [args]` (gitignored; prebuilt fpdoom 1.20251101 + own maps).
+
+### Display works (2026-12-07)
+
+**retris shows on screen** with this phone's own maps (from the NAND dump) and prebuilt fpdoom 1.20251101:
+`libc_server -- --bright 50 --spi_mode 1 --lcd 0x009305 --bl_extra rgbw=0x16 retris`
+(same options as the Nokia 225 4G entry). The ID read over SPI gives `0x00ff00` (DA=00 DB=FF DC=00), so
+the panel must be forced with `--lcd 0x009305`. Runner: `work/fpdoom-run/go.sh [app]` (these options built in).
