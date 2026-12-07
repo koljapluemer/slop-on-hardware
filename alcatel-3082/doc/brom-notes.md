@@ -200,3 +200,21 @@ NV image is named `FF618V01_…`. Similar `FF6xx` codes hint (not proof) at the 
   chip default), `C0 = 0` (ready).
 - Pages `0` and `0x40` (512 B, ROM sequence, randomizer off, `B0 = 0x09`) both start with
   `DHTB`, version 1, payload size `0x7660` (30304 B). That's the SPL and its backup copy. No scrambling.
+
+**Step 2 (1 replug):** the 0x840 B read gave only 64 B per page: the sector-size field `NC+8[10:0]` is 11 bits.
+The fix reads the main area (0x800, col 0) and the spare (0x40, col 0x800) as two reads.
+
+**Step 3 (1 replug, 57 min): full dump** `dumps/nand_full_raw.bin` (65536 × 0x840, main+spare, on-die ECC off
+as in the ROM), split into `nand_main.bin` (128 MiB, sha256 `fcde8afa…d145`) / `nand_spare.bin`.
+Verified: pages 0/0x40 match step 1, a separate 2-block sample matches, and no page is short.
+The main read never raises the done bit (`+0x10` bit24) with len 0x800, so every page waits out the 50 ms
+timeout. That's why it ran at 40 KB/s; the data is complete anyway. To fix later: sector count in `NC+4[31:24]`,
+the Nokia way.
+
+Layout (DHTB images, 128 KiB blocks): blk 0/1 SPL (0x7660), blk 2 boot1 (0x2ab20, has `lcd_if_spi.c`,
+GC9305 driver), blk 4–11 + 13–20 two NV copies, blk 12 phasecheck/SN, **blk 205 kernel** (0xbe2c40,
+uncompressed MOCOR), **blk 317 user** (0xacf270). 41795 pages erased.
+
+`fphelper_t117 kernel.bin unpack` (spreadtrum_flash) → **`pinmap.bin`, `keymap.bin`** (in `dumps/fw/`):
+LCD configs for ids `0x009305/0x009306/0x009307`, "SPI1 display", boot key `*`.
+fpdoom's T117 table already has `0x009305` (Nokia 225 4G, SPI, `--spi_mode 1`).

@@ -77,3 +77,10 @@ by boot strap `0x402e002c[1:0]`. ROM SPI-NAND init/read sequence written down; t
 same controller with identical values and adds READ ID (`0x9F`). Next: checkpoint B, read the strap,
 then add ID + page read to `t117_fdl`.
 Board flex markings: `-KEY-V0.1`, `FF606-` / `CF8-LS0…` (Nokia 2660 NV is `FF618V01_…`, maybe same ODM family).
+
+### Route 2 result (2026-12-07): full NAND dump, own pinmap/keymap
+
+Own SPI-NAND reader in `t117_fdl` (`patches/t117_fdl-spinand-read.patch`): 128 MiB dump in 3 replugs
+(ESMT F50D1G41LB). `fphelper_t117` extracts this phone's `pinmap.bin`/`keymap.bin` from the kernel;
+the display is a **GC9305 on SPI1** (not parallel LCM, which is why the donor maps failed). Details: `doc/brom-notes.md`.
+Runner: `work/fpdoom-run/go.sh [app] [args]` (gitignored; prebuilt fpdoom 1.20251101 + own maps).
