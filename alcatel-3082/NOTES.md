@@ -91,3 +91,42 @@ Runner: `work/fpdoom-run/go.sh [app] [args]` (gitignored; prebuilt fpdoom 1.2025
 `libc_server -- --bright 50 --spi_mode 1 --lcd 0x009305 --bl_extra rgbw=0x16 retris`
 (same options as the Nokia 225 4G entry). The ID read over SPI gives `0x00ff00` (DA=00 DB=FF DC=00), so
 the panel must be forced with `--lcd 0x009305`. Runner: `work/fpdoom-run/go.sh [app]` (these options built in).
+
+## State 2026-12-07 evening: mathtrain (own app), open problem = white screen
+
+**Goal:** `apps/mathtrain/` — adaptive mental arithmetic trainer (21 levels, staircase to 75%, 20 s limit,
+number-key input). Source committed; `apps/mathtrain/build.sh` copies it into `work/fpdoom/mathtrain` and builds.
+
+**What works**
+- Prebuilt fpdoom (`prebuilt_fix19.7z`, built from fpdoom `0311a6d` = our source) retris shows on screen with
+  `--spi_mode 1 --lcd 0x009305 --bl_extra rgbw=0x16` and own maps.
+- mathtrain *runs* (log: `mathtrain: 240x320, 21 levels`, then `6+2 = 8 … TIMEOUT` lines with the GCC build), so
+  app logic, keys loop and timer are fine.
+
+**What fails:** everything built *here* gives **white screen + backlight**:
+- GCC 15 (`arm-linux-gnueabi`, LTO on): retris_head and mathtrain → white. LTO off → still white.
+- The GC9305 init bytes are identical in prebuilt and our binaries → it's the compiled code, not the table.
+- clang 21 (`CC="clang --target=arm-linux-gnueabi" LTO=0`): mathtrain_clang started but logged **no exercise lines
+  for ~90 s** (should time out after 20 s), then `LIBUSB_ERROR_IO`. Unclear: user says the replug order may
+  have been off; what the screen showed is unknown. retris_clang never connected (`ver expected`).
+
+**Next steps (pick up here)**
+1. Re-run `tools/fpdoom-sweep.sh` (copy into `work/fpdoom-run/`; binaries `usb_t117/mathtrain_clang.bin`,
+   `retris_clang.bin` are there) with a clean replug for each, and note the screen: is the clang build still white?
+2. If clang is white too: the toolchain upstream uses is NDK clang/GCC 4.9 or cross GCC 11.4. Options: get an NDK
+   (ask the user first, it's a big download), or diff the compiled `lcd_init`/`spi`/`lcdc_init` code of the
+   prebuilt retris against ours (both disassemble: prebuilt part2 starts at the beginning of `retris.bin`).
+3. Cheap test of whether it's the runtime or the app: run a prebuilt app (e.g. `usb_t117/fptest.bin`, with argument
+   `display`) via `tools/fpdoom-go.sh fptest display` → colour bars expected.
+4. Once the display works: `apps/mathtrain/build.sh` with the working compiler, run `fpdoom-go.sh mathtrain`,
+   then tune (text size, difficulty steps; the log prints one line per exercise).
+
+**Runner layout (`work/`, gitignored, rebuildable):** `work/spreadtrum_flash` (spd_dump, t117_fdl + NAND patch),
+`work/fpdoom` (upstream `0311a6d`, clean, plus `mathtrain/`), `work/fpdoom-run/` (`t117_fdl1_rel.bin` = release
+FDL1 `062d5e1a…`, `libc_server`, `usb_t117/` prebuilt apps + our builds, `workdir/` = own pinmap/keymap).
+Copies of the runner scripts are in `tools/`. If `work/` is lost: re-clone both repos, apply
+`patches/t117_fdl-spinand-read.patch`, take prebuilt + libc_server from the fpdoom release, maps from `dumps/fw/`
+(fphelper_t117 on `kernel.bin`).
+
+**Replug procedure:** unplug USB → battery out/in → hold `*` → plug in → release after ~3 s. The scripts wait for
+the unplug first (a still-running loader answers `ver expected` otherwise).
