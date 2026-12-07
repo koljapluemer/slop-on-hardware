@@ -1,0 +1,29 @@
+# Alcatel 3082X 4G — hardware notes
+
+Goal: run custom code on a Unisoc feature phone (no Android; stock OS is Unisoc's own RTOS).
+Route: boot-ROM download mode → unsigned loader in RAM (ilyakurdyukov/spreadtrum_flash, later fpdoom).
+
+## Device facts
+
+| | |
+|---|---|
+| Model | Alcatel **3082X** 4G (label under battery; X = EU/UK variant) |
+| SoC | Unisoc **UMS9117 (T117)**, CHIP ID `0x98180001` (reported by custom FDL1) |
+| USB, normal | `1782:4d01` "Spreadtrum / Alcatel 3082 4G", mass storage only, 18 MB user area |
+| USB, boot-ROM | `1782:4d00`, no strings. Also appears ~2–10 s on every power-up — that one does **not** answer |
+
+## Boot-ROM access (verified 2026-12-07)
+
+- **Both volume keys held while plugging in: not the boot key.** `4d00` appears but the BROM never answers
+  `check baud` (`ver expected`, see upstream issues #2/#36/#40).
+- Boot key: **TODO — record which key worked** (battery out/in, hold key, plug USB).
+- Boot-ROM replies `SPRD3\0` → **secure boot off**; unsigned `t117_fdl1.bin` (release 1.20260403,
+  sha256 `062d5e1a…7414`) loads at `0x6200` and runs.
+- Read-only command that worked:
+  `spd_dump --wait 300 fdl t117_fdl1.bin 0x6200 read_mem 0xffff0000 0x8000 brom.bin`
+  → 32 KiB boot-ROM, sha256 `1c633df8…2e7c`, kept in `dumps/` (gitignored).
+
+## Next
+
+1. Full flash backup (needs an FDL2; original or `t117_fdl` FDL2 — custom one can't read NAND yet).
+2. Boot fpdoom / a hello-world from RAM.
