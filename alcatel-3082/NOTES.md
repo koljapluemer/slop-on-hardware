@@ -35,3 +35,19 @@ Route: boot-ROM download mode → unsigned loader in RAM (ilyakurdyukov/spreadtr
 - Donor FDL2s are hit-or-miss: they must know the NAND chip (error `0x84` otherwise, upstream #32).
 - FDL2 is on the critical path for fpdoom too: it needs `pinmap`/`keymap` from the stock kernel.
 - Upstream issue drafted: `upstream-issue-draft.md`.
+
+## fpdoom from RAM with donor maps (2026-12-07)
+
+Prebuilt fpdoom release 1.20251101 (`usb_t117/retris.bin`), loaded as
+`spd_dump fdl t117_fdl1.bin 0x6200 fdl retris.bin 0x801M`, then `libc_server -- <args> retris`
+with donor `pinmap.bin`/`keymap.bin` (fpdoom release `t117_maps.7z`) in the working dir.
+
+- **Our code runs**: runtime starts, maps load, 64 MB heap. Every attempt needs battery pull + `*` + replug.
+- Donor pinmaps split at the LCD pin regs `0x402a00b8..c8`: SPI boards `0` (Nokias, Philips, CAT),
+  parallel-LCM boards `0x10` (iPro K6, i-TOP P100, Inoi 140/240/244/284, BQ 1800L).
+- SPI-type donor (Nokia TA-1618): SPI1 id `0x00ff00`, SPI0 id `0`, LCM cs0 id `0` → no panel there.
+- LCM-type donor (i-TOP P100, Inoi 284): bus alive, `cmd 0x04` id = `0x444444` (not a real id).
+- **Forced `--lcd 0x009307` / `0x009306` with i-TOP P100 maps → backlight on, solid white screen**,
+  app keeps running. Panel isn't accepting the init/pixels.
+- Best guess: GalaxyCore GC9305 like older Alcatels (fpdoom's SC6531 table has `cmd9305_alcatel`,
+  id read via `0xd3` = `0x10009305`, slow timings 25,250,255,50,60,60). Not in the T117 table → needs a build.
