@@ -27,3 +27,11 @@ Route: boot-ROM download mode → unsigned loader in RAM (ilyakurdyukov/spreadtr
 
 1. Full flash backup (needs an FDL2; original or `t117_fdl` FDL2 — custom one can't read NAND yet).
 2. Boot fpdoom / a hello-world from RAM.
+
+## FDL2 / firmware hunt (2026-12-07)
+
+- No 3082X/3082T `.pac` found publicly. firmwarefile.com (lists 3088X/3088T "SPD") blocks automated fetches.
+- Community T117 repos (Nokia-2660-RE, nokia-3210-mod, Nokia-2660-Emulator, Nokia-225-RE) carry FDL1 only, no FDL2.
+- Donor FDL2s are hit-or-miss: they must know the NAND chip (error `0x84` otherwise, upstream #32).
+- FDL2 is on the critical path for fpdoom too: it needs `pinmap`/`keymap` from the stock kernel.
+- Upstream issue drafted: `upstream-issue-draft.md`.
