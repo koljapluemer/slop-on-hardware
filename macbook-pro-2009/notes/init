@@ -1,0 +1,44 @@
+#!/bin/busybox sh
+# PID 1: load the few drivers Arch builds as modules, find the stick, run notes.
+/bin/busybox --install -s /bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+exec 2>/dev/kmsg   # errors land in dmesg
+log() { echo "notes-init: $*" >/dev/kmsg; }
+
+for m in hid-apple usb-storage uas fat vfat nls_iso8859-1 nls_utf8; do
+    insmod /lib/modules/$m.ko
+done
+
+# notes live on the FAT32 boot stick; USB storage needs a moment to show up
+find_stick() {   # FAT32 keeps the volume label at byte 71 of the boot sector
+    for b in /sys/class/block/*; do
+        d=/dev/${b##*/}
+        [ "$(dd if="$d" bs=1 skip=71 count=11 2>/dev/null)" = "ARCH_202612" ] && { echo "$d"; return 0; }
+    done
+    return 1
+}
+file=-n
+dev=
+i=0
+while [ $i -lt 100 ]; do
+    dev=$(find_stick) && break
+    sleep 0.1
+    i=$((i + 1))
+done
+mkdir -p /data
+if [ -n "$dev" ] && mount -t vfat -o utf8 "$dev" /data; then
+    file=/data/notes.txt
+fi
+log "stick=${dev:-none} file=$file"
+
+while :; do
+    setsid -c notes "$file" </dev/tty1 >/dev/tty1 2>&1 && break
+    echo "notes exited with an error; here is a shell (exit to restart notes)" >/dev/tty1
+    setsid -c sh </dev/tty1 >/dev/tty1 2>&1
+done
+
+sync
+umount /data 2>/dev/null
+poweroff -f

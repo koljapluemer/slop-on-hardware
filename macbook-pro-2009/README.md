@@ -42,3 +42,16 @@ The live system copies itself to RAM and unmounts the stick, so on the Mac:
 
     mkdir -p /mnt/s && mount /dev/disk/by-label/ARCH_202612 /mnt/s
     bash /mnt/s/collect-info.sh          # unplugged for the power sample; --flash for an EFI backup
+
+## notes (first shot)
+
+`notes/`: a static C program that draws one plain-text file on a sepia page straight to
+`/dev/fb0` (Noto Serif 30 px, built in with stb_truetype), plus a 2 MB initramfs (busybox +
+7 modules) that boots the Arch kernel already on the stick directly into it. The text lives
+in `notes.txt` on the stick. It saves about 1 s after you stop typing (fsync, then rename).
+
+    cd notes && ./build.sh --install    # stick mounted; adds boot entry "notes" as default (2 s menu)
+
+Keys: arrows, fn+arrows (Home/End/PgUp/PgDn), Ctrl+S save, Ctrl+Q save + power off,
+Alt+Backspace / Ctrl+W delete word. US layout. If notes crashes you get a shell; `dmesg | grep notes-init`
+says what init found. The "Arch Linux install medium" entry is still in the boot menu.
