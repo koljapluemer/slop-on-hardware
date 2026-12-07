@@ -21,3 +21,7 @@ Boot notes:
 - A Ventoy stick froze at the boot picker after selection (Ventoy's EFI loader is known
   to hang on pre-2013 Apple EFI). A Fedora/Ubuntu ISO written directly with `dd` or
   Fedora Media Writer is the reliable way to boot in EFI mode.
+- Working stick: Arch Linux 2026.12.01 ISO contents copied onto one FAT32 partition
+  (GPT, label `ARCH_202612`) together with `collect-info.sh`. Arch finds its files by the
+  `boot/<date>.uuid` marker, so no `dd` is needed and the stick stays writable. On the Mac:
+  `mount -o remount,rw /run/archiso/bootmnt && bash /run/archiso/bootmnt/collect-info.sh`.
