@@ -94,7 +94,7 @@ the first packet and never ACKs it.
 |---|---|---|---|
 | 1 | USB framing: 0x1000 is a multiple of 512, so the transfer has no short packet or ZLP | `Y330_PKT=0x3f0` (`probe/20261208/pkt3f0/`, decode with `usbmon_bin.py usbmon0.bin`) | **Refuted 19:22.** The header was ACKed `5a`, and the 1008 B block completed on the bus as a short packet. No ACK followed, the same stall. |
 | 2 | Missing config extension: MT6580 sends `"FF"`+pad+`FF000000` (20 B) in the stage-2 config | add it to the config | open |
-| 3 | Wrong DA2: the file was renamed `mt6590` to get past mtkclient's filter, so region[2] may come from another chip's entry. The first bytes are ARM code (`e3a01102 …`) | parse the MT6572 entry offline and compare it with what was sent | open |
+| 3 | Wrong DA2: the file was renamed `mt6590` to get past mtkclient's filter, so region[2] may come from another chip's entry. The first bytes are ARM code (`e3a01102 …`) | parse the MT6572 entry offline and compare it with what was sent | **Refuted 19:30.** The DA file (`MTK_AllInOne_DA_v3.3001`, 5 entries) has an entry for hw `0x6572`. Its region 2 is at file `0x6d3e0`, loads to `0x80000000`, is `0x21740` long and carries a 256 B signature at `0x21640`. That is exactly the header and first bytes on the wire. Region 1 (DA1) loads to `0x2007000` and is `0x88c0` long. |
 | 4 | Find out what DA1 does after the first packet | disassemble DA1 (35 KB) and locate the stage-2 receive loop | open |
 
 ### From readback to a first boot
