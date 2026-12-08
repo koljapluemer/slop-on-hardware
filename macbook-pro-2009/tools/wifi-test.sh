@@ -26,7 +26,8 @@ iwctl station "$dev" scan; sleep 5
 iwctl station "$dev" get-networks
 ssid=${1:-}
 [ -n "$ssid" ] || read -rp "SSID: " ssid
-iwctl station "$dev" connect "$ssid" || { echo "connect failed"; dmesg | tail -20; exit 1; }
+read -rsp "Passphrase (empty for open networks): " pw </dev/tty; echo   # not echoed, not logged
+iwctl ${pw:+--passphrase "$pw"} station "$dev" connect "$ssid" || { echo "connect failed"; dmesg | tail -20; exit 1; }
 for _ in $(seq 30); do ip -4 addr show "$dev" | grep -q inet && break; sleep 1; done
 ip -4 addr show "$dev"; iw dev "$dev" link
 
