@@ -1,6 +1,6 @@
 #!/bin/bash
 # isolate: own-built runtime vs app. One replug per attempt, 45 s each.
-cd "$(dirname "$0")"; R=../spreadtrum_flash
+cd "$(dirname "$0")/../work/fpdoom-run"; R=../spreadtrum_flash
 run() {
   echo "=== attempt $1: $2 $(date +%T)"
   while lsusb | grep -q '1782:'; do sleep 0.5; done
