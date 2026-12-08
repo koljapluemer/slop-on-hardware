@@ -46,6 +46,49 @@ def brom_send(self, dasetup, dadata, stage, packetsize=0x1000):
         region.m_len -= PAD
 m.DALegacy.brom_send = brom_send
 
+# Y330_PROBE_FLOW=1: put on the wire exactly what probe/oldda_probe.py sends, the one flow that got stage-2
+# packets ACKed (2026-12-08 tests A/B). The stage-2 config is one 18 B write (bmtflag 1, bmtpartsize 0, extclock 2,
+# msdc 0); mtkclient's field-by-field config delivered only 16 B (bmtflag 0, 0xa8) and the DA refused the rest.
+# The stage-2 header is one 12 B write. Then the packets as usual.
+if os.environ.get('Y330_PROBE_FLOW') == '1':
+    from struct import pack
+    def set_stage2_config(self, hwcode):
+        cfg = (pack('B', self.mtk.config.bromver) + pack('B', self.mtk.config.blver) + pack('>H', 0x08) + b'\x00'
+               + pack('>I', 0x7007FFFF) + b'\x01' + pack('>I', 0) + b'\x01\x01\x02\x00')
+        self.info(f'stage-2 config (probe flow) {cfg.hex()}')
+        self.usbwrite(cfg)
+        ret = self.usbread(4)
+        self.info(f'stage-2 config reply {ret.hex()}')
+        return ret == b'\x00\x00\x00\x00'
+    m.DALegacy.set_stage2_config = set_stage2_config
+
+    def brom_send(self, dasetup, dadata, stage, packetsize=0x1000):
+        region = dasetup.da_loader.region[stage]
+        data = dadata + b'\0' * PAD
+        size = region.m_len + PAD
+        self.info(f'stage {stage} (probe flow) {size:#x} B to {region.m_start_addr:#x}, packet {PKT:#x}, wait {WAIT}s')
+        if size % PKT == 0:
+            self.error('size is a multiple of the packet size; DA1 would block on a 0-byte read'); return False
+        time.sleep(WAIT)
+        self.usbwrite(pack('>III', region.m_start_addr, size, PKT))
+        if self.usbread(1) != self.Rsp.ACK:
+            self.error('stage-2 header not ACKed'); return False
+        for pos in range(0, size, PKT):
+            self.usbwrite(data[pos:pos + PKT])
+            ack = self.usbread(1)
+            if ack != self.Rsp.ACK:
+                self.error(f'stage {stage}: no ACK after {pos:#x}: {ack.hex()}'); return False
+        # DA1 has jumped to DA2; mtkclient's usual closing exchange with DA2 (host ACK, DA2 ACK)
+        time.sleep(0.5)
+        self.usbwrite(self.Rsp.ACK)
+        ack = self.usbread(1)
+        self.info(f'DA2 answer to host ACK: {ack.hex()}')
+        if ack == self.Rsp.ACK:
+            self.info(f'Successfully uploaded stage {stage}')
+            return True
+        return False
+    m.DALegacy.brom_send = brom_send
+
 # Y330_CFG_EXT=1: end the stage-2 config the MT6580 way (slc_percent 00000001, then "FF" + 14x00 +
 # FF000000, as in saleemrashid mtk_da.c). Only the tail branch of set_stage2_config depends on hwcode.
 if os.environ.get('Y330_CFG_EXT') == '1':
