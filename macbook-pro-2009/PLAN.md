@@ -36,6 +36,58 @@ the target.
   would treat our write as a newer version of theirs and silently drop their edit.
 - Conflict copies (ours and Syncthing's) are marked in the list; merging is by hand.
 
+## Vault: one folder per type (layout done, types to come)
+
+Decided 2026-12-08. The synced folder is `/data/vault` (Syncthing folder id `vault`), with one
+subfolder per type of record:
+
+    vault/.stignore                  .notes-pin and .*.tmp, at any depth
+    vault/notes/YYYYMMDDHHMM.md      text: the one type without a schema
+    vault/todos/schema.json          one schema per folder: a small JSON Schema subset
+    vault/todos/YYYYMMDDHHMM.json    (types, required, enum, date) the host can check itself
+                                     one record per file, same id and conflict rules as notes
+
+One record per file keeps Syncthing conflicts per record. The host checks every write against
+the folder's schema, so a buggy view can't corrupt records; views must show conflict copies.
+No migration: the data so far is demo data. A Mac installed before this has `/data/notes` and a
+Syncthing config for folder `notes`: delete both (and `sys/syncthing-home`) before rerunning
+the installer.
+
+## Views: a host with a rail (planned)
+
+notes becomes a host for views. A rail of up to 8 icons (24 × 24 Pixelarticons masks) sits at
+the left edge of the screen, outside the 740 px text column; a ring marks the current view.
+Ctrl+1…8 switch views; holding Ctrl shows each slot's digit. The PIN prompt hides the rail.
+
+- Built-in views (native Rust, one `View` trait: draw into an area, take a key, react to a
+  folder change): the editor (slot 1, Esc still opens its list) and the Claude chat.
+- Search stays a host overlay (Ctrl+P) over every view, not a slot; later it searches all
+  types and opens a result in the view that owns its type.
+- Vibe-coded views are WASM modules run by `wasmi` with fuel metering (a runaway view is
+  stopped, the host goes back to the editor). Host API: text in the house fonts, rects, icons,
+  a text-input widget, keys in; `list/read/write` records of a type. No network, no files
+  outside the vault. A view is `views/<name>/manifest.json` (`name`, `icon` by Pixelarticons
+  name or an `icon.mask` beside it, `slot`, `api` version) plus `view.wasm`. The host refuses
+  views that need a newer API.
+- Delivery: `/data/views` is a second Syncthing folder, Send Only on the PC, Receive Only on the
+  Mac, shared with the PC only. inotify loads new views live; fsWatcherDelayS 1. Optional:
+  ed25519 signatures with the public key in BOOTX64.EFI.
+- In guest mode views read the demo notebook; the chat view is hidden.
+- Dev loop on the PC: the host builds for x86_64 Linux, `notes --shot` renders a view headless.
+
+## Claude chat view (planned)
+
+A built-in view for asking Claude, on the PC, for new views. The view connects over SSH
+(static dropbear client on the Mac) to the PC, finding it through Syncthing's REST API (its
+connections list the PC's address). The Mac's key is pinned in the PC's `authorized_keys` to a
+forced command, `claude-relay`: a small program that runs Claude Code in its streaming JSON
+mode inside the views repo, with edits allowed and only a few commands (build, copy into
+`views/`). The view draws the conversation itself (Literata on amber), streams the answer, and
+Esc interrupts. Permission prompts: answered in the view if Claude Code's interface for that
+allows it, else denied by policy. Check the exact flags when building the relay. Rejected: a
+mailbox over Syncthing (slow, no streaming) and a full terminal (a VT emulator and a monospace
+font with box drawing, key clashes, and a general shell on the PC).
+
 ## Sync: Syncthing
 
 Chosen over git (needs an online remote, no phone story), a custom protocol (conflicts are the
@@ -64,7 +116,7 @@ what Wi-Fi gives). Android: Syncthing-Fork. iOS: SyncUp (third party, foreground
 ## Order
 
 1. ~~Wi-Fi feasibility~~ — done, b43 works (`tools/get-b43-firmware.sh`, `tools/wifi-test.sh`).
-2. ~~Notes as a folder~~ — done; first boot moves the stick's `notes.txt` into `notes/`.
+2. ~~Notes as a folder~~ — done; now `vault/notes/` (see Vault).
 3. ~~Custom kernel + internal SSD install~~ — done, boots cleanly (`kernel/`).
 4./5. Wi-Fi + Ethernet + NTP + Syncthing — built, not yet tried on the Mac.
 4. Ethernet + NTP + Syncthing. Do this close to step 3: between them the notes live on one
@@ -72,5 +124,10 @@ what Wi-Fi gives). Android: Syncthing-Fork. iOS: SyncUp (third party, foreground
 5. Wi-Fi in the real system.
 6. Flush-before-poweroff; updates over the network; battery tuning (needs a new battery to
    mean anything: the current one is at 32 % of design).
+
+7. Views, step 1: `View` trait out of `Ed`, the rail, the editor as slot 1.
+8. Views, step 2: wasmi runtime, host API, manifests, icons by name.
+9. Views, step 3: first structured type (`todos` + schema) and its view, `views/` synced.
+10. Claude chat view and `claude-relay` on the PC.
 
 Open: nouveau (backlight control, GPU power) vs the firmware framebuffer only. Measure.

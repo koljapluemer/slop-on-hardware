@@ -48,9 +48,9 @@ The live system copies itself to RAM and unmounts the stick, so on the Mac:
 `notes/`: a static Rust program (musl, like the other devices' apps) that draws plain-text notes
 on an amber page straight to `/dev/fb0` (Literata Regular 30 px, Bytesized labels,
 Pixelarticons, fontdue for glyphs,
-GPOS kerning via ttf-parser). Notes are one file each in `notes/` on the internal SSD's ext4
+GPOS kerning via ttf-parser). Notes are one file each in `vault/notes/` on the internal SSD's ext4
 partition labelled `notes` (`YYYYMMDDHHMM.md`, UTC), and only there: without that partition
-the app starts with no folder. It saves about 1 s after you It saves about 1 s after you
+the app starts with no folder. It saves about 1 s after you
 stop typing (fsync, then rename) and never writes an empty new note. It follows changes other
 programs make to the folder (inotify): the list updates, the open note reloads, and if the note
 changed on disk while you had unsaved typing, the other version is kept as a
@@ -58,6 +58,9 @@ changed on disk while you had unsaved typing, the other version is kept as a
 over. `cargo test` covers keys, the folder and the conflict handling;
 `notes --shot out.ppm PATH [QUERY]` renders a note or the full-screen search view without a framebuffer.
 Use a directory as PATH to preview search results.
+
+`vault/` is the synced folder, with one subfolder per type of record: `notes/` (Markdown)
+so far; structured types such as `todos/` follow the layout in [PLAN.md](PLAN.md).
 
 ## The installed system
 
@@ -75,7 +78,7 @@ On the Mac, boot the stick (hold Option), pick Arch (hold Space), then:
     bash /mnt/s/notes-boot/install-ssd.sh
 
 The first run erases macOS and Recovery HD (after you type `erase macos`), keeps the EFI
-partition, makes the rest ext4 `notes`, moves the stick's notes and PIN there (the stick keeps
+partition, makes the rest ext4 `notes`, moves the stick's notes and PIN to `vault/notes/` there (the stick keeps
 a renamed copy, `notes-moved-to-ssd-<utc>`, that nothing opens) and installs the kernel. Later
 runs only replace the kernel. Needs flex, bison, libelf-dev and libssl-dev to build.
 
@@ -95,7 +98,7 @@ wpa_supplicant lacks the crypto), no enterprise, no sign-in pages.
 Partners are added on Syncthing's own settings page, `https://macbook:8384` (or the Mac's IP)
 from a browser on the same network: no settings UI in notes. Pairing an Android phone
 (Syncthing-Fork): on that page, Add Remote Device, pick the phone from the nearby list, tick
-`notes`, save; then accept the two prompts in the phone app.
+`vault`, save; then accept the two prompts in the phone app.
 
 At boot the Mac joins Wi-Fi (or Ethernet), sets the clock over NTP and only then starts
 Syncthing (the RTC starts in 2001, and Syncthing settles conflicts by file time). Discovery is

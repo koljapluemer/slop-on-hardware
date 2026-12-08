@@ -23,8 +23,8 @@ lsblk -o NAME,SIZE,FSTYPE,LABEL,PARTTYPENAME "$disk"
 
 mkdir -p /mnt/notes
 if [ "$(lsblk -no LABEL "$data" 2>/dev/null)" = notes ] && [ "$(lsblk -no FSTYPE "$data")" = ext4 ]; then
-    mount "$data" /mnt/notes && [ -d /mnt/notes/notes ] \
-        || die "$data says it is the notes partition but has no notes folder; nothing changed"
+    mount "$data" /mnt/notes && [ -d /mnt/notes/vault ] \
+        || die "$data says it is the notes partition but has no vault folder; nothing changed"
     umount /mnt/notes
     echo "notes is installed already: replacing the kernel only"
 else
@@ -45,12 +45,12 @@ else
         || die "the kernel still has the old partition table; reboot into Arch and run this again"
     mkfs.ext4 -q -F -L notes -m 0 "$data"
     mount "$data" /mnt/notes
-    mkdir -p /mnt/notes/notes
+    mkdir -p /mnt/notes/vault/notes
     # the stick's notes move to the SSD. The stick keeps a renamed copy that nothing opens, so
     # it can't be mistaken for the live notes later.
     if [ -d "$stick/notes" ]; then
-        cp -r --preserve=timestamps "$stick/notes/." /mnt/notes/notes/
-        echo "copied $(ls -A /mnt/notes/notes | wc -l) files from the stick"
+        cp -r --preserve=timestamps "$stick/notes/." /mnt/notes/vault/notes/
+        echo "copied $(ls -A /mnt/notes/vault/notes | wc -l) files from the stick"
         sync
         mv "$stick/notes" "$stick/notes-moved-to-ssd-$(date -u +%Y%m%d%H%M)"
     fi
@@ -84,7 +84,7 @@ if [ -x "$here/syncthing" ]; then
         # network only: no global discovery, relays or NAT traversal.
         cat >"$home/config.xml" <<EOF
 <configuration version="37">
-    <folder id="notes" label="notes" path="/data/notes" type="sendreceive" rescanIntervalS="3600" fsWatcherEnabled="true" fsWatcherDelayS="1" ignorePerms="true">
+    <folder id="vault" label="vault" path="/data/vault" type="sendreceive" rescanIntervalS="3600" fsWatcherEnabled="true" fsWatcherDelayS="1" ignorePerms="true">
         <device id="$me"></device>
     </folder>
     <device id="$me" name="macbook" compression="metadata"><address>dynamic</address></device>
@@ -106,9 +106,9 @@ $login
 </configuration>
 EOF
     fi
-    # the PIN and notes' temp files stay on the Mac
-    mkdir -p /mnt/notes/notes
-    [ -f /mnt/notes/notes/.stignore ] || printf '.notes-pin\n.*.tmp\n' >/mnt/notes/notes/.stignore
+    # the PIN and notes' temp files stay on the Mac (the patterns match in every type folder)
+    mkdir -p /mnt/notes/vault/notes
+    [ -f /mnt/notes/vault/.stignore ] || printf '.notes-pin\n.*.tmp\n' >/mnt/notes/vault/.stignore
 
     # Wi-Fi networks are added on the Mac (notes, Ctrl+O). Only the country is asked here: it
     # decides which channels and power levels the radio may use.

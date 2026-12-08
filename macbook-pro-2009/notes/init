@@ -21,7 +21,7 @@ while [ $i -lt 50 ]; do   # SATA shows up within a second
 done
 mkdir -p /data
 if [ -n "$dev" ] && mount -t ext4 -o noatime "$dev" /data; then
-    notes=/data/notes   # one file per note
+    notes=/data/vault/notes   # one file per note; vault/ is the synced folder, one subfolder per type
     mkdir -p "$notes"
 fi
 log "dev=${dev:-none} notes=$notes"
@@ -65,7 +65,7 @@ sync_down() {
     [ -f /tmp/syncthing.pid ] || return 0
     key=$(st_key)
     api() { curl -sfk -m 3 -H "X-API-Key: $key" "$@"; }
-    api -X POST "$st_api/db/scan?folder=notes" >/dev/null
+    api -X POST "$st_api/db/scan?folder=vault" >/dev/null
     i=0
     got=
     while [ $i -lt 20 ]; do
@@ -75,7 +75,7 @@ sync_down() {
             /"connected": true/ && id { print id; id = "" }')
         [ -n "$peers" ] || break
         for p in $peers; do
-            api "$st_api/db/completion?folder=notes&device=$p" | grep -q '"completion": 100' && got=$p
+            api "$st_api/db/completion?folder=vault&device=$p" | grep -q '"completion": 100' && got=$p
         done
         [ -n "$got" ] && break
         sleep 0.5
