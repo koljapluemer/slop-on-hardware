@@ -124,3 +124,13 @@ the first packet and never ACKs it.
 
 - Recovery may be rebuilt by Android on normal boot (`/system/etc/install-recovery.sh`) — as on the X5.
   Keep Android from running between writes.
+
+### Windows bare-metal readback (staged 2026-12-08)
+
+DA1 receive fault isolated (see the stage-2 table above), so the next step is the paired host on
+bare-metal Windows (dual boot on this PC). Staged on the NTFS partition `/shared/y330/`: the
+SP Flash Tool v3.1324 Secboot files (DA SHA-256 `440e54ba…` verified), `read.xml` (readback of
+`bootimg` 0x01d80000+8 MiB and `recovery` 0x02580000+16 MiB into `C:\Y330\`), and
+`README-WINDOWS.txt` (steps, including an optional USBPcap capture). Results come back to
+`/shared/y330/result/`. The capture is the main prize besides the backup, because it shows what the
+paired host does after DA1's first packet, which should fix the Linux path.
