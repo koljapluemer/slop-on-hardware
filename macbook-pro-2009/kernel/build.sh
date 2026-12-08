@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Build the whole system as one file: kernel + notes + busybox + init, no modules, EFI stub.
+#
+#   kernel/build.sh              build out/BOOTX64.EFI
+#   kernel/build.sh --install    also copy it and install-ssd.sh to the stick (notes-boot/)
+#
+# The kernel config starts from Arch's (read out of the stick's kernel), keeps only the drivers in
+# modules.txt (built in), then notes.fragment. The result is kept as notes.config, so later builds
+# need neither the stick nor Arch; delete notes.config to derive it again.
+# Needs: gcc make bc flex bison libelf-dev libssl-dev, and the musl Rust target for notes.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+stick=${STICK:-/run/media/$USER/ARCH_202612}
+busybox=${BUSYBOX:-/usr/bin/busybox}   # must be static
+ver=7.3.6
+sha256=8183d475a76a0faffa92d6cd500af421f589dfd0300a0f1060bb875e11d45723
+out=$here/out
+src=$out/linux-$ver
+mkdir -p "$out"
+
+if [ ! -d "$src" ]; then
+    tar=$out/linux-$ver.tar.xz
+    [ -f "$tar" ] || curl -fL --connect-timeout 15 -o "$tar" "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-$ver.tar.xz"
+    echo "$sha256  $tar" | sha256sum -c --quiet
+    tar -xf "$tar" -C "$out"
+fi
+
+# b43 firmware for the BCM4322 (not redistributable, so not in git)
+fw=$out/firmware
+if [ ! -f "$fw/b43/ucode16_mimo.fw" ]; then
+    if [ -d "$stick/b43" ]; then mkdir -p "$fw/b43" && cp "$stick"/b43/*.fw "$fw/b43/"
+    else "$here/../tools/get-b43-firmware.sh" "$fw"; fi
+fi
+
+# initramfs: what the stick's initramfs has, minus the modules
+cargo build --release --manifest-path "$here/../notes/Cargo.toml"
+root=$out/root
+rm -rf "$root"
+mkdir -p "$root"/{bin,proc,sys,dev,data}
+cp "$busybox" "$root/bin/busybox"
+cp "$here/../notes/target/x86_64-unknown-linux-musl/release/notes" "$root/bin/notes"
+install -m 755 "$here/../notes/init" "$root/init"
+(cd "$root" && find . | cpio -o -H newc -R 0:0 --quiet) >"$out/initramfs.cpio"
+
+cd "$src"
+if [ ! -f "$here/notes.config" ]; then
+    scripts/extract-ikconfig "$stick/arch/boot/x86_64/vmlinuz-linux" >.config
+    make olddefconfig >/dev/null
+    make LSMOD="$here/modules.txt" localyesconfig >/dev/null
+    scripts/kconfig/merge_config.sh -m .config "$here/notes.fragment" >/dev/null
+    make olddefconfig >/dev/null
+    scripts/config --set-str INITRAMFS_SOURCE "" --set-str EXTRA_FIRMWARE_DIR ""
+    cp .config "$here/notes.config"
+else
+    cp "$here/notes.config" .config
+fi
+# machine-specific paths stay out of notes.config
+scripts/config --set-str INITRAMFS_SOURCE "$out/initramfs.cpio" --set-str EXTRA_FIRMWARE_DIR "$fw"
+make olddefconfig >/dev/null
+if grep -q '=m$' .config; then echo "modules left in the config:" >&2; grep '=m$' .config >&2; exit 1; fi
+make -j"$(nproc)" bzImage
+cp arch/x86/boot/bzImage "$out/BOOTX64.EFI"
+echo "built $out/BOOTX64.EFI ($(du -h "$out/BOOTX64.EFI" | cut -f1))"
+
+[ "${1:-}" = --install ] || exit 0
+mkdir -p "$stick/notes-boot"
+cp "$out/BOOTX64.EFI" "$stick/notes-boot/BOOTX64.EFI"
+install -m 755 "$here/install-ssd.sh" "$stick/notes-boot/install-ssd.sh"
+sync
+echo "copied to $stick/notes-boot; on the Mac (Arch from the stick): bash /mnt/s/notes-boot/install-ssd.sh"

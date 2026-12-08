@@ -20,7 +20,7 @@ work=$(mktemp -d)
 trap 'chmod -R u+w "$work"; rm -rf -- "$work"' EXIT
 
 # kernel modules matching the stick's kernel, taken from its root image
-mods="hid-apple usb-storage uas fat vfat nls_iso8859-1 nls_utf8"
+mods="hid-apple"
 unsquashfs -q -n -d "$work/sfs" "$stick/arch/x86_64/airootfs.sfs" usr/lib/modules >/dev/null
 kver=$(ls "$work/sfs/usr/lib/modules")
 cmp -s "$work/sfs/usr/lib/modules/$kver/vmlinuz" "$stick/arch/boot/x86_64/vmlinuz-linux" \

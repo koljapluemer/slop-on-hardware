@@ -48,9 +48,9 @@ The live system copies itself to RAM and unmounts the stick, so on the Mac:
 `notes/`: a static Rust program (musl, like the other devices' apps) that draws plain-text notes
 on an amber page straight to `/dev/fb0` (Literata Regular 30 px, Bytesized labels,
 Pixelarticons, fontdue for glyphs,
-GPOS kerning via ttf-parser), plus a 2 MB initramfs (busybox +
-7 modules) that boots the Arch kernel already on the stick directly into it. Notes are one
-file each in `notes/` on the stick (`YYYYMMDDHHMM.md`, UTC); the old single `notes.txt` is moved in there on first boot. It saves about 1 s after you
+GPOS kerning via ttf-parser). Notes are one file each in `notes/` on the internal SSD's ext4
+partition labelled `notes` (`YYYYMMDDHHMM.md`, UTC), and only there: without that partition
+the app starts with no folder. It saves about 1 s after you It saves about 1 s after you
 stop typing (fsync, then rename) and never writes an empty new note. It follows changes other
 programs make to the folder (inotify): the list updates, the open note reloads, and if the note
 changed on disk while you had unsaved typing, the other version is kept as a
@@ -59,7 +59,28 @@ over. `cargo test` covers keys, the folder and the conflict handling;
 `notes --shot out.ppm PATH [QUERY]` renders a note or the full-screen search view without a framebuffer.
 Use a directory as PATH to preview search results.
 
-    cd notes && ./build.sh --install    # stick mounted; adds boot entry "notes" as default, menu hidden
+## The installed system
+
+`kernel/build.sh` builds the whole system as one file, `kernel/out/BOOTX64.EFI`: Linux 7.3.6
+with every driver built in (no modules; list in `kernel/modules.txt`, tweaks in
+`kernel/notes.fragment`, result kept as `kernel/notes.config`), the b43 firmware, and an
+initramfs with notes, busybox and `notes/init`. Apple's firmware loads it from the SSD's EFI
+partition: no boot loader, no menu.
+
+    kernel/build.sh --install           # stick mounted: copies BOOTX64.EFI and install-ssd.sh to notes-boot/
+
+On the Mac, boot the stick (hold Option), pick Arch (hold Space), then:
+
+    mkdir -p /mnt/s && mount /dev/disk/by-label/ARCH_202612 /mnt/s
+    bash /mnt/s/notes-boot/install-ssd.sh
+
+The first run erases macOS and Recovery HD (after you type `erase macos`), keeps the EFI
+partition, makes the rest ext4 `notes`, moves the stick's notes and PIN there (the stick keeps
+a renamed copy, `notes-moved-to-ssd-<utc>`, that nothing opens) and installs the kernel. Later
+runs only replace the kernel. Needs flex, bison, libelf-dev and libssl-dev to build.
+
+The stick stays the rescue disk: its "notes" entry (`cd notes && ./build.sh --install`) boots
+Arch's kernel into the same init, which opens the SSD's notes.
 
 Keys: arrows, fn+arrows (Home/End/PgUp/PgDn), Ctrl+P or Esc opens full-text search, Ctrl+N starts a blank draft from either screen,
 Ctrl+S save, Ctrl+Q or the power button: save + power off (sync, unmount, then off; holding the button 4 s is a hard cut), Alt+Backspace / Ctrl+W delete word. In search, type immediately, use arrows to select a passage, and press Enter to open it. Esc returns
@@ -78,5 +99,5 @@ notebook. Guests can open, edit, create, and delete notes with the usual shortcu
 keep the current demo open. Demo edits are discarded when you return to your notes or
 power off.
 
-The PIN controls access in Notes. The notes on the USB stick are plaintext and can be
-read from another operating system.
+The PIN controls access in Notes. The notes on the SSD are plaintext and can be read from
+another operating system.
