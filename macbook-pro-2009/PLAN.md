@@ -59,8 +59,9 @@ what Wi-Fi gives). Android: Syncthing-Fork. iOS: SyncUp (third party, foreground
 
 ## Order
 
-1. **Wi-Fi feasibility** — b43 firmware onto the stick, test in the Arch live system
-   (`tools/wifi-test.sh`, see below). Decides b43 vs `wl`.
+1. **Wi-Fi feasibility** — `tools/get-b43-firmware.sh` cuts the firmware (on the stick as
+   `b43/`), `tools/wifi-test.sh` (also on the stick) loads it in the Arch live system, connects,
+   and logs a 30 s download + 10 min ping to the stick. Decides b43 vs `wl`.
 2. Notes as a folder (independent of everything else).
 3. Custom kernel + internal SSD install; stick turns into installer.
 4. Ethernet + NTP + Syncthing. Do this close to step 3: between them the notes live on one
