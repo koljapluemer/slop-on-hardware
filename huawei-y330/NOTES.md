@@ -175,6 +175,20 @@ Logs from all runs, traces and config edits are in `/shared/y330/result/`. No pa
   `usb_setting.xml` `PRELOADER_VCOM` → `port-guid-class`; `read.xml` `<com-port>3</com-port>`; start the tool with
   `wait-and-run.ps1` once COM3 appears; phone on port 10. Turn Memory Integrity back on afterwards.
 - **All MTK physical addresses from `dumchar_info` need +0x01400000** (for example, writes later).
+- **Run 8 (USBPcap on USBPcap2):** both images are byte-identical to run 7. Capture: `/shared/y330/result/run8.pcap`
+  (read with `tshark --disable-protocol usbcom`). Timeline: `probe/20261208/win-run8/timeline.txt`. What the paired
+  v3.1324 host sends after the preloader handshake and SEND_DA/JUMP_DA:
+  - DA1 → `c0`, `04 02 88`.
+  - **Stage-2 config: 15 B as 8 separate writes `ff` `01` `0008` `00` `7007ffff` `00000000` `02` `00`**.
+    The DA answers `00000000`. Linux sent 18 B (`… 7007ffff 01 00000000 01 01 02 00`), and mtkclient sent 16 B.
+    **Windows has no bmtflag byte and no `01 01` pair. The 3 extra bytes on Linux are the prime suspect for the
+    stage-2 stall.**
+  - About 1 s pause, then the header as 3×4 B writes `80000000` `00021740` `00001000`. DA `5a`.
+  - Stage 2: 33×4096 B + 1×1856 B, **each one write, each ACKed `5a`**. After the last, the DA sends `5a` twice and the
+    host answers `5a`. DA2 then sends `00000bc3`… (EMMC info, CID `ec…`).
+  - Readback: host `f0` (DA `00000bfa`), `60` (DA `5a`), `00` (DA `5a`), then `d6`, `02`. Address and length are written as
+    8 B BE each. DA `5a`. Packet length is `00000400`. Then per block **1024 B data + 2 B BE sum16** (arrives as 1025 + 1 B).
+    The host ACKs `5a`. Address 0x03180000/len 0x800000 ran from t=15.78 s; recovery used the same command again from 21.4 s.
 
 ## Next steps
 

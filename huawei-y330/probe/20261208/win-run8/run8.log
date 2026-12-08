@@ -1,0 +1,69 @@
+
+[General setting]
+    Logs record enable = Yes
+    COM port = 3
+    Operation Type =EMMC
+    Check bbchip hw ver = Yes
+    DA filepath = C:\Y330\MTK_AllInOne_DA.bin
+    Auth filepath = 
+    Security Certification filepath = 
+[Readback Setting]
+Physical Readback enable: Yes
+Readback List:
+===========================
+Rom index: 0
+Rom readback enable: Yes
+Readback flag index: 1
+Readback flag: PageOnly
+Readback start address: 0x0000000003180000
+Readback length: 0x0000000000800000
+Reaback path: C:\Y330\run8-bootimg-0x03180000.bin
+===========================
+===========================
+Rom index: 1
+Rom readback enable: Yes
+Readback flag index: 1
+Readback flag: PageOnly
+Readback start address: 0x0000000003980000
+Readback length: 0x0000000001000000
+Reaback path: C:\Y330\run8-recovery-0x03980000.bin
+===========================
+Readback Rom index: 0, Addr_type: NUTL_ADDR_PHYSICAL
+Readback Rom index: 1, Addr_type: NUTL_ADDR_PHYSICAL
+ReadbackHandleInitializer inited result: succeed
+COM port is open.
+Trying to sync with the target...
+Downloading DA now...
+100% of DA has been sent to target.
+===========================
+Readback rom...
+Readback path: C:\Y330\run8-bootimg-0x03180000.bin
+Readback begin address: 0x0000000003180000
+Readback length: 0x0000000000800000
+10% of rom has been read back.
+20% of rom has been read back.
+30% of rom has been read back.
+40% of rom has been read back.
+50% of rom has been read back.
+60% of rom has been read back.
+70% of rom has been read back.
+80% of rom has been read back.
+90% of rom has been read back.
+100% of rom has been read back.
+===========================
+Readback rom...
+Readback path: C:\Y330\run8-recovery-0x03980000.bin
+Readback begin address: 0x0000000003980000
+Readback length: 0x0000000001000000
+0% of rom has been read back.
+10% of rom has been read back.
+20% of rom has been read back.
+30% of rom has been read back.
+40% of rom has been read back.
+50% of rom has been read back.
+60% of rom has been read back.
+70% of rom has been read back.
+80% of rom has been read back.
+90% of rom has been read back.
+100% of rom has been read back.
+Readback succeeded.
