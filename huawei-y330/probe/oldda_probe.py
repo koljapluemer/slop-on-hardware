@@ -6,6 +6,7 @@ legacy stage-2 config and log whatever the DA answers. Issues no storage command
 Run with the phone in Android; it waits for 0e8d:2000 and must be started before `adb reboot`.
 
 usage: oldda_probe.py MTK_AllInOne_DA.bin LOGFILE
+Y330_LOOP_AT=0x81000000 also sends a 4-byte `b .` as stage 2 there (DRAM write test).
 """
 import glob, os, struct, sys, time
 import serial
@@ -133,6 +134,16 @@ def main():
         if b:
             resp += b; say('  DA ->', b.hex())
     say('total DA reply after config:', len(resp), 'bytes')
+    if (at := os.environ.get('Y330_LOOP_AT')):
+        # LoadDAToDRAM (DA1 0x20071b6): base, len, pkt -> 5a; read(base, pkt) -> 5a; read(rest=0) -> 5a; bx base.
+        # Payload is ARM `b .`, so after the jump the DA just spins in RAM.
+        base = int(at, 0)
+        say(f'stage-2 header: 4-byte `b .` at {base:#010x}, packet 4')
+        p.w(struct.pack('>III', base, 4, 4))
+        say('  header ->', p.r(1, 3).hex() or '(none)')
+        p.w(b'\xfe\xff\xff\xea')
+        say('  packet ->', p.r(1, 5).hex() or '(none)')
+        say('  final  ->', p.r(1, 5).hex() or '(none)')
     say('done; DA left waiting. Power-cycle the phone to return to Android.')
 
 
