@@ -3,7 +3,7 @@
 Goal: a dedicated note-taking machine. Apple's EFI firmware loads a minimal Linux kernel
 directly (EFI stub), which runs one app that draws straight to the display (DRM/KMS) and
 shows plaintext notes, with a zettelkasten-style graph view later. Optimised for boot
-time and battery life.
+time and battery life. Where this is heading (own kernel, internal SSD, Syncthing): [PLAN.md](PLAN.md).
 
 (First thought to be a 2010 model; the inventory showed it is the 2009 one.)
 
