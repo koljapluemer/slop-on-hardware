@@ -82,6 +82,21 @@ LK therefore did not receive the signed image as such. Gated commands answer `FA
 Hello-world needs the DA write path (finish the stage-2 protocol in `probe/mtk_oldda.py`, or v3.1324 on
 bare-metal Windows). Also open: whether LK verifies the boot partition at normal boot.
 
+### Stage-2 stall: hypotheses (2026-12-08)
+
+Public sources agree on the old-DA stage-2 upload. [mtkclient](https://github.com/ckandroidproject/mtkclient) `brom_send` and
+[saleemrashid `mtk_da.c`](https://github.com/saleemrashid/mediatek_flash_tool) (MT6580) both send the header
+(addr, len, packet size), then read the ACK `5a`. Each packet is followed by a 1-byte ACK, with no checksum, then
+host ACK and DA ACK. Our run already did exactly this, so the stall is not an unknown wire protocol. The DA receives
+the first packet and never ACKs it.
+
+| # | Hypothesis | Test | Result |
+|---|---|---|---|
+| 1 | USB framing: 0x1000 is a multiple of 512, so the transfer has no short packet or ZLP | `Y330_PKT=0x3f0` (`probe/20261208/pkt3f0/`, decode with `usbmon_bin.py usbmon0.bin`) | **Refuted 19:22.** The header was ACKed `5a`, and the 1008 B block completed on the bus as a short packet. No ACK followed, the same stall. |
+| 2 | Missing config extension: MT6580 sends `"FF"`+pad+`FF000000` (20 B) in the stage-2 config | add it to the config | open |
+| 3 | Wrong DA2: the file was renamed `mt6590` to get past mtkclient's filter, so region[2] may come from another chip's entry. The first bytes are ARM code (`e3a01102 …`) | parse the MT6572 entry offline and compare it with what was sent | open |
+| 4 | Find out what DA1 does after the first packet | disassemble DA1 (35 KB) and locate the stage-2 receive loop | open |
+
 ### From readback to a first boot
 
 - Use the handset's eMMC **user-area** offsets from its dumchar survey: boot starts at `0x01d80000` and spans 8 MiB; recovery starts at `0x02580000` and spans 16 MiB. Check the tool's region and address convention before interpreting data. Firmware scatter linear addresses differ.
