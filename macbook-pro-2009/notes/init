@@ -12,6 +12,7 @@ log() { echo "notes-init: $*" >/dev/kmsg; }
 [ -f /lib/modules/hid-apple.ko ] && insmod /lib/modules/hid-apple.ko
 
 notes=-n
+views=
 dev=
 i=0
 while [ $i -lt 50 ]; do   # SATA shows up within a second
@@ -22,7 +23,8 @@ done
 mkdir -p /data
 if [ -n "$dev" ] && mount -t ext4 -o noatime "$dev" /data; then
     notes=/data/vault/notes   # one file per note; vault/ is the synced folder, one subfolder per type
-    mkdir -p "$notes"
+    views=/data/views         # vibe-coded views from the PC (Syncthing folder "views", receive only)
+    mkdir -p "$notes" "$views"
 fi
 log "dev=${dev:-none} notes=$notes"
 
@@ -89,7 +91,7 @@ sync_down() {
 }
 [ "$notes" != -n ] && mkdir -p $sys && sync_up &
 
-setsid -c notes "$notes" </dev/tty1 >/dev/tty1 2>&1 &
+setsid -c notes "$notes" $views </dev/tty1 >/dev/tty1 2>&1 &
 pid=$!
 # the power button (ACPI, built into the kernel) gets the same clean exit as Ctrl+Q: SIGTERM
 # makes notes save, then we fall through to sync + poweroff. The Mac shows two "Power Button"

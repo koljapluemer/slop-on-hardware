@@ -67,6 +67,10 @@ if [ -x "$here/syncthing" ]; then
     mkdir -p "$sys"
     cp "$here/syncthing" "$sys/syncthing.new"
     mv "$sys/syncthing.new" "$sys/syncthing"
+    # views come from the PC only: receive only, loaded live by notes (fsWatcherDelayS 1)
+    views_folder='    <folder id="views" label="views" path="/data/views" type="receiveonly" rescanIntervalS="3600" fsWatcherEnabled="true" fsWatcherDelayS="1" ignorePerms="true">
+        <device id="ME"></device>
+    </folder>'
     if [ ! -f "$home/cert.pem" ]; then
         echo "Login for the Mac's Syncthing settings page:"
         read -r -p "  user name: " guiuser
@@ -79,6 +83,7 @@ if [ -x "$here/syncthing" ]; then
         "$sys/syncthing" generate --home="$home" --no-default-folder \
             --gui-user="$guiuser" --gui-password="$guipass" >/dev/null
         me=$("$sys/syncthing" serve --home="$home" --device-id)
+        views_folder=${views_folder/ME/$me}
         login=$(grep -E '<(user|password|apikey)>' "$home/config.xml")   # password as bcrypt hash
         # Settings page on the network over HTTPS (its own certificate). Discovery on the local
         # network only: no global discovery, relays or NAT traversal.
@@ -87,6 +92,7 @@ if [ -x "$here/syncthing" ]; then
     <folder id="vault" label="vault" path="/data/vault" type="sendreceive" rescanIntervalS="3600" fsWatcherEnabled="true" fsWatcherDelayS="1" ignorePerms="true">
         <device id="$me"></device>
     </folder>
+$views_folder
     <device id="$me" name="macbook" compression="metadata"><address>dynamic</address></device>
     <gui enabled="true" tls="true">
         <address>0.0.0.0:8384</address>
@@ -105,10 +111,21 @@ $login
     </options>
 </configuration>
 EOF
+    elif ! grep -q '<folder id="views"' "$home/config.xml"; then
+        # installed before views: add the folder in front of the first top-level device
+        me=$("$sys/syncthing" serve --home="$home" --device-id)
+        views_folder=${views_folder/ME/$me}
+        awk -v f="$views_folder" '!done && /^    <device id=/ { print f; done = 1 } { print }' \
+            "$home/config.xml" >"$home/config.xml.new"
+        grep -q '<folder id="views"' "$home/config.xml.new" || die "could not add the views folder to Syncthing's config"
+        mv "$home/config.xml.new" "$home/config.xml"
+        echo "added Syncthing folder views; share it from the PC, then accept it on the Mac's settings page"
     fi
     # the PIN and notes' temp files stay on the Mac (the patterns match in every type folder)
-    mkdir -p /mnt/notes/vault/notes
+    mkdir -p /mnt/notes/vault/notes /mnt/notes/vault/todos /mnt/notes/views
     [ -f /mnt/notes/vault/.stignore ] || printf '.notes-pin\n.*.tmp\n' >/mnt/notes/vault/.stignore
+    # the first structured type; its schema syncs like any record, so only put it there once
+    [ -f /mnt/notes/vault/todos/schema.json ] || cp "$here/todos.schema.json" /mnt/notes/vault/todos/schema.json
 
     # Wi-Fi networks are added on the Mac (notes, Ctrl+O). Only the country is asked here: it
     # decides which channels and power levels the radio may use.

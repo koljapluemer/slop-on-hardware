@@ -36,7 +36,7 @@ the target.
   would treat our write as a newer version of theirs and silently drop their edit.
 - Conflict copies (ours and Syncthing's) are marked in the list; merging is by hand.
 
-## Vault: one folder per type (layout done, types to come)
+## Vault: one folder per type (done: notes, todos)
 
 Decided 2026-12-08. The synced folder is `/data/vault` (Syncthing folder id `vault`), with one
 subfolder per type of record:
@@ -53,7 +53,7 @@ No migration: the data so far is demo data. A Mac installed before this has `/da
 Syncthing config for folder `notes`: delete both (and `sys/syncthing-home`), create an empty
 `/data/vault`, then rerun the installer. Done on the Mac 2026-12-08; `vault` syncs with the PC.
 
-## Views: a host with a rail (rail done, more views planned)
+## Views: a host with a rail (done: rail, WASM views, todos; chat view planned)
 
 notes is a host for views, any number of them. A rail of their icons (24 × 24 Pixelarticons
 masks) sits at the left edge of the screen, outside the 740 px text column; a ring marks the
@@ -79,6 +79,12 @@ built-ins, then synced views by an optional `order` in their manifest, then by n
   ed25519 signatures with the public key in BOOTX64.EFI.
 - In guest mode views read the demo notebook; the chat view is hidden.
 - Dev loop on the PC: the host builds for x86_64 Linux, `notes --shot` renders a view headless.
+- Built 2026-12-08 (host API 1, `notes/src/wasm.rs`): fuel 50 M per call, 16 MiB memory. Views
+  pull results with `take` (no `alloc` export). The canvas is lent to the view only for the
+  length of a call. The host also refuses a `notes` type and `schema` as an id. Icons by name:
+  all 1036 Pixelarticons packed at 1 bit per pixel (`assets/icons.bin`, 75 KB). notes grew from
+  1.25 to 2.8 MB (wasmi + serde_json), +410 KB compressed. Views are Rust (`views/sdk`, no_std,
+  dlmalloc, serde_json); `todos.wasm` is 68 KB. Ed25519 signatures not done (still optional).
 
 ## Claude chat view (planned)
 
@@ -132,8 +138,9 @@ what Wi-Fi gives). Android: Syncthing-Fork. iOS: SyncUp (third party, foreground
 
 7. ~~Views, step 1: `View` trait out of `Ed`, the rail, the editor as the first view~~ — done
    (no fixed number of views; Ctrl+Up/Down, Ctrl+digit).
-8. Views, step 2: wasmi runtime, host API, manifests, icons by name.
-9. Views, step 3: first structured type (`todos` + schema) and its view, `views/` synced.
+8. ~~Views, step 2: wasmi runtime, host API, manifests, icons by name~~ — done.
+9. ~~Views, step 3: first structured type (`todos` + schema) and its view, `views/` synced~~ —
+   done in code and tests; not yet tried on the Mac.
 10. Claude chat view and `claude-relay` on the PC.
 
 Open: nouveau (backlight control, GPU power) vs the firmware framebuffer only. Measure.

@@ -1,3 +1,4 @@
 - [Literata](https://github.com/google/fonts/tree/main/ofl/literata), upright TTF instantiated at weight 400 and optical size 14, SIL Open Font License.
 - [Bytesized](https://github.com/google/fonts/tree/main/ofl/bytesized), Regular TTF, SIL Open Font License.
-- [Pixelarticons](https://github.com/halfmage/pixelarticons), `search.svg`, `check.svg` and `notes.svg`, MIT. Masks are 24 × 24 row-major bytes rasterized at native size, with 0 for transparent and 255 for ink: `python3 svg2mask.py ICON.svg > ICON.mask`.
+- [Pixelarticons](https://github.com/halfmage/pixelarticons), MIT. `search.svg`, `check.svg` and `notes.svg` as masks: 24 × 24 row-major bytes rasterized at native size, with 0 for transparent and 255 for ink: `python3 svg2mask.py ICON.svg > ICON.mask`. All 1036 icons (master, 2026-12-08) for views' icons by name: `python3 svg2pack.py PIXELARTICONS/svg` writes `icons.bin` (1 bit per pixel, 72 bytes each) and `icons.names`.
+- `todos.schema.json`: the schema of `vault/todos`, for demo mode and the installer.

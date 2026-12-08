@@ -92,5 +92,6 @@ cp "$out/BOOTX64.EFI" "$stick/notes-boot/BOOTX64.EFI"
 cp "$out/$st/syncthing" "$stick/notes-boot/syncthing"
 rm -f "$stick/notes-boot/pc-device-id.txt"   # from the version that paired with one PC
 install -m 755 "$here/install-ssd.sh" "$stick/notes-boot/install-ssd.sh"
+cp "$here/../notes/assets/todos.schema.json" "$stick/notes-boot/todos.schema.json"
 sync
 echo "copied to $stick/notes-boot; on the Mac (Arch from the stick): bash /mnt/s/notes-boot/install-ssd.sh"

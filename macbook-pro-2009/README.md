@@ -60,7 +60,7 @@ over. `cargo test` covers keys, the folder and the conflict handling;
 Use a directory as PATH to preview search results.
 
 `vault/` is the synced folder, with one subfolder per type of record: `notes/` (Markdown)
-so far; structured types such as `todos/` follow the layout in [PLAN.md](PLAN.md).
+and `todos/` (JSON, one record per file, checked against `todos/schema.json` on every write).
 
 ## The installed system
 
@@ -116,11 +116,33 @@ hold Space right after the chime. If Notes exits with an error, the boot environ
 
 **Views.** Notes shows one view at a time in the text column; the rail at the left edge has
 an icon per view, with a ring on the current one. The editor (its list on Esc included) is the
-first view, and so far the only one. Ctrl+Up / Ctrl+Down go to the previous / next view
+first view; vibe-coded views from the PC follow (see below). Ctrl+Up / Ctrl+Down go to the previous / next view
 (wrapping around), Ctrl+1 … Ctrl+9 and Ctrl+0 jump to the first ten; holding Ctrl shows those
 digits beside the icons. There is no limit on the number of views: the rail scrolls when they
 don't fit. The console sends nothing usable for these keys, so while Notes runs it rebinds them
 in the kernel keymap (to unused function-key strings) and puts the old bindings back on exit.
+
+**Vibe-coded views** are WebAssembly modules that arrive in `/data/views/<name>/`
+(`manifest.json` + `view.wasm`) over Syncthing and show up on the rail without a reboot; a
+changed `view.wasm` is reloaded. Notes runs them with wasmi and gives them the house fonts,
+rectangles, Pixelarticons icons by name, a text-input field, and the records of a type in the
+vault; no network, no other files. A view that runs too long or crashes is stopped, Notes goes
+back to the editor and says so. Every write goes through the type's `schema.json` (a small
+JSON Schema subset, `notes/src/schema.rs`), so a buggy view can't corrupt records. The
+first one is **todos** (`views/todos`): Ctrl+N adds, Space ticks off, Enter edits the title,
+Ctrl+D or fn+Backspace then Enter deletes; overdue ones and conflict copies are marked.
+
+Writing one, on the PC: a crate in `views/` using `views/sdk` (no_std Rust, the API is
+documented there and in `notes/src/wasm.rs`), plus a `manifest.json` (`name`, `icon` as a
+Pixelarticons name or an `icon.mask` beside it, optional `order` on the rail, `api`: 1).
+
+    views/build.sh                       # all views into ~/notes-views (VIEWS_OUT), Send Only to the Mac
+    notes --shot out.ppm --view ~/notes-views/todos VAULT   # render one headless
+
+`~/notes-views` is Syncthing folder `views`: Send Only on the PC, shared with the Mac only; on
+the Mac it's `/data/views`, Receive Only. The installer adds it to the Mac's Syncthing config
+(also on a Mac installed before); then share it from the PC and accept it once on the Mac's
+settings page. The installer also puts `vault/todos/schema.json` in place if it's missing.
 
 On the first Notes boot with storage mounted, enter and confirm a four-digit PIN. Enter
 that PIN on subsequent boots. After three incorrect attempts, entry pauses for 10 seconds.
