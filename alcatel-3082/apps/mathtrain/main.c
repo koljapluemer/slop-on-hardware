@@ -16,6 +16,11 @@
 enum { KEYPAD_ENUM(X) };
 #undef X
 
+// printf goes over USB to libc_server and blocks forever once the cable is out,
+// so per-exercise logging is only on with the "log" argument (tethered runs).
+static int log_on;
+#define LOG(...) do { if (log_on) printf(__VA_ARGS__); } while (0)
+
 #define TIME_LIMIT_MS 20000
 #define FB_RIGHT_MS 900
 #define FB_WRONG_MS 2500
@@ -338,7 +343,7 @@ static void finish(uint32_t now, int is_timeout) {
 	timed_out = is_timeout;
 	last_ok = ok;
 	record(ok);
-	printf("%-10s = %-7d input %-7s %s  lv %d  skill %d.%02d  rate %d%%\n",
+	LOG("%-10s = %-7d input %-7s %s  lv %d  skill %d.%02d  rate %d%%\n",
 			ex.text, ex.answer, input[0] ? input : "-",
 			ok ? "ok" : is_timeout ? "TIMEOUT" : "wrong",
 			ex.level, skill / 100, skill % 100, recent_rate());
@@ -386,9 +391,10 @@ int main(int argc, char **argv) {
 	fb = (uint16_t*)(mem + (-(intptr_t)mem & 31));
 	sys_framebuffer(fb);
 	sys_start();
-	(void)argc; (void)argv;
+	log_on = argc > 1 && !strcmp(argv[1], "log");
 	lid_init();
-	printf("mathtrain: %dx%d, %d levels\n", fb_w, fb_h, NLEVELS);
+	printf("mathtrain: %dx%d, %d levels%s\n", fb_w, fb_h, NLEVELS,
+			log_on ? ", logging (keep USB in)" : ", no log (USB can be unplugged)");
 
 	now = sys_timer_ms();
 	rng_mix(now);
@@ -411,7 +417,7 @@ int main(int argc, char **argv) {
 			uint32_t d = now - t_pause;	// shift the clocks by the paused time
 			t_start += d; t_feedback += d;
 			paused = RUN; dirty = 1;	// and handle the key as usual below
-			printf("resumed after %u s\n", (unsigned)(d / 1000));
+			LOG("resumed after %u s\n", (unsigned)(d / 1000));
 		}
 		if (paused != RUN) {
 			if (type == EVENT_END && !dirty) sys_wait_ms(10);
