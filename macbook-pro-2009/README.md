@@ -59,12 +59,12 @@ over. `cargo test` covers keys, the folder and the conflict handling;
 `notes --shot out.ppm PATH [QUERY]` renders a note or the full-screen search view without a framebuffer.
 Use a directory as PATH to preview search results.
 
-    cd notes && ./build.sh --install    # stick mounted; adds boot entry "notes" as default (2 s menu)
+    cd notes && ./build.sh --install    # stick mounted; adds boot entry "notes" as default, menu hidden
 
 Keys: arrows, fn+arrows (Home/End/PgUp/PgDn), Ctrl+P or Esc opens full-text search, Ctrl+N starts a blank draft from either screen,
-Ctrl+S save, Ctrl+Q save + power off, Alt+Backspace / Ctrl+W delete word. In search, type immediately, use arrows to select a passage, and press Enter to open it. Esc returns
-to the draft. Ctrl+D then Enter deletes the selected note. US layout. To reach the Arch entry, tap the down arrow
-right after the chime (stops the 2 s menu). If Notes exits with an error, the boot environment displays an error and powers off. The "Arch Linux install medium" entry is still in the boot menu.
+Ctrl+S save, Ctrl+Q or the power button: save + power off (sync, unmount, then off; holding the button 4 s is a hard cut), Alt+Backspace / Ctrl+W delete word. In search, type immediately, use arrows to select a passage, and press Enter to open it. Esc returns
+to the draft. Ctrl+D then Enter deletes the selected note. US layout. The boot menu is hidden: to reach the Arch entry,
+hold Space right after the chime. If Notes exits with an error, the boot environment displays an error and powers off. The "Arch Linux install medium" entry is still in the boot menu.
 
 On the first Notes boot with storage mounted, enter and confirm a four-digit PIN. Enter
 that PIN on subsequent boots. After three incorrect attempts, entry pauses for 10 seconds.

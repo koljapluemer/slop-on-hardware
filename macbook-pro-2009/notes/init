@@ -38,12 +38,21 @@ log "stick=${dev:-none} notes=$notes"
 
 mkdir -p /tmp
 echo 0 >/proc/sys/kernel/sysrq
-if ! setsid -c notes "$notes" </dev/tty1 >/dev/tty1 2>&1; then
+setsid -c notes "$notes" </dev/tty1 >/dev/tty1 2>&1 &
+pid=$!
+# the power button (ACPI, built into the kernel) gets the same clean exit as Ctrl+Q: SIGTERM
+# makes notes save, then we fall through to sync + poweroff. The Mac shows two "Power Button"
+# devices; each event is 24 bytes, and the first one (the press) is enough.
+for e in /sys/class/input/event*; do
+    [ "$(cat "$e/device/name" 2>/dev/null)" = "Power Button" ] || continue
+    (dd if="/dev/input/${e##*/}" of=/dev/null bs=24 count=1 2>/dev/null && kill -TERM $pid) &
+done
+if ! wait $pid; then
     log "notes exited with an error"
     echo "Notes stopped with an error. Powering off." >/dev/tty1
     sleep 5
 fi
 
 sync
-umount /data 2>/dev/null
+umount /data 2>/dev/null || mount -o remount,ro /data 2>/dev/null
 poweroff -f
