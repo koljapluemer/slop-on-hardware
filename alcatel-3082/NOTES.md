@@ -130,3 +130,26 @@ Copies of the runner scripts are in `tools/`. If `work/` is lost: re-clone both 
 
 **Replug procedure:** unplug USB → battery out/in → hold `*` → plug in → release after ~3 s. The scripts wait for
 the unplug first (a still-running loader answers `ver expected` otherwise).
+
+## SOLVED 2026-12-08: white screen = wrong SPI mode, use `--spi_mode 3`
+
+**Working options:** `libc_server -- --bright 50 --spi_mode 3 --lcd 0x009305 --bl_extra rgbw=0x16 <app>`
+(now in `tools/fpdoom-go.sh`). Prebuilt retris **and our own GCC 15 build of mathtrain** both display; mathtrain
+played 20 exercises with real key input. The compiler was never the problem.
+
+**Why `--spi_mode 1` failed:** the panel is wired for 4-wire SPI (separate CD line), but mode 1 is 3-wire 9-bit.
+The one success yesterday was a fluke. Upstream fpdoom #60 (Nokia 3210 4G) has the same white screen and is unsolved.
+`--spi_mode 3` *without* `--lcd` dies at the ID read (`0x00ff00`, "invalid LCD ID"), which is why mode 3 looked dead.
+Things that made no difference: `--gpio_init`, warm start from stock, an extra ID read before init, the replug timing.
+
+**How it was found:** `tools/boot1-emu.py` runs the stock `boot1.bin` in Unicorn (pip `unicorn`) and logs all MMIO.
+- boot1 is linked at **0x80100200** (the DHTB 0x200 header was stripped from the dump; vector → 0x80100220).
+- Its normal path never touches the LCD. The FOTA update screen does: stub `0x80113c06` (FTL load) → 0 and
+  `0x80114218` (package found) → 1, then `0x8010abe0` = LCD init, `0x8010826e`/`0x80108278`/`0x80108282` =
+  cmd/data/delay. Usage: `boot1-emu.py boot1.bin <max_insns> <log> 80113c06,80114218:1 <mark addrs>`.
+- What boot1 does: same 6 PMIC writes as our pinmap (no extra LDO), reset pulse `0x402e160c/260c/160c` (= fpdoom
+  `lcm_reset`), SPI1 `0x70b00000`, ID read in mode 4 at clkd 0x5f (~1 MHz), then **init in mode 3 (`ctl7=0x18`),
+  clkd 1 (48 MHz)**, CS toggled per byte, CD via `ctl8` bit 15.
+- Stock GC9305 init (boot1 = kernel, byte-identical) differs from fpdoom's `cmd9305_nokia`; not needed for now.
+  Decoded: fe, ef, 36:48, 3a:05, 35:00, 44:00 10, a4:44 44, a5:42 42, aa:88 88, e8:11 71, e3:01 10, ff:61,
+  ac:00, ae:2b, ad:33, af:55, a6:2a 2a, a7:2b 2b, a8:18 18, a9:2a 2a, 2a..2c, f0–f5 gamma, 11, delay 120, 29.
