@@ -1,21 +1,19 @@
 canvas 1200x800
-=== A: Full-screen excerpts | Search takes over the writing surface
-input 278 72 644 48 "batt repl" search
+=== A: Full-screen excerpts | An open search field and a single selection band
+icon 278 80 20 "Search"
+text 310 78 "batt repl" h3
+line 383 77 383 100 thick
+rect 278 136 644 80 hatch
 text 302 151 "… check the battery replacement guide before ordering." h3 b
 text 302 184 "The connector looks different on the earlier models."
-rect 278 132 644 94 thick
-hr 278 242 644
-text 302 268 "… budget for a battery replacement in January." h3
-text 302 301 "Try another charger first."
-hr 278 348 644
-text 302 374 "… battery health dropped again after the update." h3
-text 302 407 "Replaced the charger last winter."
-hr 278 454 644
-hr 278 704 644
+text 302 254 "… budget for a battery replacement in January." h3
+text 302 287 "Try another charger first."
+text 302 357 "… battery health dropped again after the update." h3
+text 302 390 "Replaced the charger last winter."
 text 278 727 "↑ ↓ MOVE     ENTER OPEN     ESC BACK" sm
-@r note 30 55 "Ctrl+P focuses search" -> 278 96
-@r note 946 169 "Selected excerpt\nuses inverse colors" -> 922 176
-@b note 302 508 "Empty query shows recent excerpts."
+@r note 30 55 "Ctrl+P focuses search" -> 278 89
+@r note 946 169 "Selected row inverts." -> 922 176
+@b note 302 484 "Empty query shows recent excerpts."
 === B: Search and preview | Browse passages alongside a full note preview
 input 48 72 412 48 "batt repl" search
 rect 48 144 412 92 thick

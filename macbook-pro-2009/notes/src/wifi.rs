@@ -14,7 +14,6 @@ pub(super) const CTRL: &str = "/run/wpa_supplicant/wlan0";
 const DHCP_PID: &str = "/run/udhcpc.wlan0.pid";
 const REFRESH: Duration = Duration::from_secs(2);
 const SCAN_EVERY: Duration = Duration::from_secs(10);
-const SYNC_URL: &str = "HTTPS://MACBOOK:8384";
 
 struct Ctrl {
     sock: UnixDatagram,
@@ -374,10 +373,11 @@ impl Wifi {
         cv.back.fill(BG);
         let (left, colw, top) = (ed.left, ed.colw, ed.top);
         let bottom = cv.h - top / 3;
-        let mut sync = format!("SYNC SETTINGS  {SYNC_URL}");
-        if let Some(ip) = field(&self.status, "ip_address") {
-            sync.push_str(&format!("  ·  HTTPS://{ip}:8384"));
-        }
+        // by address: few routers resolve the name the Mac gives them
+        let sync = match field(&self.status, "ip_address") {
+            Some(ip) => format!("SYNC SETTINGS  HTTPS://{ip}:8384"),
+            None => "SYNC SETTINGS  NEED A NETWORK".into(),
+        };
         cv.label(&sync, left, top / 2, colw);
 
         if let Some((net, typed)) = &self.password {
