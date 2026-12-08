@@ -4,6 +4,8 @@
 //
 // Keys: 0-9 type, * / soft keys delete, # / centre / dial submit early.
 // An answer auto-submits once it has as many digits as the right answer.
+// Closing the lid pauses the clock; after opening, it resumes with the first key
+// (which counts as normal input).
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -344,14 +346,39 @@ static void finish(uint32_t now, int is_timeout) {
 	t_feedback = now + (ok ? FB_RIGHT_MS : FB_WRONG_MS);
 }
 
+/* ---------- lid (flip) sensor: GPIO45, 1 = open, 0 = closed ---------- */
+
+#define MEM4(a) (*(volatile uint32_t*)(a))
+#define LID_BANK (0x40280000 + (45 >> 4 << 7))	// GPIO bank 2
+#define LID_BIT (1u << (45 & 15))
+
+static void lid_init(void) {
+	MEM4(0x402e1000) = 8;	// APB enable: GPIO
+	MEM4(LID_BANK + 4) |= LID_BIT;	// GPIO_DMSK
+	MEM4(LID_BANK + 0x28) |= LID_BIT;	// GPIO_INEN
+}
+
+// debounced: the state only changes after 3 equal reads in a row
+static int lid_open(void) {
+	static int stable = 1, last = 1, cnt = 0;
+	int v = !!(MEM4(LID_BANK) & LID_BIT);
+	if (v != last) last = v, cnt = 0;
+	else if (cnt < 3 && ++cnt == 3) stable = v;
+	return stable;
+}
+
+// pause: closing the lid freezes the clock; after opening, the first key resumes
+enum { RUN, PAUSE_CLOSED, PAUSE_OPEN };
+static int paused = RUN;
+static uint32_t t_pause;
+
 /* ---------- fpdoom glue ---------- */
 
 int main(int argc, char **argv) {
 	struct sys_display *disp = &sys_data.display;
 	uint8_t *mem;
 	uint32_t now, last_draw = 0;
-	int dirty = 1;
-	(void)argc; (void)argv;
+	int dirty = 1, open;
 
 	fb_w = disp->w2; fb_h = disp->h2;
 	mem = malloc(fb_w * fb_h * 2 + 31);
@@ -359,6 +386,8 @@ int main(int argc, char **argv) {
 	fb = (uint16_t*)(mem + (-(intptr_t)mem & 31));
 	sys_framebuffer(fb);
 	sys_start();
+	(void)argc; (void)argv;
+	lid_init();
 	printf("mathtrain: %dx%d, %d levels\n", fb_w, fb_h, NLEVELS);
 
 	now = sys_timer_ms();
@@ -370,7 +399,23 @@ int main(int argc, char **argv) {
 		int key, type = sys_event(&key);
 		now = sys_timer_ms();
 		if (type == EVENT_QUIT) break;
-		if (type == EVENT_KEYDOWN) {
+		open = lid_open();
+		if (paused == RUN && !open) {
+			paused = PAUSE_CLOSED; t_pause = now; dirty = 1;
+		} else if (paused == PAUSE_CLOSED && open) {
+			paused = PAUSE_OPEN; dirty = 1;
+		} else if (paused == PAUSE_OPEN && !open) {
+			paused = PAUSE_CLOSED; dirty = 1;
+		}
+		if (paused == PAUSE_OPEN && type == EVENT_KEYDOWN) {
+			uint32_t d = now - t_pause;	// shift the clocks by the paused time
+			t_start += d; t_feedback += d;
+			paused = RUN; dirty = 1;	// and handle the key as usual below
+			printf("resumed after %u s\n", (unsigned)(d / 1000));
+		}
+		if (paused != RUN) {
+			if (type == EVENT_END && !dirty) sys_wait_ms(10);
+		} else if (type == EVENT_KEYDOWN) {
 			key &= 0x7fff;
 			rng_mix(now ^ key << 16);
 			if (state == ST_FEEDBACK) {
@@ -398,7 +443,7 @@ int main(int argc, char **argv) {
 			if (!dirty) sys_wait_ms(10);
 		}
 		if (dirty) {
-			redraw(now);
+			redraw(paused != RUN ? t_pause : now);
 			last_draw = now;
 			dirty = 0;
 		}

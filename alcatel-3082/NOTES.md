@@ -153,3 +153,10 @@ Things that made no difference: `--gpio_init`, warm start from stock, an extra I
 - Stock GC9305 init (boot1 = kernel, byte-identical) differs from fpdoom's `cmd9305_nokia`; not needed for now.
   Decoded: fe, ef, 36:48, 3a:05, 35:00, 44:00 10, a4:44 44, a5:42 42, aa:88 88, e8:11 71, e3:01 10, ff:61,
   ac:00, ae:2b, ad:33, af:55, a6:2a 2a, a7:2b 2b, a8:18 18, a9:2a 2a, 2a..2c, f0–f5 gamma, 11, delay 120, 29.
+
+### Lid (flip) sensor: GPIO45 (2026-12-08)
+
+Hall sensor on **GPIO45** (bank 2 = `0x40280100`, bit 13): 1 = open, 0 = closed. It's the one input in the pinmap's
+GPIO table. Readable after `APB_CR(0x1000) = 8` (GPIO clock; reading with the clock off hangs) and setting DMSK (+4)
+and INEN (+0x28) for the bit. Found by logging every GPIO/EIC bit while working the lid. GPIO121 pulses every ~50 ms
+(not the lid). mathtrain freezes its clock while the lid is closed and resumes on the first key after opening.
