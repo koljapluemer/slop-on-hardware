@@ -21,7 +21,11 @@ lsblk -dno MODEL "$disk" | grep -q 'INTEL SSDSA2M080' || die "$disk is not the M
 [ "$(lsblk -no PARTTYPE "$esp")" = c12a7328-f81f-11d2-ba4b-00a0c93ec93b ] || die "$esp is not an EFI partition"
 lsblk -o NAME,SIZE,FSTYPE,LABEL,PARTTYPENAME "$disk"
 
+mkdir -p /mnt/notes
 if [ "$(lsblk -no LABEL "$data" 2>/dev/null)" = notes ] && [ "$(lsblk -no FSTYPE "$data")" = ext4 ]; then
+    mount "$data" /mnt/notes && [ -d /mnt/notes/notes ] \
+        || die "$data says it is the notes partition but has no notes folder; nothing changed"
+    umount /mnt/notes
     echo "notes is installed already: replacing the kernel only"
 else
     echo
@@ -32,10 +36,14 @@ else
     n=$(sgdisk -p "$disk" | awk '/^ +[0-9]+ /{print $1}')
     for p in $n; do [ "$p" = 1 ] || sgdisk -d "$p" "$disk" >/dev/null; done
     sgdisk -n 2:0:0 -t 2:8300 -c 2:notes "$disk" >/dev/null
-    partx -u "$disk"
+    # make the kernel use the new table: partx -u can't move a partition's start, and the new
+    # partition 2 starts elsewhere than macOS's did
+    blockdev --rereadpt "$disk"
     udevadm settle
+    want=$(sgdisk -i 2 "$disk" | awk '/^First sector:/{print $3}')
+    [ "$(cat /sys/class/block/${data##*/}/start)" = "$want" ] \
+        || die "the kernel still has the old partition table; reboot into Arch and run this again"
     mkfs.ext4 -q -F -L notes -m 0 "$data"
-    mkdir -p /mnt/notes
     mount "$data" /mnt/notes
     mkdir -p /mnt/notes/notes
     # the stick's notes move to the SSD. The stick keeps a renamed copy that nothing opens, so
