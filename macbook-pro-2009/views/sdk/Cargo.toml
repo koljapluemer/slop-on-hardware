@@ -1,0 +1,8 @@
+[package]
+name = "view-sdk"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+dlmalloc = { version = "0.2.14", features = ["global"] }
+serde_json = { version = "1", default-features = false, features = ["alloc"] }

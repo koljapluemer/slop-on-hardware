@@ -756,6 +756,48 @@ mod tests {
         assert_eq!(session.count(), 2);
     }
 
+    /// the real todos view, typed at: TODOS=<views out>/todos cargo test todos_by_keys -- --ignored
+    #[test]
+    #[ignore]
+    fn todos_by_keys() {
+        let (root, mut session) = with_views();
+        let todos = root.path().join("vault/todos");
+        fs::create_dir(&todos).unwrap();
+        fs::write(todos.join("schema.json"), records::TODOS_SCHEMA).unwrap();
+        let src = PathBuf::from(std::env::var("TODOS").unwrap());
+        let dst = root.path().join("views/todos");
+        fs::create_dir(&dst).unwrap();
+        for f in ["manifest.json", "view.wasm"] {
+            fs::copy(src.join(f), dst.join(f)).unwrap();
+        }
+        session.on_views_change();
+        let records = || -> Vec<serde_json::Value> {
+            fs::read_dir(&todos)
+                .unwrap()
+                .map(|e| e.unwrap().path())
+                .filter(|p| p.file_name().unwrap() != "schema.json")
+                .map(|p| serde_json::from_slice(&fs::read(p).unwrap()).unwrap())
+                .collect()
+        };
+        session.handle(b"\x1b[42~"); // Ctrl+2
+        session.handle("\x0eMilch kaufen\x7f\x7f\x7f\x7f\x7f\x7fkaufen\r".as_bytes()); // Ctrl+N, typing, Enter
+        session.render(false);
+        assert_eq!(records(), vec![serde_json::json!({"title": "Milch kaufen", "done": false})]);
+        session.handle(b" "); // tick off
+        assert_eq!(records()[0]["done"], true);
+        session.handle(b"\r\x1b[F!\r"); // edit: End, "!", Enter
+        assert_eq!(records()[0]["title"], "Milch kaufen!");
+        session.handle(b"\x04x"); // Ctrl+D, then not Enter: kept
+        assert_eq!(records().len(), 1);
+        session.handle(b"\x04\r");
+        assert!(records().is_empty());
+        session.render(true);
+        assert_eq!(session.current, 1, "never stopped");
+        if let Ok(out) = std::env::var("SHOT") {
+            write_ppm(&out, &session.cv).unwrap();
+        }
+    }
+
     #[test]
     #[ignore] // writes $SHOT: cargo test rail_shot -- --ignored
     fn rail_shot() {
