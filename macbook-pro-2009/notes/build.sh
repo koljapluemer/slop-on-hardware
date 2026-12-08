@@ -4,17 +4,17 @@
 #   ./build.sh                 build out/notes and out/initramfs-notes.img (needs the stick mounted)
 #   ./build.sh --install       also copy it to the stick and make it the default boot entry
 #
-# STICK defaults to the udisks mount point of the ARCH_202612 stick.
+# STICK defaults to the udisks mount point of the ARCH_202612 stick; FONT picks the built-in .ttf
+# (default Noto Serif). Needs `rustup target add x86_64-unknown-linux-musl`.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 stick=${STICK:-/run/media/$USER/ARCH_202612}
-font=${FONT:-/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf}
 busybox=${BUSYBOX:-/usr/bin/busybox}   # must be static
 out=$here/out
 mkdir -p "$out"
 
-gcc -O2 -static -Wall -Wno-unused-function -DFONT_PATH="\"$font\"" -o "$out/notes" "$here/notes.c" -lm
-strip "$out/notes"
+cargo build --release --manifest-path "$here/Cargo.toml"
+cp "$here/target/x86_64-unknown-linux-musl/release/notes" "$out/notes"
 
 work=$(mktemp -d)
 trap 'chmod -R u+w "$work"; rm -rf -- "$work"' EXIT

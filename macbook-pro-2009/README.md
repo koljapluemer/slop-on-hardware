@@ -45,10 +45,14 @@ The live system copies itself to RAM and unmounts the stick, so on the Mac:
 
 ## notes (first shot)
 
-`notes/`: a static C program that draws one plain-text file on a sepia page straight to
-`/dev/fb0` (Noto Serif 30 px, built in with stb_truetype), plus a 2 MB initramfs (busybox +
+`notes/`: a static Rust program (musl, like the other devices' apps) that draws one plain-text
+file on a sepia page straight to `/dev/fb0` (Noto Serif 30 px built in, fontdue for glyphs,
+GPOS kerning via ttf-parser), plus a 2 MB initramfs (busybox +
 7 modules) that boots the Arch kernel already on the stick directly into it. The text lives
 in `notes.txt` on the stick. It saves about 1 s after you stop typing (fsync, then rename).
+If the file exists but can't be read, notes exits (so you get the shell) instead of
+starting empty and autosaving over it. `cargo test` covers the key handling;
+`notes --shot out.ppm file.txt` renders a page without a framebuffer.
 
     cd notes && ./build.sh --install    # stick mounted; adds boot entry "notes" as default (2 s menu)
 
