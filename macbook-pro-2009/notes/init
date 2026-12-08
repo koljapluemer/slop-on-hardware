@@ -36,11 +36,13 @@ if [ -n "$dev" ] && mount -t vfat -o utf8 "$dev" /data; then
 fi
 log "stick=${dev:-none} notes=$notes"
 
-while :; do
-    setsid -c notes "$notes" </dev/tty1 >/dev/tty1 2>&1 && break
-    echo "notes exited with an error; here is a shell (exit to restart notes)" >/dev/tty1
-    setsid -c sh </dev/tty1 >/dev/tty1 2>&1
-done
+mkdir -p /tmp
+echo 0 >/proc/sys/kernel/sysrq
+if ! setsid -c notes "$notes" </dev/tty1 >/dev/tty1 2>&1; then
+    log "notes exited with an error"
+    echo "Notes stopped with an error. Powering off." >/dev/tty1
+    sleep 5
+fi
 
 sync
 umount /data 2>/dev/null

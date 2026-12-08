@@ -1,19 +1,19 @@
-//! notes: a folder of plain-text notes, sepia page, nothing else.
-//! Draws straight to /dev/fb0, reads keys from the tty in raw mode.
+//! Plain-text notes with a framebuffer editor and full-text search.
 //!
-//!   notes DIR                   notes are DIR/*.md and *.txt, one per file (autosaves ~1 s
-//!                               after you stop typing); starts in the most recent one
-//!   notes -n                    no storage: edit in RAM, show a warning
-//!   notes --shot OUT.ppm PATH   render a file, or a folder's list, to a 1280x800 image and exit
+//!   notes DIR
+//!   notes -n                         edit in RAM
+//!   notes --shot OUT.ppm PATH [QUERY] render a note or directory at 1280 × 800
 //!
-//! Keys: arrows, Home/End (fn+arrows), PgUp/PgDn, Backspace, fn+Backspace (delete),
-//!       Alt+Backspace / Ctrl+W (delete word), Ctrl+S (save), Esc (list of notes, and back),
-//!       Ctrl+N (new note), Ctrl+Q (save and power off). In the list: Enter opens,
-//!       fn+Backspace deletes (after Enter to confirm).
-//!
+//! Ctrl+P or Esc opens the note switcher. Ctrl+N creates a draft, Ctrl+S saves,
+//! and Ctrl+Q saves and powers off. In search, Enter opens and Ctrl+D deletes
+//! after confirmation.
+
 //! Other programs (Syncthing) may change the folder at any time: the list follows it, and the
 //! open note reloads when it changes on disk. If it changed while you had unsaved typing, the
 //! other version is kept as a `.sync-conflict-` copy before yours is saved.
+
+mod search;
+mod session;
 
 use std::collections::HashMap;
 use std::fs::{self, File};
@@ -21,7 +21,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 #[global_allocator]
 static ALLOC: dlmalloc::GlobalDlmalloc = dlmalloc::GlobalDlmalloc;
@@ -30,12 +30,18 @@ static FONT_TTF: &[u8] = include_bytes!(env!("NOTES_FONT"));
 
 // ---- look -------------------------------------------------------------------
 const FONT_PX: f32 = 30.0; // ascent-to-descent height, like stb_truetype's ScaleForPixelHeight
-const LINE_MUL: f32 = 1.6;
+const LINE_HEIGHT: i32 = 40;
+const SEARCH_HEADER_HEIGHT: i32 = 64;
+const RESULT_ROW_HEIGHT: i32 = 88;
+const EXCERPT_LINE_HEIGHT: i32 = 32;
+const SELECTION_RULE_HEIGHT: i32 = 4;
+const RESULT_TOP_PADDING: i32 = 12;
 const COL_MAX: i32 = 740; // text column width in px
-const BG: u32 = 0xF3EAD3;
-const FG: u32 = 0x2B2520;
-const MUTED: u32 = 0xA89880;
-const SEL: u32 = 0xE8DCC0; // selected row in the list
+const BG: u32 = 0xFF9100;
+const FG: u32 = 0x000000;
+const SEARCH_ICON: &[u8; 576] = include_bytes!("../assets/search.mask");
+const CHECK_ICON: &[u8; 576] = include_bytes!("../assets/check.mask");
+const MICRO_FONT: &[u8] = include_bytes!("../assets/Bytesized-Regular.ttf");
 
 // ---- font -------------------------------------------------------------------
 struct Glyph {
@@ -58,11 +64,11 @@ struct Font {
 }
 
 impl Font {
-    fn new() -> Font {
-        let font = fontdue::Font::from_bytes(FONT_TTF, fontdue::FontSettings::default()).expect("embedded font");
+    fn new(data: &'static [u8], height: f32) -> Font {
+        let font = fontdue::Font::from_bytes(data, fontdue::FontSettings::default()).expect("embedded font");
         let lm = font.horizontal_line_metrics(1.0).expect("font has horizontal metrics");
-        let px = FONT_PX / (lm.ascent - lm.descent);
-        let face = ttf_parser::Face::parse(FONT_TTF, 0).expect("embedded font");
+        let px = height / (lm.ascent - lm.descent);
+        let face = ttf_parser::Face::parse(data, 0).expect("embedded font");
         Font {
             ascent: (lm.ascent * px) as i32,
             descent: (lm.descent * px) as i32,
@@ -159,9 +165,25 @@ struct Canvas {
     h: i32,
     back: Vec<u32>, // XRGB8888, w*h
     font: Font,
+    micro: Font,
 }
 
 impl Canvas {
+    fn label(&mut self, text: &str, x: i32, base: i32, width: i32) -> i32 {
+        std::mem::swap(&mut self.font, &mut self.micro);
+        let end = self.draw_clipped(text.as_bytes(), x, base, FG, width);
+        std::mem::swap(&mut self.font, &mut self.micro);
+        end
+    }
+
+    fn icon(&mut self, mask: &[u8; 576], x: i32, y: i32) {
+        for (i, &pixel) in mask.iter().enumerate() {
+            if pixel != 0 {
+                self.fill(x + (i % 24) as i32, y + (i / 24) as i32, 1, 1, FG);
+            }
+        }
+    }
+
     fn fill(&mut self, x0: i32, y0: i32, w: i32, h: i32, c: u32) {
         for y in y0.max(0)..(y0 + h).min(self.h) {
             for x in x0.max(0)..(x0 + w).min(self.w) {
@@ -274,8 +296,11 @@ enum Key {
     PgDn,
     Esc,
     Save,
+    Search,
+    DeleteNote,
     New,
     Quit,
+    Demo,
 }
 
 /// what the Linux console sends, as keys; a lone ESC at the end of a read is the Esc key
@@ -326,6 +351,9 @@ fn keys(b: &[u8]) -> Vec<Key> {
             0x7f | 0x08 => Key::Bksp,
             b'\r' | b'\n' => Key::Enter,
             b'\t' => Key::Tab,
+            0x07 => Key::Demo,     // Ctrl+G
+            0x04 => Key::DeleteNote, // Ctrl+D
+            0x10 => Key::Search,  // Ctrl+P
             0x0e => Key::New,      // Ctrl+N
             0x11 => Key::Quit,     // Ctrl+Q
             0x13 => Key::Save,     // Ctrl+S
@@ -340,7 +368,9 @@ fn keys(b: &[u8]) -> Vec<Key> {
 // ---- folder -----------------------------------------------------------------
 struct Entry {
     path: PathBuf,
-    title: String,
+    data: Option<Vec<u8>>,
+    words: Vec<search::Word>,
+    version: Option<Stamp>,
     conflict: bool,
     mtime: SystemTime,
 }
@@ -356,18 +386,6 @@ fn stamp(p: &Path) -> Option<Stamp> {
 /// notes are visible *.md / *.txt; dotfiles are temp files (ours and Syncthing's)
 fn is_note(name: &str) -> bool {
     !name.starts_with('.') && (name.ends_with(".md") || name.ends_with(".txt"))
-}
-
-/// first non-blank line, without a leading markdown '#'
-fn title_of(t: &[u8]) -> String {
-    for line in t.split(|&c| c == b'\n') {
-        let l = String::from_utf8_lossy(line);
-        let l = l.trim().trim_start_matches('#').trim();
-        if !l.is_empty() {
-            return l.to_string();
-        }
-    }
-    String::new()
 }
 
 /// (year, month, day, hour, minute, second) in UTC
@@ -411,6 +429,18 @@ fn conflict_path(p: &Path) -> PathBuf {
 }
 
 // ---- editor -----------------------------------------------------------------
+fn append_excerpt(out: &mut String, bytes: &[u8]) {
+    for c in String::from_utf8_lossy(bytes).chars() {
+        if c.is_whitespace() {
+            if !out.ends_with(' ') {
+                out.push(' ');
+            }
+        } else {
+            out.push(c);
+        }
+    }
+}
+
 const SAVE_FAILED: &str = "could not save";
 
 struct Ed {
@@ -435,14 +465,19 @@ struct Ed {
     list: Vec<Entry>, // newest first
     sel: usize,
     lscroll: usize,
-    confirm_delete: Option<PathBuf>,
+    confirm_delete: Option<(PathBuf, Option<Stamp>)>,
+    query: Vec<u8>,
+    query_cur: usize,
+    results: Vec<(usize, Option<search::Hit>)>,
+    positions: HashMap<PathBuf, usize>,
+    saved: bool,
 }
 
 impl Ed {
     fn new(w: i32, h: i32) -> Ed {
         let colw = (w - 120).min(COL_MAX);
         let top = h / 9;
-        let lineh = (FONT_PX * LINE_MUL) as i32;
+        let lineh = LINE_HEIGHT;
         Ed {
             t: Vec::new(),
             cur: 0,
@@ -451,7 +486,7 @@ impl Ed {
             path: None,
             stamp: None,
             notice: None,
-            cv: Canvas { w, h, back: vec![BG; (w * h) as usize], font: Font::new() },
+            cv: Canvas { w, h, back: vec![BG; (w * h) as usize], font: Font::new(FONT_TTF, FONT_PX), micro: Font::new(MICRO_FONT, 22.0) },
             ls: Vec::new(),
             colw,
             left: (w - colw) / 2,
@@ -465,6 +500,40 @@ impl Ed {
             sel: 0,
             lscroll: 0,
             confirm_delete: None,
+            query: Vec::new(),
+            query_cur: 0,
+            results: Vec::new(),
+            positions: HashMap::new(),
+            saved: false,
+        }
+    }
+
+    fn reset_notebook(&mut self, dir: PathBuf) {
+        self.t.clear();
+        self.cur = 0;
+        self.dirty = false;
+        self.goalx = None;
+        self.path = None;
+        self.stamp = None;
+        self.notice = None;
+        self.ls.clear();
+        self.scroll = 0;
+        self.dir = Some(dir);
+        self.in_list = true;
+        self.list.clear();
+        self.sel = 0;
+        self.lscroll = 0;
+        self.confirm_delete = None;
+        self.query.clear();
+        self.query_cur = 0;
+        self.results.clear();
+        self.positions.clear();
+        self.saved = false;
+        self.rescan(None);
+        if let Some(entry) = self.list.first() {
+            self.open(entry.path.clone(), false);
+        } else {
+            self.new_note();
         }
     }
 
@@ -570,11 +639,25 @@ impl Ed {
     }
 
     // ---- drawing ----
-    fn render(&mut self) {
+    fn render(&mut self, show_shortcuts: bool) {
         self.cv.back.fill(BG);
+        let base = self.cv.h - self.top / 3;
+        let mut x = self.left;
+        let end = self.left + self.colw;
         if let Some(msg) = &self.notice {
-            let base = self.top / 2 + self.cv.font.ascent / 2;
-            self.cv.draw_clipped(msg.as_bytes(), self.left, base, MUTED, self.colw);
+            self.cv.draw_clipped(msg.as_bytes(), x, base, FG, self.colw);
+        } else if self.in_list {
+            if show_shortcuts {
+                self.cv.label("CTRL+N NEW   CTRL+D DELETE   ENTER OPEN   ESC BACK", x, base, self.colw);
+            }
+        } else {
+            if self.saved && !self.dirty {
+                self.cv.icon(CHECK_ICON, x, base - 21);
+                x = self.cv.label("SAVED", x + 30, base, end - x - 30) + 32;
+            }
+            if show_shortcuts && self.dir.is_some() {
+                self.cv.label("CTRL+N NEW   CTRL+P NOTES   CTRL+S SAVE", x, base, end - x);
+            }
         }
         if self.in_list {
             self.render_list();
@@ -601,42 +684,107 @@ impl Ed {
         let cx = self.left + (self.measure(self.ls[cl], self.cur) + 0.5) as i32;
         let cy = self.top + (cl - self.scroll) as i32 * self.lineh;
         self.cv.fill(cx - 1, cy - 2, 2, ascent - descent + 4, FG);
+        if self.t.is_empty() && self.path.is_some() && self.stamp.is_none() {
+            self.cv.label("START TYPING", cx + 14, cy + ascent, self.colw - 14);
+        }
+    }
+
+    fn result_rows(&self) -> usize {
+        ((self.cv.h - 2 * self.top - SEARCH_HEADER_HEIGHT) / RESULT_ROW_HEIGHT).max(1) as usize
     }
 
     fn render_list(&mut self) {
-        if self.sel < self.lscroll {
-            self.lscroll = self.sel;
-        }
-        if self.sel >= self.lscroll + self.vis {
-            self.lscroll = self.sel + 1 - self.vis;
-        }
+        let rows = self.result_rows();
+        self.lscroll = self.lscroll.min(self.sel).max((self.sel + 1).saturating_sub(rows));
+        let (left, colw) = (self.left, self.colw);
         let ascent = self.cv.font.ascent;
-        let (left, colw, lineh) = (self.left, self.colw, self.lineh);
-        if self.list.is_empty() {
-            self.cv.draw_text("No notes yet. Ctrl+N starts one.".as_bytes(), left, self.top + ascent, MUTED);
+        let query_x = left;
+        let results_top = self.top + SEARCH_HEADER_HEIGHT;
+        let mut start = 0;
+        while start < self.query_cur
+            && self.cv.width(&self.query[start..self.query_cur]) > colw - 4
+        {
+            start += dec(&self.query, start).1;
         }
-        for k in self.lscroll..self.list.len().min(self.lscroll + self.vis) {
-            let y = self.top + (k - self.lscroll) as i32 * lineh;
-            let base = y + ascent;
+        let query_base = self.top + ascent;
+        self.cv.icon(SEARCH_ICON, left - 36, query_base - 21);
+        self.cv.draw_clipped(&self.query[start..], query_x, query_base, FG, colw);
+        let caret = query_x + self.cv.width(&self.query[start..self.query_cur]);
+        self.cv.fill(caret, self.top, 2, FONT_PX as i32, FG);
+
+        if self.results.is_empty() {
+            let text = if self.list.is_empty() { "NO NOTES" } else { "NO MATCHES" };
+            self.cv.label(text, left, results_top + ascent + RESULT_TOP_PADDING, colw);
+        }
+        for k in self.lscroll..self.results.len().min(self.lscroll + rows) {
+            let (index, hit) = &self.results[k];
+            let entry = &self.list[*index];
+            let y = results_top + (k - self.lscroll) as i32 * RESULT_ROW_HEIGHT;
             if k == self.sel {
-                self.cv.fill(left - 16, y - (lineh - (FONT_PX as i32)) / 2 - 2, colw + 32, lineh, SEL);
+                self.cv.fill(left, y, colw, SELECTION_RULE_HEIGHT, FG);
             }
-            let e = &self.list[k];
-            let (title, conflict) = (e.title.clone(), e.conflict);
-            let tag = if conflict { " \u{00B7} conflict copy" } else { "" };
-            let tagw = self.cv.width(tag.as_bytes());
-            let end = if title.is_empty() {
-                self.cv.draw_text("(empty)".as_bytes(), left, base, MUTED)
-            } else {
-                self.cv.draw_clipped(title.as_bytes(), left, base, FG, colw - tagw)
+            let base = y + ascent + RESULT_TOP_PADDING;
+            let Some(data) = &entry.data else {
+                self.cv.draw_text(b"(unreadable)", left, base, FG);
+                continue;
             };
-            if conflict {
-                self.cv.draw_text(tag.as_bytes(), end, base, MUTED);
+            let Some(first) = entry.words.first() else {
+                let text = String::from_utf8_lossy(data);
+                let text = text.trim();
+                let text = if text.is_empty() { "(empty)" } else { text };
+                self.cv.draw_clipped(text.as_bytes(), left, base, FG, colw);
+                continue;
+            };
+            let (start, end) = hit.as_ref().map_or((first.start, first.end), |h| (h.start, h.end));
+            let context = entry.words.partition_point(|word| word.start < start.saturating_sub(24));
+            let from = entry.words[context].start;
+            let to = entry.words.partition_point(|word| word.start < end.saturating_add(160));
+            let to = entry.words.get(to).map_or(data.len(), |word| word.start);
+            let mut excerpt = String::new();
+            if from > first.start {
+                excerpt.push_str("… ");
+            }
+            append_excerpt(&mut excerpt, &data[from..start]);
+            let mark_start = excerpt.len();
+            append_excerpt(&mut excerpt, &data[start..end]);
+            let mark_end = excerpt.len();
+            let mut context_end = end;
+            while context_end < to && context_end - end < 200 {
+                context_end += dec(data, context_end).1;
+            }
+            append_excerpt(&mut excerpt, &data[end..context_end]);
+            excerpt.truncate(excerpt.trim_end().len());
+            if context_end < data.len() {
+                excerpt.push('…');
+            }
+            if entry.conflict {
+                excerpt.insert_str(0, "Conflict copy · ");
+            }
+            let shift = if entry.conflict { "Conflict copy · ".len() } else { 0 };
+            let bytes = excerpt.as_bytes();
+            let split = bytes.iter().enumerate().filter(|(_, c)| **c == b' ')
+                .take_while(|(i, _)| self.cv.width(&bytes[..*i]) <= colw)
+                .map(|(i, _)| i).last().unwrap_or(bytes.len());
+            let second = (split + 1).min(bytes.len());
+            let text_lines = if self.cv.width(bytes) <= colw {
+                [(0, bytes.len()), (bytes.len(), bytes.len())]
+            } else {
+                [(0, split), (second, bytes.len())]
+            };
+            for (row, (a, b)) in text_lines.into_iter().enumerate() {
+                let baseline = base + row as i32 * EXCERPT_LINE_HEIGHT;
+                self.cv.draw_clipped(&bytes[a..b], left, baseline, FG, colw);
+                if hit.is_some() {
+                    let lo = (mark_start + shift).max(a);
+                    let hi = (mark_end + shift).min(b);
+                    if lo < hi {
+                        let x = self.cv.width(&bytes[a..lo]);
+                        let w = self.cv.width(&bytes[a..hi]).min(colw) - x;
+                        self.cv.fill(left + x, baseline + 5, w, 1, FG);
+                    }
+                }
             }
         }
-        let hint = "Enter opens \u{00B7} Ctrl+N new \u{00B7} fn+Backspace deletes \u{00B7} Esc back";
-        let base = self.cv.h - self.top / 2 + ascent / 2;
-        self.cv.draw_clipped(hint.as_bytes(), left, base, MUTED, colw);
     }
 
     // ---- files ----
@@ -649,9 +797,14 @@ impl Ed {
             self.dirty = false;
             return;
         }
-        let kept = on_disk.is_some() && on_disk != self.stamp && fs::rename(&path, conflict_path(&path)).is_ok();
+        let kept = on_disk.is_some() && on_disk != self.stamp;
+        if kept && fs::rename(&path, conflict_path(&path)).is_err() {
+            self.notice = Some(SAVE_FAILED.into());
+            return;
+        }
         match write_atomic(&path, &self.t) {
             Ok(()) => {
+                self.saved = true;
                 self.dirty = false;
                 self.stamp = stamp(&path);
                 if kept {
@@ -689,11 +842,29 @@ impl Ed {
         true
     }
 
-    /// reread the folder; select `prefer`, else the entry selected before
+    fn selected(&self) -> Option<&Entry> {
+        self.results.get(self.sel).map(|(i, _)| &self.list[*i])
+    }
+
+    fn filter(&mut self, prefer: Option<PathBuf>) {
+        let query = search::words(&self.query);
+        self.results = self.list.iter().enumerate().filter_map(|(i, entry)| {
+            if self.query.iter().all(u8::is_ascii_whitespace) {
+                Some((i, None))
+            } else {
+                search::best(&query, &entry.words).map(|hit| (i, Some(hit)))
+            }
+        }).collect();
+        self.results.sort_by_key(|(_, hit)| hit.as_ref().map(|h| h.rank));
+        self.sel = prefer.and_then(|path| self.results.iter().position(|(i, _)| self.list[*i].path == path))
+            .unwrap_or(0);
+    }
+
+    /// Keep the cached text and normalized words for unchanged files.
     fn rescan(&mut self, prefer: Option<PathBuf>) {
         let Some(dir) = &self.dir else { return };
-        let keep = prefer.or_else(|| self.list.get(self.sel).map(|e| e.path.clone()));
-        let mut v = Vec::new();
+        let keep = prefer.or_else(|| self.selected().map(|e| e.path.clone()));
+        let mut old: HashMap<_, _> = self.list.drain(..).map(|e| (e.path.clone(), e)).collect();
         for e in fs::read_dir(dir).into_iter().flatten().flatten() {
             let name = e.file_name();
             let name = name.to_string_lossy();
@@ -701,64 +872,111 @@ impl Ed {
             if !is_note(&name) || !md.is_file() {
                 continue;
             }
-            let title = match fs::read(e.path()) {
-                Ok(t) => title_of(&t),
-                Err(_) => "(unreadable)".into(),
-            };
-            v.push(Entry {
+            let path = e.path();
+            let version = stamp(&path);
+            if let Some(entry) = old.remove(&path) {
+                if version.is_some() && entry.version == version && entry.data.is_some() {
+                    self.list.push(entry);
+                    continue;
+                }
+            }
+            let data = fs::read(&path).ok();
+            let words = search::words(data.as_deref().unwrap_or_default());
+            self.list.push(Entry {
                 conflict: name.contains(".sync-conflict-"),
-                path: e.path(),
-                title,
+                path,
+                data,
+                words,
+                version,
                 mtime: md.modified().unwrap_or(UNIX_EPOCH),
             });
         }
-        v.sort_by(|a, b| b.mtime.cmp(&a.mtime).then_with(|| b.path.cmp(&a.path)));
-        self.list = v;
-        self.sel = keep.and_then(|p| self.list.iter().position(|e| e.path == p)).unwrap_or(0);
+        self.list.sort_by(|a, b| b.mtime.cmp(&a.mtime).then_with(|| b.path.cmp(&a.path)));
+        self.filter(keep);
+        if let Some((path, version)) = &self.confirm_delete {
+            if self.selected().is_none_or(|entry| &entry.path != path || entry.version != *version) {
+                self.confirm_delete = None;
+                self.notice = Some("The selection changed. Press Ctrl+D to delete.".into());
+            }
+        }
     }
 
-    fn leave_note(&mut self) {
+    fn flush_note(&mut self) -> bool {
         if self.dirty {
             self.save();
         }
-        self.notice = None;
+        !self.dirty
     }
 
-    fn open(&mut self, path: PathBuf) {
-        self.leave_note();
+    fn remember_position(&mut self) {
+        if let Some(path) = &self.path {
+            self.positions.insert(path.clone(), self.cur);
+        }
+    }
+
+    fn open(&mut self, path: PathBuf, find_passage: bool) {
+        if !self.flush_note() {
+            return;
+        }
+        let version = stamp(&path);
         match fs::read(&path) {
             Ok(t) => {
-                self.stamp = stamp(&path);
-                self.cur = t.len();
+                let passage = if find_passage {
+                    let Some(hit) = search::best(&search::words(&self.query), &search::words(&t)) else {
+                        self.rescan(None);
+                        self.notice = Some("The match changed on disk.".into());
+                        return;
+                    };
+                    Some(hit.start)
+                } else {
+                    None
+                };
+                self.remember_position();
+                self.stamp = version;
+                self.cur = passage.or_else(|| self.positions.get(&path).copied()).unwrap_or(t.len()).min(t.len());
+                while self.cur > 0 && self.cur < t.len() && t[self.cur] & 0xC0 == 0x80 {
+                    self.cur -= 1;
+                }
                 self.t = t;
                 self.path = Some(path);
-                self.dirty = false;
+                self.saved = false;
                 self.goalx = None;
                 self.scroll = 0;
+                self.notice = None;
                 self.in_list = false;
             }
-            // never edit (and later autosave over) a file we could not read
-            Err(e) => self.notice = Some(format!("could not read {}: {e}", path.display())),
+            Err(e) => {
+                if self.in_list {
+                    self.rescan(None);
+                }
+                self.notice = Some(format!("could not read {}: {e}", path.display()));
+            }
         }
     }
 
     fn new_note(&mut self) {
-        let Some(dir) = &self.dir else { return };
-        let path = new_note_path(dir);
-        self.leave_note();
+        if self.dir.is_none() || !self.flush_note() {
+            return;
+        }
+        let path = new_note_path(self.dir.as_ref().unwrap());
+        self.remember_position();
         self.path = Some(path);
         self.stamp = None;
         self.t.clear();
         self.cur = 0;
-        self.dirty = false;
+        self.saved = false;
         self.goalx = None;
         self.scroll = 0;
+        self.notice = None;
         self.in_list = false;
     }
 
     fn show_list(&mut self) {
-        self.leave_note();
-        self.rescan(self.path.clone());
+        self.query.clear();
+        self.query_cur = 0;
+        self.lscroll = 0;
+        self.rescan(None);
+        self.sel = self.list.iter().position(|e| Some(&e.path) != self.path.as_ref()).unwrap_or(0);
         self.in_list = true;
     }
 
@@ -792,19 +1010,24 @@ impl Ed {
         self.erase(p, self.cur);
     }
 
+    #[cfg(test)]
     /// returns true to quit
     fn handle(&mut self, b: &[u8]) -> bool {
         for k in keys(b) {
             if k == Key::Quit {
                 return true;
             }
-            if self.in_list {
-                self.list_key(k);
-            } else {
-                self.edit_key(k);
-            }
+            self.handle_key(k);
         }
         false
+    }
+
+    fn handle_key(&mut self, key: Key) {
+        if self.in_list {
+            self.list_key(key);
+        } else {
+            self.edit_key(key);
+        }
     }
 
     fn edit_key(&mut self, k: Key) {
@@ -826,7 +1049,7 @@ impl Ed {
             Key::WordBack => self.delete_word_back(),
             Key::Save => self.save(),
             Key::New => self.new_note(),
-            Key::Esc => {
+            Key::Esc | Key::Search => {
                 if self.dir.is_some() {
                     self.show_list();
                 }
@@ -865,53 +1088,99 @@ impl Ed {
     }
 
     fn list_key(&mut self, k: Key) {
-        if let Some(p) = self.confirm_delete.take() {
+        if let Some((path, version)) = self.confirm_delete.take() {
             self.notice = None;
             if k == Key::Enter {
-                match fs::remove_file(&p) {
-                    Ok(()) => {
-                        if self.path.as_ref() == Some(&p) {
-                            self.path = None;
-                            self.stamp = None;
-                            self.t.clear();
-                            self.cur = 0;
+                if stamp(&path) != version {
+                    self.notice = Some("The note changed. Select it again to delete.".into());
+                } else {
+                    match fs::remove_file(&path) {
+                        Ok(()) => {
+                            self.positions.remove(&path);
+                            if self.path.as_ref() == Some(&path) {
+                                self.path = None;
+                                self.stamp = None;
+                                self.t.clear();
+                                self.cur = 0;
+                                self.dirty = false;
+                                self.saved = false;
+                            }
                         }
+                        Err(e) => self.notice = Some(format!("could not delete: {e}")),
                     }
-                    Err(e) => self.notice = Some(format!("could not delete: {e}")),
                 }
                 self.rescan(None);
             }
             return;
         }
-        let last = self.list.len().saturating_sub(1);
+        let last = self.results.len().saturating_sub(1);
+        let page = self.result_rows();
+        let start = self.query_cur;
+        let changed = match k {
+            Key::Byte(c) => {
+                self.query.insert(start, c);
+                self.query_cur += 1;
+                true
+            }
+            Key::Bksp | Key::WordBack if start > 0 => {
+                let mut from = prev_char(&self.query, start);
+                if k == Key::WordBack {
+                    for word in search::words(&self.query[..start]).into_iter().rev().take(1) {
+                        from = word.start;
+                    }
+                }
+                self.query.drain(from..start);
+                self.query_cur = from;
+                true
+            }
+            Key::Del if start < self.query.len() => {
+                self.query.drain(start..start + dec(&self.query, start).1);
+                true
+            }
+            _ => false,
+        };
+        if changed {
+            self.lscroll = 0;
+            self.filter(None);
+            return;
+        }
         match k {
+            Key::Left => self.query_cur = prev_char(&self.query, start),
+            Key::Right if start < self.query.len() => self.query_cur += dec(&self.query, start).1,
+            Key::Home => self.query_cur = 0,
+            Key::End => self.query_cur = self.query.len(),
             Key::Up => self.sel = self.sel.saturating_sub(1),
             Key::Down => self.sel = (self.sel + 1).min(last),
-            Key::PgUp => self.sel = self.sel.saturating_sub(self.vis - 1),
-            Key::PgDn => self.sel = (self.sel + self.vis - 1).min(last),
-            Key::Home => self.sel = 0,
-            Key::End => self.sel = last,
+            Key::PgUp => self.sel = self.sel.saturating_sub(page),
+            Key::PgDn => self.sel = (self.sel + page).min(last),
             Key::Enter => {
-                if let Some(e) = self.list.get(self.sel) {
-                    self.open(e.path.clone());
+                if let Some(e) = self.selected() {
+                    self.open(e.path.clone(), self.results[self.sel].1.is_some());
                 }
             }
+            Key::Save => self.save(),
             Key::New => self.new_note(),
-            Key::Esc => {
+            Key::Esc | Key::Search => {
                 if self.path.is_some() {
                     self.in_list = false;
+                } else if self.list.is_empty() {
+                    self.new_note();
                 }
             }
-            Key::Del => {
-                if let Some(e) = self.list.get(self.sel) {
-                    let name = if e.title.is_empty() { "(empty)" } else { &e.title };
-                    self.notice = Some(format!("Delete \u{201C}{name}\u{201D}? Enter deletes it, any other key keeps it."));
-                    self.confirm_delete = Some(e.path.clone());
+            Key::DeleteNote => {
+                if let Some(e) = self.selected() {
+                    let path = e.path.clone();
+                    if self.path.as_ref() == Some(&path) && !self.flush_note() {
+                        return;
+                    }
+                    self.confirm_delete = Some((path.clone(), stamp(&path)));
+                    self.notice = Some("Delete selected note? Enter deletes, Esc cancels.".into());
                 }
             }
             _ => {}
         }
     }
+
 }
 
 /// write to .NAME.tmp, fsync, rename over NAME, fsync the directory
@@ -933,17 +1202,23 @@ fn write_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
-fn shot(out: &str, input: &str) -> io::Result<()> {
+fn shot(out: &str, input: &str, query: Option<&str>) -> io::Result<()> {
     let mut ed = Ed::new(1280, 800);
     if Path::new(input).is_dir() {
         ed.dir = Some(input.into());
+        ed.query = query.unwrap_or_default().as_bytes().to_vec();
+        ed.query_cur = ed.query.len();
         ed.rescan(None);
         ed.in_list = true;
     } else {
+        if query.is_some() {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "a search query requires a notes directory"));
+        }
         ed.t = fs::read(input)?;
+        ed.dir = Path::new(input).parent().map(Path::to_path_buf);
         ed.cur = ed.t.len();
     }
-    ed.render();
+    ed.render(false);
     let mut ppm = format!("P6\n{} {}\n255\n", ed.cv.w, ed.cv.h).into_bytes();
     for p in &ed.cv.back {
         ppm.extend_from_slice(&[(p >> 16) as u8, (p >> 8) as u8, *p as u8]);
@@ -1070,6 +1345,15 @@ fn raw_tty() -> libc::c_int {
     }
 }
 
+// The console input stream omits modifier presses and releases.
+fn console_ctrl_held(fd: libc::c_int) -> bool {
+    const TIOCL_GETSHIFTSTATE: u8 = 6;
+    const CTRL_MASK: u8 = (1 << 2) | (1 << 6) | (1 << 7); // KG_CTRL, KG_CTRLL, KG_CTRLR
+    let mut state = TIOCL_GETSHIFTSTATE;
+    let result = unsafe { libc::ioctl(fd, libc::TIOCLINUX as libc::Ioctl, &mut state) };
+    result == 0 && state & CTRL_MASK != 0
+}
+
 fn poll_in(fd: libc::c_int, ms: libc::c_int) -> libc::c_int {
     let mut p = libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
     unsafe { libc::poll(&mut p, 1, ms) }
@@ -1097,15 +1381,15 @@ fn watch(dir: &Path) -> libc::c_int {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    if args.len() == 4 && args[1] == "--shot" {
-        if let Err(e) = shot(&args[2], &args[3]) {
+    if (4..=5).contains(&args.len()) && args[1] == "--shot" {
+        if let Err(e) = shot(&args[2], &args[3], args.get(4).map(String::as_str)) {
             eprintln!("notes: {e}");
             std::process::exit(1);
         }
         return;
     }
     if args.len() != 2 {
-        eprintln!("usage: notes DIR | notes -n | notes --shot OUT.ppm PATH");
+        eprintln!("usage: notes DIR | notes -n | notes --shot OUT.ppm PATH [QUERY]");
         std::process::exit(2);
     }
     let dir = (args[1] != "-n").then(|| PathBuf::from(&args[1]));
@@ -1121,59 +1405,58 @@ fn main() {
         std::process::exit(1);
     });
     let mut ed = Ed::new(fb.w, fb.h);
-    let ino = dir.as_deref().map_or(-1, watch);
-    match dir {
-        None => ed.notice = Some("no storage found \u{2014} nothing you write here is saved".into()),
-        Some(d) => {
-            ed.dir = Some(d);
-            ed.rescan(None);
-            match ed.list.first() {
-                Some(e) => {
-                    let p = e.path.clone();
-                    ed.in_list = true; // stays there if the newest note can't be read
-                    ed.open(p);
-                }
-                None => ed.new_note(),
-            }
-        }
-    }
-
+    let mut session = session::Session::new(dir, &mut ed);
     let tty = raw_tty();
-    ed.render();
+    let mut ctrl_held = console_ctrl_held(tty);
+    session.render(&mut ed, ctrl_held);
     fb.present(&ed.cv.back);
+    let mut last_activity = Instant::now();
     let mut buf = [0u8; 512];
     while !QUIT.load(Ordering::Relaxed) {
-        // sleep until a key or a change in the folder; wake after 1 s only to autosave
-        let timeout = if ed.dirty && ed.path.is_some() { 1000 } else { -1 };
+        let timeout = session.timeout(&ed, last_activity.elapsed());
+        // Check the console modifier state even when no character was typed.
+        let poll_timeout = if session.demo_active() {
+            timeout
+        } else if timeout < 0 {
+            60
+        } else {
+            timeout.min(60)
+        };
+        let ino = session.watch_fd();
         let mut fds = [
             libc::pollfd { fd: tty, events: libc::POLLIN, revents: 0 },
             libc::pollfd { fd: ino, events: libc::POLLIN, revents: 0 },
         ];
-        let r = unsafe { libc::poll(fds.as_mut_ptr(), 2, timeout) };
+        let r = unsafe { libc::poll(fds.as_mut_ptr(), 2, poll_timeout) };
         if r < 0 {
             if io::Error::last_os_error().kind() == io::ErrorKind::Interrupted {
                 continue;
             }
             break;
         }
-        if r == 0 {
-            ed.save();
-            ed.render();
-            fb.present(&ed.cv.back);
-            continue;
+        let held = !session.demo_active() && console_ctrl_held(tty);
+        let mut redraw = held != ctrl_held;
+        ctrl_held = held;
+        if r == 0 && session.timeout(&ed, last_activity.elapsed()) == 0 {
+            session.on_timeout(&mut ed);
+            last_activity = Instant::now();
+            redraw = true;
         }
         if fds[1].revents & libc::POLLIN != 0 {
             while read_some(ino, &mut buf) > 0 {} // the events only say "look again"
-            if ed.on_disk_change() {
-                ed.render();
+            redraw |= session.on_disk_change(&mut ed);
+            last_activity = Instant::now();
+        }
+        let mut len = if fds[0].revents & libc::POLLIN != 0 {
+            read_some(tty, &mut buf[..256])
+        } else {
+            0
+        };
+        if len == 0 {
+            if redraw {
+                session.render(&mut ed, ctrl_held);
                 fb.present(&ed.cv.back);
             }
-        }
-        if fds[0].revents & libc::POLLIN == 0 {
-            continue;
-        }
-        let mut len = read_some(tty, &mut buf[..256]);
-        if len == 0 {
             continue;
         }
         // a lone ESC byte may be followed by the rest of its sequence a moment later
@@ -1182,15 +1465,14 @@ fn main() {
                 len += read_some(tty, &mut buf[len..len + 256]);
             }
         }
-        if ed.handle(&buf[..len]) {
+        if session.handle(&mut ed, &buf[..len]) {
             break;
         }
-        ed.render();
+        last_activity = Instant::now();
+        session.render(&mut ed, ctrl_held);
         fb.present(&ed.cv.back);
     }
-    if ed.dirty {
-        ed.save();
-    }
+    session.shutdown(&mut ed);
     restore_tty();
 }
 
@@ -1291,7 +1573,7 @@ mod tests {
         let mut e = ed("");
         e.t = vec![b'a', 0xff, 0xc3, b'b'];
         e.cur = 4;
-        e.render();
+        e.render(false);
         e.handle(&[0x7f]);
         assert_eq!(e.t, vec![b'a', 0xff, 0xc3]);
         e.handle(&[0x7f]);
@@ -1320,9 +1602,9 @@ mod tests {
             &[("a.md", "\n  # Alpha\nbody"), ("b.txt", "beta"), (".x.md.tmp", "temp"), ("pic.png", "")],
         );
         // same-second mtimes fall back to name order, newest name first
-        let titles: Vec<&str> = e.list.iter().map(|x| x.title.as_str()).collect();
-        assert_eq!(titles.len(), 2);
-        assert!(titles.contains(&"Alpha") && titles.contains(&"beta"));
+        let bodies: Vec<&[u8]> = e.list.iter().map(|x| x.data.as_deref().unwrap()).collect();
+        assert_eq!(bodies.len(), 2);
+        assert!(bodies.contains(&b"\n  # Alpha\nbody".as_slice()) && bodies.contains(&b"beta".as_slice()));
         let c = folder("conflict", &[("n.sync-conflict-20261208-101010-ABCDEFG.md", "x")]);
         assert!(c.list[0].conflict);
     }
@@ -1340,7 +1622,7 @@ mod tests {
         assert_eq!(fs::read(e.path.as_ref().unwrap()).unwrap(), b"Hello");
         e.handle(b"\x1b");
         assert!(e.in_list);
-        assert_eq!(e.list[0].title, "Hello");
+        assert_eq!(e.list[0].data.as_deref(), Some(b"Hello".as_slice()));
     }
 
     #[test]
@@ -1377,10 +1659,70 @@ mod tests {
     #[test]
     fn delete_needs_enter() {
         let mut e = folder("delete", &[("n.md", "x")]);
-        e.handle(b"\x1b[3~x");
+        e.handle(b"\x04x");
         assert_eq!(names(&e), vec!["n.md"]);
-        e.handle(b"\x1b[3~\r");
+        e.handle(b"\x04\r");
         assert!(names(&e).is_empty());
         assert!(e.list.is_empty());
     }
+
+    #[test]
+    fn search_ranks_body_matches_and_opens_at_utf8_offset() {
+        let body = "行頭\n\nEarlier text. Café battery replacement instructions.";
+        let mut e = folder("search", &[("exact.md", body), ("prefix.md", "Cafe battery replacements"), ("loose.md", "Café battx repxl")]);
+        e.handle(b"cafe battery replacement");
+        assert_eq!(e.selected().unwrap().path.file_name().unwrap(), "exact.md");
+        e.handle(b"\r");
+        assert_eq!(e.cur, body.find("Café").unwrap());
+        e.handle(b"\x10batt repl");
+        assert_eq!(e.query, b"batt repl");
+        assert_eq!(e.results.len(), 3);
+        e.handle(b"\x1b");
+        assert_eq!(e.cur, body.find("Café").unwrap());
+        assert!(!e.in_list);
+    }
+
+    #[test]
+    fn search_refresh_preserves_selection_and_rechecks_stale_hit() {
+        let mut e = folder("refresh-search", &[("a.md", "battery"), ("b.md", "battery")]);
+        e.handle(b"battery\x1b[B");
+        let selected = e.selected().unwrap().path.clone();
+        let other = e.dir.as_ref().unwrap().join("c.md");
+        fs::write(other, "battery").unwrap();
+        assert!(e.on_disk_change());
+        assert_eq!(e.selected().unwrap().path, selected);
+        fs::write(&selected, "changed").unwrap();
+        e.handle(b"\r");
+        assert!(e.in_list);
+        assert!(e.notice.is_some());
+        assert_eq!(e.results.len(), 2);
+    }
+
+    #[test]
+    fn failed_save_keeps_draft_when_switching_or_creating() {
+        let mut e = folder("failed-switch", &[("a.md", "a"), ("b.md", "b")]);
+        e.handle(b"\r draft");
+        let path = e.path.clone().unwrap();
+        let temp = path.with_file_name(format!(".{}.tmp", path.file_name().unwrap().to_string_lossy()));
+        fs::create_dir(temp).unwrap();
+        e.handle(b"\x10\r\x0e");
+        assert!(e.in_list && e.dirty);
+        assert_eq!(e.path, Some(path));
+        assert!(s(&e).contains("draft"));
+        assert_eq!(e.notice.as_deref(), Some(SAVE_FAILED));
+        e.handle(b"\x1b");
+        assert!(!e.in_list);
+    }
+
+    #[test]
+    fn disappeared_note_keeps_current_draft() {
+        let mut e = folder("stale-open", &[("a.md", "a"), ("b.md", "b")]);
+        e.handle(b"\r\x10");
+        let current = e.path.clone();
+        fs::remove_file(&e.selected().unwrap().path).unwrap();
+        e.handle(b"\r");
+        assert!(e.in_list && e.notice.is_some());
+        assert_eq!(e.path, current);
+    }
+
 }

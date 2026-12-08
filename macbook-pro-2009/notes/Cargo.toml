@@ -4,8 +4,13 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+argon2 = "0.5.3"
+getrandom = "0.4"
+subtle = "2.6"
+tempfile = "3.27"
 dlmalloc = { version = "0.2.14", features = ["global"] }
 fontdue = "0.9.5"
+unicode-normalization = "0.1.26"
 libc = "0.2"
 ttf-parser = { version = "0.25", default-features = false, features = ["std", "opentype-layout"] }
 

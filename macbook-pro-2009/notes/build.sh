@@ -5,7 +5,7 @@
 #   ./build.sh --install       also copy it to the stick and make it the default boot entry
 #
 # STICK defaults to the udisks mount point of the ARCH_202612 stick; FONT picks the built-in .ttf
-# (default Noto Serif). Needs `rustup target add x86_64-unknown-linux-musl`.
+# (default Literata Regular). Needs `rustup target add x86_64-unknown-linux-musl`.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 stick=${STICK:-/run/media/$USER/ARCH_202612}
