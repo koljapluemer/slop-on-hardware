@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>notes-switcher · wireframes</title>
+<style>
+  :root { --bg: #f2f1ee; --card: #fff; --line: #d9d7d2; --mute: #6b6860; --txt: #1b1a18; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--txt); }
+  header { position: sticky; top: 0; z-index: 2; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+    padding: 10px 20px; background: rgba(242,241,238,.92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 15px; margin: 0 auto 0 0; font-weight: 600; }
+  header label { display: flex; gap: 6px; align-items: center; color: var(--mute); cursor: pointer; user-select: none; }
+  header select { font: inherit; }
+  main { display: grid; gap: 20px; padding: 20px; grid-template-columns: repeat(var(--cols, auto-fill), minmax(min(100%, var(--minw, 460px)), 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+  .card .hd { display: flex; align-items: baseline; gap: 10px; padding: 10px 14px 4px; }
+  .card h2 { font-size: 15px; margin: 0; }
+  .card .why { color: var(--mute); padding: 0 14px 10px; margin: 0; min-height: 1.45em; }
+  .card .tools { margin-left: auto; display: flex; gap: 4px; }
+  .card button, .ov button { font: 12px system-ui; border: 1px solid var(--line); background: #fff; border-radius: 4px; padding: 2px 8px; cursor: pointer; color: var(--mute); }
+  .card button:hover, .ov button:hover { color: var(--txt); border-color: var(--mute); }
+  .art { border-top: 1px solid var(--line); cursor: zoom-in; line-height: 0; }
+  .art svg { width: 100%; height: auto; display: block; }
+  .warn { color: #a3520a; font: 12px ui-monospace, monospace; padding: 6px 14px; border-top: 1px dashed var(--line); white-space: pre-wrap; }
+  body.noanno .anno { display: none; }
+  .ov { position: fixed; inset: 0; z-index: 5; background: rgba(30,28,25,.86); display: none; flex-direction: column; padding: 16px; gap: 10px; }
+  .ov.on { display: flex; }
+  .ov .bar { display: flex; gap: 12px; align-items: center; color: #eee; }
+  .ov .bar b { margin-right: auto; }
+  .ov .stage { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; }
+  .ov .stage svg { max-width: 100%; max-height: 100%; width: auto; height: auto; background: #fff; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>notes-switcher</h1>
+  <label><input type="checkbox" id="anno" checked> annotations</label>
+  <label><input type="checkbox" id="sketch" checked> sketchy</label>
+  <label>columns <select id="cols"><option value="">auto</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+</header>
+<main id="grid"></main>
+<div class="ov" id="ov"><div class="bar"><b id="ovt"></b><span>← → to switch · Esc to close</span><button id="ovx">close</button></div><div class="stage" id="ovs"></div></div>
+<script>/* wireframe-this: tiny wireframe DSL -> sketchy SVG. Works in browser (window.WF) and Node (require). */
+(function (root) {
+  'use strict';
+  const INK = '#111', COLORS = { r: '#d0201a', b: '#1a5fd0' };
+  const FONT = "'Comic Neue','Comic Sans MS','Chalkboard SE','Patrick Hand','Segoe Print','Bradley Hand',sans-serif";
+  const SIZES = { h1: 32, h2: 24, h3: 19, sm: 12, xs: 10 };
+  const LOREM = 'lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim ad minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat'.split(' ');
+
+  // command -> minimum number of numeric args
+  const ARITY = {
+    rect: 4, ellipse: 4, circle: 3, line: 4, arrow: 4, pen: 4, text: 2, lorem: 3, para: 3,
+    img: 4, btn: 4, input: 4, check: 2, radio: 2, toggle: 2, icon: 2, avatar: 3, nav: 3,
+    list: 4, card: 4, table: 4, hr: 3, vr: 3, win: 4, phone: 4, note: 2,
+  };
+
+  // ---------- parsing ----------
+  function tok(line) {
+    const out = []; let i = 0;
+    while (i < line.length) {
+      const c = line[i];
+      if (c === ' ' || c === '\t') { i++; continue; }
+      if (c === '#') break;
+      if (c === '"') {
+        let j = i + 1, s = '';
+        while (j < line.length && line[j] !== '"') {
+          if (line[j] === '\\') { s += line[j + 1] === 'n' ? '\n' : line[j + 1]; j += 2; continue; }
+          s += line[j++];
+        }
+        out.push({ s }); i = j + 1; continue;
+      }
+      let j = i; while (j < line.length && !/\s/.test(line[j])) j++;
+      out.push(line.slice(i, j)); i = j;
+    }
+    return out;
+  }
+
+  function parse(src) {
+    const opts = []; let cur = null, dw = 1200, dh = 800;
+    src.split(/\r?\n/).forEach((raw, k) => {
+      const line = raw.trim(); if (!line) return;
+      if (line.startsWith('===')) {
+        const [t, ...r] = line.slice(3).split('|');
+        cur = { title: t.trim() || 'Option ' + (opts.length + 1), why: r.join('|').trim(), w: dw, h: dh, cmds: [] };
+        opts.push(cur); return;
+      }
+      const t = tok(line); if (!t.length) return;
+      let color = null;
+      if (t[0] === '@r' || t[0] === '@b') color = t.shift()[1];
+      const name = t.shift();
+      if (name === 'canvas') {
+        const m = /(\d+)\s*x\s*(\d+)/.exec(t.join(' '));
+        if (m) { if (cur) { cur.w = +m[1]; cur.h = +m[2]; } else { dw = +m[1]; dh = +m[2]; } }
+        return;
+      }
+      if (!cur) { cur = { title: 'Option 1', why: '', w: dw, h: dh, cmds: [] }; opts.push(cur); }
+      const c = { name, color, n: [], s: [], f: [], to: null, ln: k + 1 };
+      for (let i = 0; i < t.length; i++) {
+        const x = t[i];
+        if (typeof x === 'object') c.s.push(x.s);
+        else if (x === '->') { c.to = [+t[i + 1], +t[i + 2]]; i += 2; }
+        else if (/^-?\d+(\.\d+)?$/.test(x)) c.n.push(+x);
+        else c.f.push(x);
+      }
+      cur.cmds.push(c);
+    });
+    return opts;
+  }
+
+  // ---------- drawing helpers ----------
+  const f = (v) => Math.round(v * 10) / 10;
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  function rng(seed) {
+    let s = (seed >>> 0) || 1;
+    return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+  }
+
+  function smooth(p) {
+    if (p.length < 2) return '';
+    let d = `M${f(p[0][0])} ${f(p[0][1])}`;
+    for (let i = 0; i < p.length - 1; i++) {
+      const p0 = p[i - 1] || p[i], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2] || p2;
+      d += ` C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+    }
+    return d;
+  }
+
+  function Pen(seed, sketch) {
+    const r = rng(seed), J = sketch ? 1.6 : 0;
+    const o = (a) => (r() - 0.5) * 2 * a;
+    const P = {
+      J,
+      line(x1, y1, x2, y2, passes) {
+        const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+        if (!J) return `M${f(x1)} ${f(y1)} L${f(x2)} ${f(y2)}`;
+        const nx = -(y2 - y1) / len, ny = (x2 - x1) / len, j = Math.min(J, len / 8);
+        let d = '';
+        for (let k = 0; k < (passes || 2); k++) {
+          const b = o(Math.min(len / 60 + 0.5, 3)), mx = (x1 + x2) / 2 + nx * b, my = (y1 + y2) / 2 + ny * b;
+          d += `M${f(x1 + o(j))} ${f(y1 + o(j))} Q${f(mx + o(j / 2))} ${f(my + o(j / 2))} ${f(x2 + o(j))} ${f(y2 + o(j))} `;
+        }
+        return d;
+      },
+      rect(x, y, w, h) {
+        return P.line(x, y, x + w, y) + P.line(x + w, y, x + w, y + h) + P.line(x + w, y + h, x, y + h) + P.line(x, y + h, x, y);
+      },
+      ellipse(x, y, w, h) {
+        const cx = x + w / 2, cy = y + h / 2, rx = w / 2, ry = h / 2, n = 18, a0 = r() * Math.PI * 2;
+        const sweep = Math.PI * 2 + (J ? 0.35 : 0), pts = [];
+        for (let i = 0; i <= n; i++) {
+          const a = a0 + (sweep * i) / n, k = J ? 1 + o(0.03) : 1;
+          pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
+        }
+        return smooth(pts) + (J ? '' : 'Z');
+      },
+      curve(pts) { return smooth(J ? pts.map(([a, b]) => [a + o(J / 2), b + o(J / 2)]) : pts); },
+      squiggle(x, y, w) {
+        const pts = []; let i = 0;
+        for (let px = x; px < x + w; px += 9, i++) pts.push([px, y + (i % 2 ? -2.2 : 2.2) + o(0.6)]);
+        pts.push([x + w, y]);
+        return smooth(pts);
+      },
+      head(x1, y1, x2, y2, s) {
+        const a = Math.atan2(y2 - y1, x2 - x1), L = s || 12, sp = 0.45;
+        return P.line(x2, y2, x2 - L * Math.cos(a - sp), y2 - L * Math.sin(a - sp), 1) +
+          P.line(x2, y2, x2 - L * Math.cos(a + sp), y2 - L * Math.sin(a + sp), 1);
+      },
+      rand: r,
+    };
+    return P;
+  }
+
+  // ---------- render ----------
+  function render(opt, idx, cfg) {
+    cfg = cfg || {};
+    const sketch = cfg.sketch !== false, W = opt.w, H = opt.h, warn = [];
+    const P = Pen(1234 + idx * 7919, sketch);
+    const ink = [], anno = [], defs = [];
+    let clipN = 0;
+
+    for (const c of opt.cmds) {
+      const need = ARITY[c.name];
+      if (need === undefined) { warn.push(`line ${c.ln}: unknown command "${c.name}"`); continue; }
+      if (c.n.length < need) { warn.push(`line ${c.ln}: "${c.name}" needs ${need} numbers, got ${c.n.length}`); continue; }
+      const col = c.color ? COLORS[c.color] : INK;
+      const out = c.color ? anno : ink;
+      const has = (x) => c.f.includes(x);
+      const sw = has('thick') ? 2.6 : has('thin') ? 0.8 : 1.4;
+      const dash = has('dash') ? ' stroke-dasharray="7 5"' : '';
+      const path = (d, w) => out.push(`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w || sw}" stroke-linecap="round" stroke-linejoin="round"${dash}/>`);
+      const text = (x, y, s, o) => {
+        o = o || {};
+        const size = o.size || SIZES[c.f.find((k) => SIZES[k])] || 16;
+        const anchor = o.anchor || (has('c') ? 'middle' : has('r') ? 'end' : 'start');
+        const weight = o.bold || has('b') || /^h[12]$/.test(c.f.find((k) => SIZES[k]) || '') ? ' font-weight="bold"' : '';
+        const lines = String(s).split('\n');
+        const base = o.mid ? y - ((lines.length - 1) * size * 1.25) / 2 + size * 0.35 : y + size * 0.85;
+        const ts = lines.map((l, i) => `<tspan x="${f(x)}" y="${f(base + i * size * 1.25)}">${esc(l)}</tspan>`).join('');
+        out.push(`<text font-family="${FONT}" font-size="${size}" fill="${col}" text-anchor="${anchor}"${weight}>${ts}</text>`);
+      };
+      const tw = (s, size) => Math.max(...String(s).split('\n').map((l) => l.length)) * size * 0.52;
+      const hatch = (shape) => {
+        const id = `c${idx}_${clipN++}`;
+        defs.push(`<clipPath id="${id}">${shape}</clipPath>`);
+        const [x, y, w, h] = c.n; let d = '';
+        for (let t = 0; t < w + h; t += 9) d += P.line(x + t, y - 2, x + t - h - 4, y + h + 2, 1);
+        out.push(`<g clip-path="url(#${id})"><path d="${d}" fill="none" stroke="${col}" stroke-width="0.8" opacity="0.8"/></g>`);
+      };
+      const arrowTo = (x1, y1, x2, y2) => {
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, len = Math.hypot(x2 - x1, y2 - y1) || 1;
+        const bend = Math.min(len * 0.15, 40), cx = mx - ((y2 - y1) / len) * bend, cy = my + ((x2 - x1) / len) * bend;
+        path(P.curve([[x1, y1], [cx, cy], [x2, y2]]));
+        path(P.head(cx, cy, x2, y2), sw);
+      };
+      const [a, b, w, h] = c.n;
+      const label = c.s[0];
+
+      switch (c.name) {
+        case 'rect':
+          if (has('round')) {
+            const rr = Math.min(12, w / 4, h / 4);
+            path(P.curve([[a + rr, b], [a + w - rr, b]]) + P.curve([[a + w, b + rr], [a + w, b + h - rr]]) + P.curve([[a + w - rr, b + h], [a + rr, b + h]]) + P.curve([[a, b + h - rr], [a, b + rr]]) +
+              ` M${f(a + w - rr)} ${f(b)} Q${f(a + w)} ${f(b)} ${f(a + w)} ${f(b + rr)} M${f(a + w)} ${f(b + h - rr)} Q${f(a + w)} ${f(b + h)} ${f(a + w - rr)} ${f(b + h)} M${f(a + rr)} ${f(b + h)} Q${f(a)} ${f(b + h)} ${f(a)} ${f(b + h - rr)} M${f(a)} ${f(b + rr)} Q${f(a)} ${f(b)} ${f(a + rr)} ${f(b)}`);
+          } else path(P.rect(a, b, w, h));
+          if (has('hatch')) hatch(`<rect x="${a}" y="${b}" width="${w}" height="${h}"/>`);
+          if (label) text(a + w / 2, b + h / 2, label, { anchor: 'middle', mid: true });
+          break;
+        case 'ellipse': case 'circle': {
+          const [x, y, ew, eh] = c.name === 'circle' ? [a, b, w, w] : c.n;
+          path(P.ellipse(x, y, ew, eh));
+          if (has('hatch')) { c.n = [x, y, ew, eh]; hatch(`<ellipse cx="${x + ew / 2}" cy="${y + eh / 2}" rx="${ew / 2}" ry="${eh / 2}"/>`); }
+          if (label) text(x + ew / 2, y + eh / 2, label, { anchor: 'middle', mid: true });
+          break;
+        }
+        case 'line': case 'hr': case 'vr': {
+          const [x1, y1, x2, y2] = c.name === 'hr' ? [a, b, a + w, b] : c.name === 'vr' ? [a, b, a, b + w] : c.n;
+          path(P.line(x1, y1, x2, y2, 1));
+          break;
+        }
+        case 'arrow':
+          path(P.line(a, b, w, h, 1)); path(P.head(a, b, w, h));
+          break;
+        case 'pen': {
+          const pts = []; for (let i = 0; i + 1 < c.n.length; i += 2) pts.push([c.n[i], c.n[i + 1]]);
+          path(P.curve(pts));
+          if (has('arrow')) path(P.head(...pts[pts.length - 2], ...pts[pts.length - 1]));
+          break;
+        }
+        case 'text':
+          text(a, b, label != null ? label : 'Text');
+          break;
+        case 'lorem': {
+          const n = c.n[3] || 3;
+          for (let i = 0; i < n; i++) path(P.squiggle(a, b + 6 + i * 16, i === n - 1 && n > 1 ? w * 0.6 : w), 1.1);
+          break;
+        }
+        case 'para': {
+          const n = c.n[3] || 3, size = SIZES[c.f.find((k) => SIZES[k])] || 14, per = Math.max(1, Math.floor(w / (size * 0.52)));
+          let wi = 0; const lines = [];
+          for (let i = 0; i < n; i++) {
+            let l = '';
+            while (true) { const nx = LOREM[wi % LOREM.length]; if ((l + ' ' + nx).trim().length > per) break; l = (l + ' ' + nx).trim(); wi++; }
+            lines.push(i === 0 ? l[0].toUpperCase() + l.slice(1) : l);
+          }
+          text(a, b, lines.join('\n') + '.', { size });
+          break;
+        }
+        case 'img':
+          path(P.rect(a, b, w, h)); path(P.line(a, b, a + w, b + h, 1) + P.line(a + w, b, a, b + h, 1), 1);
+          if (label) text(a + w / 2, b + h + 6, label, { anchor: 'middle', size: 12 });
+          break;
+        case 'btn':
+          path(P.rect(a, b, w, h));
+          if (has('primary') || has('hatch')) hatch(`<rect x="${a}" y="${b}" width="${w}" height="${h}"/>`);
+          text(a + w / 2, b + h / 2, label || 'Button', { anchor: 'middle', mid: true, bold: has('primary'), size: Math.min(16, h * 0.45) });
+          break;
+        case 'input':
+          path(P.rect(a, b, w, h));
+          text(a + 10, b + h / 2, label || '', { mid: true, size: Math.min(14, h * 0.4) });
+          if (has('search')) path(P.ellipse(a + w - h * 0.7, b + h * 0.25, h * 0.35, h * 0.35) + P.line(a + w - h * 0.4, b + h * 0.6, a + w - h * 0.25, b + h * 0.75, 1), 1.2);
+          if (has('select')) path(P.line(a + w - 22, b + h / 2 - 3, a + w - 16, b + h / 2 + 3, 1) + P.line(a + w - 16, b + h / 2 + 3, a + w - 10, b + h / 2 - 3, 1));
+          break;
+        case 'check': case 'radio': {
+          const s = 16;
+          path(c.name === 'check' ? P.rect(a, b, s, s) : P.ellipse(a, b, s, s));
+          if (has('on')) c.name === 'check' ? path(P.line(a + 3, b + 9, a + 7, b + 13, 1) + P.line(a + 7, b + 13, a + 14, b + 2, 1), 2) : path(P.ellipse(a + 4, b + 4, 8, 8), 3);
+          if (label) text(a + s + 8, b + s / 2, label, { mid: true, size: 14 });
+          break;
+        }
+        case 'toggle':
+          path(P.ellipse(a, b, 40, 22));
+          path(P.ellipse(has('on') ? a + 21 : a + 3, b + 3, 16, 16), 2);
+          if (label) text(a + 50, b + 11, label, { mid: true, size: 14 });
+          break;
+        case 'icon': {
+          const s = w || 20;
+          path(P.ellipse(a, b, s, s)); path(P.line(a + s * 0.3, b + s * 0.5, a + s * 0.7, b + s * 0.5, 1) + P.line(a + s * 0.5, b + s * 0.3, a + s * 0.5, b + s * 0.7, 1), 1);
+          if (label) text(a + s / 2, b + s + 4, label, { anchor: 'middle', size: 11 });
+          break;
+        }
+        case 'avatar': {
+          const s = w;
+          path(P.ellipse(a, b, s, s));
+          path(P.ellipse(a + s * 0.35, b + s * 0.2, s * 0.3, s * 0.3), 1.1);
+          path(P.curve([[a + s * 0.18, b + s * 0.82], [a + s * 0.5, b + s * 0.55], [a + s * 0.82, b + s * 0.82]]), 1.1);
+          break;
+        }
+        case 'nav': {
+          const items = (label || 'Home,Products,About,Contact').split(','), h2 = c.n[3] || 40, x0 = a;
+          if (has('box')) path(P.rect(a, b, w, h2));
+          const vertical = has('v'), step = vertical ? 36 : 0;
+          let x = x0 + 16;
+          items.forEach((it, i) => {
+            const t = it.trim();
+            if (vertical) {
+              const y = b + 18 + i * step;
+              text(a + 16, y, t, { mid: true, size: 15, bold: i === 0 });
+              if (i === 0) path(P.line(a + 4, y - 10, a + 4, y + 10, 1), 3);
+            } else {
+              text(x, b + h2 / 2, t, { mid: true, size: 15, bold: i === 0 });
+              if (i === 0) path(P.line(x, b + h2 / 2 + 12, x + tw(t, 15), b + h2 / 2 + 12, 1), 2);
+              x += tw(t, 15) + 32;
+            }
+          });
+          break;
+        }
+        case 'list': {
+          const n = c.n[4] || 5, rh = h / n;
+          for (let i = 0; i < n; i++) {
+            const y = b + i * rh, av = Math.min(rh * 0.6, 44);
+            if (!has('noavatar')) path(P.ellipse(a + 8, y + (rh - av) / 2, av, av), 1.2);
+            const tx = has('noavatar') ? a + 8 : a + av + 20;
+            path(P.squiggle(tx, y + rh * 0.38, (w - (tx - a)) * 0.5), 1.6);
+            path(P.squiggle(tx, y + rh * 0.66, (w - (tx - a)) * 0.8), 1);
+            if (i < n - 1) path(P.line(a, y + rh, a + w, y + rh, 1), 0.8);
+          }
+          if (has('box')) path(P.rect(a, b, w, h));
+          break;
+        }
+        case 'card': {
+          path(P.rect(a, b, w, h));
+          const ih = has('noimg') ? 0 : h * 0.5;
+          if (ih) path(P.rect(a + 10, b + 10, w - 20, ih - 10) + P.line(a + 10, b + 10, a + w - 10, b + ih, 1) + P.line(a + w - 10, b + 10, a + 10, b + ih, 1), 1);
+          if (label) text(a + 12, b + ih + 12, label, { size: 17, bold: true });
+          else path(P.squiggle(a + 12, b + ih + 22, w * 0.5), 2.2);
+          const ly = b + ih + 44, room = Math.floor((b + h - ly - 8) / 16);
+          for (let i = 0; i < Math.min(3, room); i++) path(P.squiggle(a + 12, ly + i * 16, i === Math.min(3, room) - 1 ? (w - 24) * 0.6 : w - 24), 1);
+          break;
+        }
+        case 'table': {
+          const rows = c.n[4] || 5, cols = c.n[5] || 4, rh = h / rows, cw = w / cols;
+          const heads = label ? label.split(',') : null;
+          path(P.rect(a, b, w, h));
+          for (let i = 1; i < rows; i++) path(P.line(a, b + i * rh, a + w, b + i * rh, 1), i === 1 ? 1.6 : 0.8);
+          if (!has('nocols')) for (let j = 1; j < cols; j++) path(P.line(a + j * cw, b, a + j * cw, b + h, 1), 0.8);
+          for (let j = 0; j < cols; j++) {
+            if (heads && heads[j]) text(a + j * cw + 10, b + rh / 2, heads[j].trim(), { mid: true, size: 14, bold: true });
+            else path(P.squiggle(a + j * cw + 10, b + rh / 2, cw * 0.5), 2);
+            for (let i = 1; i < rows; i++) path(P.squiggle(a + j * cw + 10, b + i * rh + rh / 2, cw * (0.35 + P.rand() * 0.4)), 1);
+          }
+          break;
+        }
+        case 'win': {
+          path(P.rect(a, b, w, h), 1.8); path(P.line(a, b + 32, a + w, b + 32, 1));
+          for (let i = 0; i < 3; i++) path(P.ellipse(a + 12 + i * 18, b + 10, 11, 11), 1);
+          if (has('url')) path(P.rect(a + 80, b + 7, Math.min(w - 100, 500), 18), 1);
+          if (label) text(has('url') ? a + 90 : a + w / 2, b + 16, label, { mid: true, size: 13, anchor: has('url') ? 'start' : 'middle' });
+          break;
+        }
+        case 'phone': {
+          const rr = 28;
+          path(P.curve([[a + rr, b], [a + w - rr, b]]) + P.curve([[a + w, b + rr], [a + w, b + h - rr]]) + P.curve([[a + w - rr, b + h], [a + rr, b + h]]) + P.curve([[a, b + h - rr], [a, b + rr]]) +
+            ` M${f(a + w - rr)} ${f(b)} Q${f(a + w)} ${f(b)} ${f(a + w)} ${f(b + rr)} M${f(a + w)} ${f(b + h - rr)} Q${f(a + w)} ${f(b + h)} ${f(a + w - rr)} ${f(b + h)} M${f(a + rr)} ${f(b + h)} Q${f(a)} ${f(b + h)} ${f(a)} ${f(b + h - rr)} M${f(a)} ${f(b + rr)} Q${f(a)} ${f(b)} ${f(a + rr)} ${f(b)}`, 2);
+          path(P.rect(a + w / 2 - 30, b + 10, 60, 10), 1);
+          break;
+        }
+        case 'note': {
+          const s = label || '', size = SIZES[c.f.find((k) => SIZES[k])] || 15;
+          text(a, b, s, { size });
+          if (c.to) {
+            const bw = tw(s, size), bh = s.split('\n').length * size * 1.25;
+            const [tx, ty] = c.to;
+            const sx = Math.max(a - 4, Math.min(tx, a + bw + 4)), sy = Math.max(b - 4, Math.min(ty, b + bh + 4));
+            arrowTo(sx, sy, tx, ty);
+          }
+          break;
+        }
+      }
+      if (c.to && c.name !== 'note') { const [x, y] = [a + (w || 0), b + (h || 0) / 2]; arrowTo(x, y, c.to[0], c.to[1]); }
+      if (a < -5 || b < -5 || a > W || b > H) warn.push(`line ${c.ln}: "${c.name}" at ${a},${b} is outside ${W}x${H}`);
+      else if (w > 0 && h > 0 && /^(rect|ellipse|img|btn|input|list|card|table|win|phone)$/.test(c.name) && (a + w > W + 5 || b + h > H + 5))
+        warn.push(`line ${c.ln}: "${c.name}" overflows ${W}x${H} (ends at ${a + w},${b + h})`);
+    }
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">` +
+      (defs.length ? `<defs>${defs.join('')}</defs>` : '') +
+      `<rect width="${W}" height="${H}" fill="#fff"/><g class="ink">${ink.join('')}</g><g class="anno">${anno.join('')}</g></svg>`;
+    return { svg, warn: [...new Set(warn)] };
+  }
+
+  const WF = { parse, render, COMMANDS: Object.keys(ARITY) };
+  if (typeof module !== 'undefined' && module.exports) module.exports = WF; else root.WF = WF;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>window.WF_SRC = "canvas 1200x800\n=== A: Full-screen excerpts | Search takes over the writing surface\ninput 278 72 644 48 \"batt repl\" search\ntext 302 151 \"… check the battery replacement guide before ordering.\" h3 b\ntext 302 184 \"The connector looks different on the earlier models.\"\nrect 278 132 644 94 thick\nhr 278 242 644\ntext 302 268 \"… budget for a battery replacement in January.\" h3\ntext 302 301 \"Try another charger first.\"\nhr 278 348 644\ntext 302 374 \"… battery health dropped again after the update.\" h3\ntext 302 407 \"Replaced the charger last winter.\"\nhr 278 454 644\nhr 278 704 644\ntext 278 727 \"↑ ↓ MOVE     ENTER OPEN     ESC BACK\" sm\n@r note 30 55 \"Ctrl+P focuses search\" -> 278 96\n@r note 946 169 \"Selected excerpt\\nuses inverse colors\" -> 922 176\n@b note 302 508 \"Empty query shows recent excerpts.\"\n=== B: Search and preview | Browse passages alongside a full note preview\ninput 48 72 412 48 \"batt repl\" search\nrect 48 144 412 92 thick\ntext 66 165 \"… battery replacement guide …\" h3 b\ntext 66 196 \"The connector looks different …\" sm\nhr 48 252 412\ntext 66 276 \"… battery replacement in January.\" h3\ntext 66 306 \"Try another charger first.\" sm\nhr 48 344 412\ntext 66 368 \"… battery health dropped again …\" h3\ntext 66 398 \"Replaced the charger last winter.\" sm\nvr 492 72 604\nlorem 540 122 564 4\ntext 540 279 \"Check the battery replacement guide\" h2 b\ntext 540 320 \"before ordering. The connector looks\" h2\ntext 540 361 \"different on the earlier models.\" h2\nlorem 540 448 564 4\nhr 48 704 1104\ntext 48 727 \"↑ ↓ PREVIEW     ENTER OPEN     ESC BACK\" sm\n@r note 560 64 \"Arrows update the preview at the match.\" -> 540 279\n@r note 540 610 \"Enter opens this passage for editing.\"\n=== C: Bottom drawer | Search slides in below the current draft\ntext 278 92 \"The display comes up cleanly now.\" h2\ntext 278 137 \"I still need to try it on battery power.\" h2\nlorem 278 211 644 3\ntext 278 330 \"Next time, bring the spare charger.\" h2\nline 701 332 701 364 thick\nhr 48 426 1104\ninput 278 448 644 44 \"batt repl\" search\nrect 278 510 644 55 thick\ntext 296 527 \"… check the battery replacement guide before ordering.\" h3 b\nhr 278 577 644\ntext 296 593 \"… budget for a battery replacement in January.\" h3\nhr 278 631 644\ntext 296 647 \"… battery health dropped again after the update.\" h3\nhr 278 704 644\ntext 278 727 \"↑ ↓ MOVE     ENTER OPEN     ESC BACK\" sm\n@r note 928 315 \"Current draft stays visible.\" -> 706 347\n@r note 36 453 \"Search gets focus\\nwhen drawer opens.\" -> 278 470\n";</script>
+<script>
+(function () {
+  const src = window.WF_SRC;
+  const opts = WF.parse(src);
+  const grid = document.getElementById('grid'), ov = document.getElementById('ov');
+  let rendered = [], cur = -1;
+  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'wireframe';
+
+  function draw() {
+    const sketch = document.getElementById('sketch').checked;
+    rendered = opts.map((o, i) => WF.render(o, i, { sketch }));
+    grid.innerHTML = '';
+    opts.forEach((o, i) => {
+      const r = rendered[i], el = document.createElement('section');
+      el.className = 'card';
+      el.innerHTML = `<div class="hd"><h2></h2><div class="tools"><button data-a="svg">SVG</button><button data-a="png">PNG</button></div></div><p class="why"></p><div class="art">${r.svg}</div>` +
+        (r.warn.length ? `<div class="warn"></div>` : '');
+      el.querySelector('h2').textContent = o.title;
+      el.querySelector('.why').textContent = o.why;
+      if (r.warn.length) el.querySelector('.warn').textContent = r.warn.join('\n');
+      el.querySelector('.art').onclick = () => open(i);
+      el.querySelector('[data-a=svg]').onclick = () => save(i, 'svg');
+      el.querySelector('[data-a=png]').onclick = () => save(i, 'png');
+      grid.appendChild(el);
+    });
+    if (cur >= 0) open(cur);
+  }
+
+  function exportSvg(i) {
+    let s = rendered[i].svg;
+    if (!document.getElementById('anno').checked) s = s.replace(/<g class="anno">[\s\S]*<\/g><\/svg>$/, '</svg>');
+    return s;
+  }
+  function dl(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+  function save(i, kind) {
+    const name = String.fromCharCode(97 + i) + '-' + slug(opts[i].title), s = exportSvg(i);
+    if (kind === 'svg') return dl(name + '.svg', new Blob([s], { type: 'image/svg+xml' }));
+    const img = new Image(), o = opts[i];
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = o.w * 2; c.height = o.h * 2;
+      const g = c.getContext('2d'); g.scale(2, 2); g.drawImage(img, 0, 0, o.w, o.h);
+      c.toBlob((b) => dl(name + '.png', b));
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+  }
+
+  function open(i) {
+    cur = i; ov.classList.add('on');
+    document.getElementById('ovt').textContent = opts[i].title + (opts[i].why ? ' — ' + opts[i].why : '');
+    document.getElementById('ovs').innerHTML = rendered[i].svg;
+  }
+  function close() { cur = -1; ov.classList.remove('on'); }
+  document.getElementById('ovx').onclick = close;
+  ov.onclick = (e) => { if (e.target === ov || e.target.id === 'ovs') close(); };
+  addEventListener('keydown', (e) => {
+    if (cur < 0) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowRight') open((cur + 1) % opts.length);
+    if (e.key === 'ArrowLeft') open((cur - 1 + opts.length) % opts.length);
+  });
+  document.getElementById('anno').onchange = (e) => document.body.classList.toggle('noanno', !e.target.checked);
+  document.getElementById('sketch').onchange = draw;
+  document.getElementById('cols').onchange = (e) => {
+    grid.style.setProperty('--cols', e.target.value || 'auto-fill');
+    grid.style.setProperty('--minw', e.target.value ? '0px' : '460px');
+  };
+  draw();
+})();
+</script>
+</body>
+</html>

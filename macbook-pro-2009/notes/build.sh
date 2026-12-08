@@ -39,15 +39,17 @@ install -m 755 "$here/init" "$root/init"
 echo "built $out/initramfs-notes.img for $kver ($(du -h "$out/initramfs-notes.img" | cut -f1))"
 
 [ "${1:-}" = --install ] || exit 0
-mkdir -p "$stick/notes"
-cp "$out/initramfs-notes.img" "$stick/notes/initramfs-notes.img"
+# /notes holds the notes themselves now; the boot image lives in /notes-boot
+mkdir -p "$stick/notes-boot"
+cp "$out/initramfs-notes.img" "$stick/notes-boot/initramfs-notes.img"
 cat >"$stick/loader/entries/00-notes.conf" <<EOF
 title    notes
 sort-key 00
 linux    /arch/boot/x86_64/vmlinuz-linux
-initrd   /notes/initramfs-notes.img
+initrd   /notes-boot/initramfs-notes.img
 options  quiet loglevel=3 vt.global_cursor_default=0 consoleblank=0
 EOF
 sed -i -e 's/^default .*/default 00-notes.conf/' -e 's/^timeout .*/timeout 2/' "$stick/loader/loader.conf"
+rm -f "$stick/notes/initramfs-notes.img"   # where versions before the notes folder put it
 sync
 echo "installed to $stick; notes is now the default boot entry"

@@ -1,19 +1,27 @@
-//! notes: one plain-text file, sepia page, nothing else.
+//! notes: a folder of plain-text notes, sepia page, nothing else.
 //! Draws straight to /dev/fb0, reads keys from the tty in raw mode.
 //!
-//!   notes FILE                  edit FILE (autosaves ~1 s after you stop typing)
+//!   notes DIR                   notes are DIR/*.md and *.txt, one per file (autosaves ~1 s
+//!                               after you stop typing); starts in the most recent one
 //!   notes -n                    no storage: edit in RAM, show a warning
-//!   notes --shot OUT.ppm FILE   render FILE to a 1280x800 image and exit (for testing)
+//!   notes --shot OUT.ppm PATH   render a file, or a folder's list, to a 1280x800 image and exit
 //!
 //! Keys: arrows, Home/End (fn+arrows), PgUp/PgDn, Backspace, fn+Backspace (delete),
-//!       Alt+Backspace / Ctrl+W (delete word), Ctrl+S (save), Ctrl+Q (save and power off).
+//!       Alt+Backspace / Ctrl+W (delete word), Ctrl+S (save), Esc (list of notes, and back),
+//!       Ctrl+N (new note), Ctrl+Q (save and power off). In the list: Enter opens,
+//!       fn+Backspace deletes (after Enter to confirm).
+//!
+//! Other programs (Syncthing) may change the folder at any time: the list follows it, and the
+//! open note reloads when it changes on disk. If it changed while you had unsaved typing, the
+//! other version is kept as a `.sync-conflict-` copy before yours is saved.
 
 use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 #[global_allocator]
 static ALLOC: dlmalloc::GlobalDlmalloc = dlmalloc::GlobalDlmalloc;
@@ -27,6 +35,7 @@ const COL_MAX: i32 = 740; // text column width in px
 const BG: u32 = 0xF3EAD3;
 const FG: u32 = 0x2B2520;
 const MUTED: u32 = 0xA89880;
+const SEL: u32 = 0xE8DCC0; // selected row in the list
 
 // ---- font -------------------------------------------------------------------
 struct Glyph {
@@ -186,8 +195,8 @@ impl Canvas {
         }
     }
 
-    /// draw s up to its first newline, baseline at `base`
-    fn draw_text(&mut self, s: &[u8], x0: i32, base: i32, col: u32) {
+    /// draw s up to its first newline, baseline at `base`; returns the x where it ended
+    fn draw_text(&mut self, s: &[u8], x0: i32, base: i32, col: u32) -> i32 {
         let mut x = x0 as f32;
         let mut prev = '\0';
         let mut i = 0;
@@ -206,17 +215,212 @@ impl Canvas {
             x += adv - kern;
             prev = c;
         }
+        (x + 0.5) as i32
+    }
+
+    fn width(&mut self, s: &[u8]) -> i32 {
+        let (mut x, mut prev) = (0.0, '\0');
+        let mut i = 0;
+        while i < s.len() {
+            let (c, len) = dec(s, i);
+            x += self.font.step(prev, c);
+            prev = c;
+            i += len;
+        }
+        (x + 0.5) as i32
+    }
+
+    /// like draw_text, but at most `maxw` wide: longer text ends in an ellipsis
+    fn draw_clipped(&mut self, s: &[u8], x0: i32, base: i32, col: u32, maxw: i32) -> i32 {
+        let ellw = self.font.glyph('\u{2026}').adv;
+        let (mut x, mut prev, mut i, mut cut) = (0.0, '\0', 0, None);
+        while i < s.len() {
+            let (c, len) = dec(s, i);
+            if c == '\n' {
+                break;
+            }
+            x += self.font.step(prev, c);
+            if cut.is_none() && x > maxw as f32 - ellw {
+                cut = Some(i);
+            }
+            if x > maxw as f32 {
+                let end = self.draw_text(&s[..cut.unwrap_or(i)], x0, base, col);
+                self.draw_glyph('\u{2026}', end, base, col);
+                return end + ellw as i32;
+            }
+            prev = c;
+            i += len;
+        }
+        self.draw_text(s, x0, base, col)
     }
 }
 
+// ---- keys -------------------------------------------------------------------
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Key {
+    Byte(u8), // printable byte, possibly part of a UTF-8 sequence
+    Enter,
+    Tab,
+    Bksp,
+    Del,
+    WordBack,
+    Up,
+    Down,
+    Left,
+    Right,
+    Home,
+    End,
+    PgUp,
+    PgDn,
+    Esc,
+    Save,
+    New,
+    Quit,
+}
+
+/// what the Linux console sends, as keys; a lone ESC at the end of a read is the Esc key
+fn keys(b: &[u8]) -> Vec<Key> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < b.len() {
+        let c = b[i];
+        i += 1;
+        if c == 0x1b {
+            match b.get(i) {
+                None => out.push(Key::Esc),
+                Some(0x7f) => {
+                    out.push(Key::WordBack); // Alt+Backspace
+                    i += 1;
+                }
+                Some(b'[') | Some(b'O') => {
+                    i += 1;
+                    if b.get(i) == Some(&b'[') {
+                        i += 2; // console F1-F5: ESC [ [ X
+                        continue;
+                    }
+                    let mut num = 0;
+                    while i < b.len() && (b[i].is_ascii_digit() || b[i] == b';') {
+                        num = if b[i] == b';' { 0 } else { num * 10 + (b[i] - b'0') as u32 };
+                        i += 1;
+                    }
+                    let Some(&f) = b.get(i) else { break };
+                    i += 1;
+                    out.push(match (f, num) {
+                        (b'A', _) => Key::Up,
+                        (b'B', _) => Key::Down,
+                        (b'C', _) => Key::Right,
+                        (b'D', _) => Key::Left,
+                        (b'H', _) | (b'~', 1 | 7) => Key::Home,
+                        (b'F', _) | (b'~', 4 | 8) => Key::End,
+                        (b'~', 3) => Key::Del,
+                        (b'~', 5) => Key::PgUp,
+                        (b'~', 6) => Key::PgDn,
+                        _ => continue,
+                    });
+                }
+                Some(_) => {} // Alt+key: the key alone
+            }
+            continue;
+        }
+        out.push(match c {
+            0x7f | 0x08 => Key::Bksp,
+            b'\r' | b'\n' => Key::Enter,
+            b'\t' => Key::Tab,
+            0x0e => Key::New,      // Ctrl+N
+            0x11 => Key::Quit,     // Ctrl+Q
+            0x13 => Key::Save,     // Ctrl+S
+            0x17 => Key::WordBack, // Ctrl+W
+            c if c >= 0x20 => Key::Byte(c),
+            _ => continue,
+        });
+    }
+    out
+}
+
+// ---- folder -----------------------------------------------------------------
+struct Entry {
+    path: PathBuf,
+    title: String,
+    conflict: bool,
+    mtime: SystemTime,
+}
+
+/// what identifies a file version for us: replaced (rename), rewritten or resized means changed
+type Stamp = (u64, i64, i64, u64);
+
+fn stamp(p: &Path) -> Option<Stamp> {
+    use std::os::unix::fs::MetadataExt;
+    fs::metadata(p).ok().map(|m| (m.ino(), m.mtime(), m.mtime_nsec(), m.size()))
+}
+
+/// notes are visible *.md / *.txt; dotfiles are temp files (ours and Syncthing's)
+fn is_note(name: &str) -> bool {
+    !name.starts_with('.') && (name.ends_with(".md") || name.ends_with(".txt"))
+}
+
+/// first non-blank line, without a leading markdown '#'
+fn title_of(t: &[u8]) -> String {
+    for line in t.split(|&c| c == b'\n') {
+        let l = String::from_utf8_lossy(line);
+        let l = l.trim().trim_start_matches('#').trim();
+        if !l.is_empty() {
+            return l.to_string();
+        }
+    }
+    String::new()
+}
+
+/// (year, month, day, hour, minute, second) in UTC
+fn utc(secs: i64) -> (i64, i64, i64, i64, i64, i64) {
+    let (days, rem) = (secs.div_euclid(86400), secs.rem_euclid(86400));
+    let z = days + 719468; // days_from_civil, inverted (H. Hinnant)
+    let era = z.div_euclid(146097);
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + (m <= 2) as i64;
+    (y, m, d, rem / 3600, rem / 60 % 60, rem % 60)
+}
+
+fn now_secs() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+}
+
+/// DIR/YYYYMMDDHHMM.md (zettelkasten id, UTC), with -2, -3, .. if taken
+fn new_note_path(dir: &Path) -> PathBuf {
+    let (y, mo, d, h, mi, _) = utc(now_secs());
+    let id = format!("{y:04}{mo:02}{d:02}{h:02}{mi:02}");
+    let mut p = dir.join(format!("{id}.md"));
+    let mut k = 2;
+    while p.exists() {
+        p = dir.join(format!("{id}-{k}.md"));
+        k += 1;
+    }
+    p
+}
+
+/// NAME.sync-conflict-YYYYMMDD-HHMMSS-mac.EXT, the way Syncthing names its own
+fn conflict_path(p: &Path) -> PathBuf {
+    let (y, mo, d, h, mi, s) = utc(now_secs());
+    let stem = p.file_stem().unwrap_or_default().to_string_lossy();
+    let ext = p.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+    p.with_file_name(format!("{stem}.sync-conflict-{y:04}{mo:02}{d:02}-{h:02}{mi:02}{s:02}-mac{ext}"))
+}
+
 // ---- editor -----------------------------------------------------------------
+const SAVE_FAILED: &str = "could not save";
+
 struct Ed {
     t: Vec<u8>,
     cur: usize,
     dirty: bool,
     goalx: Option<f32>, // x the cursor aims for when moving up and down
-    path: Option<String>,
-    notice: Option<&'static str>, // shown muted at the top, e.g. when not saving
+    path: Option<PathBuf>, // the open note; None: nothing to save to
+    stamp: Option<Stamp>,  // the open note's file as we last read or wrote it
+    notice: Option<String>, // shown muted at the top, e.g. when not saving
     cv: Canvas,
     ls: Vec<usize>, // ls[k] = byte offset where visual line k starts
     colw: i32,
@@ -225,6 +429,13 @@ struct Ed {
     lineh: i32,
     vis: usize,
     scroll: usize,
+    // the folder and its list
+    dir: Option<PathBuf>,
+    in_list: bool,
+    list: Vec<Entry>, // newest first
+    sel: usize,
+    lscroll: usize,
+    confirm_delete: Option<PathBuf>,
 }
 
 impl Ed {
@@ -238,6 +449,7 @@ impl Ed {
             dirty: false,
             goalx: None,
             path: None,
+            stamp: None,
             notice: None,
             cv: Canvas { w, h, back: vec![BG; (w * h) as usize], font: Font::new() },
             ls: Vec::new(),
@@ -247,6 +459,12 @@ impl Ed {
             lineh,
             vis: ((h - 2 * top) / lineh).max(1) as usize,
             scroll: 0,
+            dir: None,
+            in_list: false,
+            list: Vec::new(),
+            sel: 0,
+            lscroll: 0,
+            confirm_delete: None,
         }
     }
 
@@ -353,6 +571,19 @@ impl Ed {
 
     // ---- drawing ----
     fn render(&mut self) {
+        self.cv.back.fill(BG);
+        if let Some(msg) = &self.notice {
+            let base = self.top / 2 + self.cv.font.ascent / 2;
+            self.cv.draw_clipped(msg.as_bytes(), self.left, base, MUTED, self.colw);
+        }
+        if self.in_list {
+            self.render_list();
+        } else {
+            self.render_text();
+        }
+    }
+
+    fn render_text(&mut self) {
         self.layout();
         let cl = self.line_of(self.cur);
         if cl < self.scroll {
@@ -361,33 +592,174 @@ impl Ed {
         if cl >= self.scroll + self.vis {
             self.scroll = cl + 1 - self.vis;
         }
-
-        self.cv.back.fill(BG);
         let (ascent, descent) = (self.cv.font.ascent, self.cv.font.descent);
-        if let Some(msg) = self.notice {
-            self.cv.draw_text(msg.as_bytes(), self.left, self.top / 2 + ascent / 2, MUTED);
-        }
         for k in self.scroll..self.ls.len().min(self.scroll + self.vis) {
             let base = self.top + (k - self.scroll) as i32 * self.lineh + ascent;
             let line = &self.t[self.ls[k]..self.line_end(k)];
             self.cv.draw_text(line, self.left, base, FG);
         }
-
         let cx = self.left + (self.measure(self.ls[cl], self.cur) + 0.5) as i32;
         let cy = self.top + (cl - self.scroll) as i32 * self.lineh;
         self.cv.fill(cx - 1, cy - 2, 2, ascent - descent + 4, FG);
     }
 
-    // ---- file ----
+    fn render_list(&mut self) {
+        if self.sel < self.lscroll {
+            self.lscroll = self.sel;
+        }
+        if self.sel >= self.lscroll + self.vis {
+            self.lscroll = self.sel + 1 - self.vis;
+        }
+        let ascent = self.cv.font.ascent;
+        let (left, colw, lineh) = (self.left, self.colw, self.lineh);
+        if self.list.is_empty() {
+            self.cv.draw_text("No notes yet. Ctrl+N starts one.".as_bytes(), left, self.top + ascent, MUTED);
+        }
+        for k in self.lscroll..self.list.len().min(self.lscroll + self.vis) {
+            let y = self.top + (k - self.lscroll) as i32 * lineh;
+            let base = y + ascent;
+            if k == self.sel {
+                self.cv.fill(left - 16, y - (lineh - (FONT_PX as i32)) / 2 - 2, colw + 32, lineh, SEL);
+            }
+            let e = &self.list[k];
+            let (title, conflict) = (e.title.clone(), e.conflict);
+            let tag = if conflict { " \u{00B7} conflict copy" } else { "" };
+            let tagw = self.cv.width(tag.as_bytes());
+            let end = if title.is_empty() {
+                self.cv.draw_text("(empty)".as_bytes(), left, base, MUTED)
+            } else {
+                self.cv.draw_clipped(title.as_bytes(), left, base, FG, colw - tagw)
+            };
+            if conflict {
+                self.cv.draw_text(tag.as_bytes(), end, base, MUTED);
+            }
+        }
+        let hint = "Enter opens \u{00B7} Ctrl+N new \u{00B7} fn+Backspace deletes \u{00B7} Esc back";
+        let base = self.cv.h - self.top / 2 + ascent / 2;
+        self.cv.draw_clipped(hint.as_bytes(), left, base, MUTED, colw);
+    }
+
+    // ---- files ----
+    /// Write the note. A file that changed on disk since we read it (Syncthing) is first moved
+    /// aside as a conflict copy, so neither version is lost. Never creates an empty file.
     fn save(&mut self) {
-        let Some(path) = &self.path else { return };
-        match write_atomic(Path::new(path), &self.t) {
+        let Some(path) = self.path.clone() else { return };
+        let on_disk = stamp(&path);
+        if self.t.is_empty() && on_disk.is_none() {
+            self.dirty = false;
+            return;
+        }
+        let kept = on_disk.is_some() && on_disk != self.stamp && fs::rename(&path, conflict_path(&path)).is_ok();
+        match write_atomic(&path, &self.t) {
             Ok(()) => {
                 self.dirty = false;
-                self.notice = None;
+                self.stamp = stamp(&path);
+                if kept {
+                    self.notice = Some("Changed elsewhere too: the other version is kept as a conflict copy.".into());
+                } else if self.notice.as_deref() == Some(SAVE_FAILED) {
+                    self.notice = None;
+                }
             }
-            Err(_) => self.notice = Some("could not save"),
+            Err(_) => self.notice = Some(SAVE_FAILED.into()),
         }
+    }
+
+    /// something in the folder changed; returns true if the screen needs redrawing
+    fn on_disk_change(&mut self) -> bool {
+        if self.in_list {
+            self.rescan(None);
+            return true;
+        }
+        let Some(path) = &self.path else { return false };
+        if self.dirty {
+            return false; // the save that is due keeps both versions
+        }
+        let now = stamp(path);
+        if now.is_none() || now == self.stamp {
+            return false; // unchanged, or deleted elsewhere: keep what is on screen
+        }
+        let Ok(t) = fs::read(path) else { return false };
+        self.t = t;
+        self.stamp = now;
+        self.cur = self.cur.min(self.t.len());
+        while self.cur > 0 && self.cur < self.t.len() && self.t[self.cur] & 0xC0 == 0x80 {
+            self.cur -= 1;
+        }
+        self.goalx = None;
+        true
+    }
+
+    /// reread the folder; select `prefer`, else the entry selected before
+    fn rescan(&mut self, prefer: Option<PathBuf>) {
+        let Some(dir) = &self.dir else { return };
+        let keep = prefer.or_else(|| self.list.get(self.sel).map(|e| e.path.clone()));
+        let mut v = Vec::new();
+        for e in fs::read_dir(dir).into_iter().flatten().flatten() {
+            let name = e.file_name();
+            let name = name.to_string_lossy();
+            let Ok(md) = e.metadata() else { continue };
+            if !is_note(&name) || !md.is_file() {
+                continue;
+            }
+            let title = match fs::read(e.path()) {
+                Ok(t) => title_of(&t),
+                Err(_) => "(unreadable)".into(),
+            };
+            v.push(Entry {
+                conflict: name.contains(".sync-conflict-"),
+                path: e.path(),
+                title,
+                mtime: md.modified().unwrap_or(UNIX_EPOCH),
+            });
+        }
+        v.sort_by(|a, b| b.mtime.cmp(&a.mtime).then_with(|| b.path.cmp(&a.path)));
+        self.list = v;
+        self.sel = keep.and_then(|p| self.list.iter().position(|e| e.path == p)).unwrap_or(0);
+    }
+
+    fn leave_note(&mut self) {
+        if self.dirty {
+            self.save();
+        }
+        self.notice = None;
+    }
+
+    fn open(&mut self, path: PathBuf) {
+        self.leave_note();
+        match fs::read(&path) {
+            Ok(t) => {
+                self.stamp = stamp(&path);
+                self.cur = t.len();
+                self.t = t;
+                self.path = Some(path);
+                self.dirty = false;
+                self.goalx = None;
+                self.scroll = 0;
+                self.in_list = false;
+            }
+            // never edit (and later autosave over) a file we could not read
+            Err(e) => self.notice = Some(format!("could not read {}: {e}", path.display())),
+        }
+    }
+
+    fn new_note(&mut self) {
+        let Some(dir) = &self.dir else { return };
+        let path = new_note_path(dir);
+        self.leave_note();
+        self.path = Some(path);
+        self.stamp = None;
+        self.t.clear();
+        self.cur = 0;
+        self.dirty = false;
+        self.goalx = None;
+        self.scroll = 0;
+        self.in_list = false;
+    }
+
+    fn show_list(&mut self) {
+        self.leave_note();
+        self.rescan(self.path.clone());
+        self.in_list = true;
     }
 
     // ---- keys ----
@@ -422,89 +794,132 @@ impl Ed {
 
     /// returns true to quit
     fn handle(&mut self, b: &[u8]) -> bool {
-        let mut i = 0;
-        while i < b.len() {
-            let c = b[i];
-            i += 1;
-            if c == 0x1b {
-                if b.get(i) == Some(&0x7f) {
-                    self.delete_word_back(); // Alt+Backspace
-                    i += 1;
-                    continue;
+        for k in keys(b) {
+            if k == Key::Quit {
+                return true;
+            }
+            if self.in_list {
+                self.list_key(k);
+            } else {
+                self.edit_key(k);
+            }
+        }
+        false
+    }
+
+    fn edit_key(&mut self, k: Key) {
+        match k {
+            Key::Byte(c) => self.insert(&[c]),
+            Key::Enter => self.insert(b"\n"),
+            Key::Tab => self.insert(b"    "),
+            Key::Bksp => {
+                if self.cur > 0 {
+                    self.erase(prev_char(&self.t, self.cur), self.cur);
                 }
-                if !matches!(b.get(i), Some(b'[') | Some(b'O')) {
-                    continue;
+            }
+            Key::Del => {
+                if self.cur < self.t.len() {
+                    let len = dec(&self.t, self.cur).1;
+                    self.erase(self.cur, self.cur + len);
                 }
-                i += 1;
-                if b.get(i) == Some(&b'[') {
-                    i += 2; // console F1-F5: ESC [ [ X
-                    continue;
+            }
+            Key::WordBack => self.delete_word_back(),
+            Key::Save => self.save(),
+            Key::New => self.new_note(),
+            Key::Esc => {
+                if self.dir.is_some() {
+                    self.show_list();
                 }
-                let mut num = 0;
-                while i < b.len() && (b[i].is_ascii_digit() || b[i] == b';') {
-                    num = if b[i] == b';' { 0 } else { num * 10 + (b[i] - b'0') as u32 };
-                    i += 1;
-                }
-                let Some(&f) = b.get(i) else { break };
-                i += 1;
-                self.layout(); // earlier bytes of this read may have edited the text
+            }
+            Key::Quit => {}
+            _ => {
+                self.layout(); // earlier keys of this read may have edited the text
                 let cl = self.line_of(self.cur);
-                match (f, num) {
-                    (b'A', _) => self.move_vert(-1),
-                    (b'B', _) => self.move_vert(1),
-                    (b'C', _) => {
+                match k {
+                    Key::Up => self.move_vert(-1),
+                    Key::Down => self.move_vert(1),
+                    Key::PgUp => self.move_vert(1 - self.vis as isize),
+                    Key::PgDn => self.move_vert(self.vis as isize - 1),
+                    Key::Right => {
                         if self.cur < self.t.len() {
                             self.cur += dec(&self.t, self.cur).1;
                         }
                         self.goalx = None;
                     }
-                    (b'D', _) => {
+                    Key::Left => {
                         self.cur = prev_char(&self.t, self.cur);
                         self.goalx = None;
                     }
-                    (b'H', _) | (b'~', 1 | 7) => {
+                    Key::Home => {
                         self.cur = self.ls[cl];
                         self.goalx = None;
                     }
-                    (b'F', _) | (b'~', 4 | 8) => {
+                    Key::End => {
                         self.cur = self.line_limit(cl);
                         self.goalx = None;
                     }
-                    (b'~', 3) => {
-                        if self.cur < self.t.len() {
-                            let len = dec(&self.t, self.cur).1;
-                            self.erase(self.cur, self.cur + len);
-                        }
-                    }
-                    (b'~', 5) => self.move_vert(1 - self.vis as isize),
-                    (b'~', 6) => self.move_vert(self.vis as isize - 1),
                     _ => {}
                 }
-                continue;
-            }
-            match c {
-                0x7f | 0x08 => {
-                    if self.cur > 0 {
-                        self.erase(prev_char(&self.t, self.cur), self.cur);
-                    }
-                }
-                b'\r' | b'\n' => self.insert(b"\n"),
-                b'\t' => self.insert(b"    "),
-                0x13 => self.save(),             // Ctrl+S
-                0x17 => self.delete_word_back(), // Ctrl+W
-                0x11 => return true,             // Ctrl+Q
-                c if c >= 0x20 => self.insert(&[c]),
-                _ => {}
             }
         }
-        false
+    }
+
+    fn list_key(&mut self, k: Key) {
+        if let Some(p) = self.confirm_delete.take() {
+            self.notice = None;
+            if k == Key::Enter {
+                match fs::remove_file(&p) {
+                    Ok(()) => {
+                        if self.path.as_ref() == Some(&p) {
+                            self.path = None;
+                            self.stamp = None;
+                            self.t.clear();
+                            self.cur = 0;
+                        }
+                    }
+                    Err(e) => self.notice = Some(format!("could not delete: {e}")),
+                }
+                self.rescan(None);
+            }
+            return;
+        }
+        let last = self.list.len().saturating_sub(1);
+        match k {
+            Key::Up => self.sel = self.sel.saturating_sub(1),
+            Key::Down => self.sel = (self.sel + 1).min(last),
+            Key::PgUp => self.sel = self.sel.saturating_sub(self.vis - 1),
+            Key::PgDn => self.sel = (self.sel + self.vis - 1).min(last),
+            Key::Home => self.sel = 0,
+            Key::End => self.sel = last,
+            Key::Enter => {
+                if let Some(e) = self.list.get(self.sel) {
+                    self.open(e.path.clone());
+                }
+            }
+            Key::New => self.new_note(),
+            Key::Esc => {
+                if self.path.is_some() {
+                    self.in_list = false;
+                }
+            }
+            Key::Del => {
+                if let Some(e) = self.list.get(self.sel) {
+                    let name = if e.title.is_empty() { "(empty)" } else { &e.title };
+                    self.notice = Some(format!("Delete \u{201C}{name}\u{201D}? Enter deletes it, any other key keeps it."));
+                    self.confirm_delete = Some(e.path.clone());
+                }
+            }
+            _ => {}
+        }
     }
 }
 
-/// write to PATH.tmp, fsync, rename over PATH, fsync the directory
+/// write to .NAME.tmp, fsync, rename over NAME, fsync the directory
 fn write_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
-    let mut tmp = path.as_os_str().to_owned();
-    tmp.push(".tmp");
+    let mut name = std::ffi::OsString::from(".");
+    name.push(path.file_name().unwrap_or_default());
+    name.push(".tmp");
+    let tmp = path.with_file_name(name);
     let mut f = File::create(&tmp)?;
     f.write_all(data)?;
     f.sync_all()?;
@@ -518,19 +933,16 @@ fn write_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
-/// a missing file is an empty note; any other read error must not be mistaken for one,
-/// or the next autosave would overwrite the real file
-fn load(path: &str) -> io::Result<Vec<u8>> {
-    match fs::read(path) {
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
-        r => r,
-    }
-}
-
 fn shot(out: &str, input: &str) -> io::Result<()> {
     let mut ed = Ed::new(1280, 800);
-    ed.t = load(input)?;
-    ed.cur = ed.t.len();
+    if Path::new(input).is_dir() {
+        ed.dir = Some(input.into());
+        ed.rescan(None);
+        ed.in_list = true;
+    } else {
+        ed.t = fs::read(input)?;
+        ed.cur = ed.t.len();
+    }
     ed.render();
     let mut ppm = format!("P6\n{} {}\n255\n", ed.cv.w, ed.cv.h).into_bytes();
     for p in &ed.cv.back {
@@ -668,6 +1080,21 @@ fn read_some(fd: libc::c_int, buf: &mut [u8]) -> usize {
     r.max(0) as usize
 }
 
+/// watch DIR for files appearing, changing, moving and disappearing; -1 if that fails
+fn watch(dir: &Path) -> libc::c_int {
+    use std::os::unix::ffi::OsStrExt;
+    let Ok(c) = std::ffi::CString::new(dir.as_os_str().as_bytes()) else { return -1 };
+    unsafe {
+        let fd = libc::inotify_init1(libc::IN_NONBLOCK | libc::IN_CLOEXEC);
+        let mask = libc::IN_CLOSE_WRITE | libc::IN_MOVED_TO | libc::IN_MOVED_FROM | libc::IN_DELETE | libc::IN_CREATE;
+        if fd >= 0 && libc::inotify_add_watch(fd, c.as_ptr(), mask) < 0 {
+            libc::close(fd);
+            return -1;
+        }
+        fd
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.len() == 4 && args[1] == "--shot" {
@@ -678,39 +1105,51 @@ fn main() {
         return;
     }
     if args.len() != 2 {
-        eprintln!("usage: notes FILE | notes -n | notes --shot OUT.ppm FILE");
+        eprintln!("usage: notes DIR | notes -n | notes --shot OUT.ppm PATH");
         std::process::exit(2);
     }
-    let (path, text) = if args[1] == "-n" {
-        (None, Vec::new())
-    } else {
-        match load(&args[1]) {
-            Ok(t) => (Some(args[1].clone()), t),
-            Err(e) => {
-                eprintln!("notes: {}: {e}", args[1]);
-                std::process::exit(1);
-            }
+    let dir = (args[1] != "-n").then(|| PathBuf::from(&args[1]));
+    if let Some(d) = &dir {
+        if let Err(e) = fs::create_dir_all(d).and_then(|_| fs::read_dir(d).map(drop)) {
+            eprintln!("notes: {}: {e}", d.display());
+            std::process::exit(1);
         }
-    };
+    }
 
     let fb = Fb::open().unwrap_or_else(|e| {
         eprintln!("notes: {e}");
         std::process::exit(1);
     });
     let mut ed = Ed::new(fb.w, fb.h);
-    ed.cur = text.len();
-    ed.t = text;
-    if path.is_none() {
-        ed.notice = Some("no storage found \u{2014} nothing you write here is saved");
+    let ino = dir.as_deref().map_or(-1, watch);
+    match dir {
+        None => ed.notice = Some("no storage found \u{2014} nothing you write here is saved".into()),
+        Some(d) => {
+            ed.dir = Some(d);
+            ed.rescan(None);
+            match ed.list.first() {
+                Some(e) => {
+                    let p = e.path.clone();
+                    ed.in_list = true; // stays there if the newest note can't be read
+                    ed.open(p);
+                }
+                None => ed.new_note(),
+            }
+        }
     }
-    ed.path = path;
 
     let tty = raw_tty();
     ed.render();
     fb.present(&ed.cv.back);
     let mut buf = [0u8; 512];
     while !QUIT.load(Ordering::Relaxed) {
-        let r = poll_in(tty, 1000);
+        // sleep until a key or a change in the folder; wake after 1 s only to autosave
+        let timeout = if ed.dirty && ed.path.is_some() { 1000 } else { -1 };
+        let mut fds = [
+            libc::pollfd { fd: tty, events: libc::POLLIN, revents: 0 },
+            libc::pollfd { fd: ino, events: libc::POLLIN, revents: 0 },
+        ];
+        let r = unsafe { libc::poll(fds.as_mut_ptr(), 2, timeout) };
         if r < 0 {
             if io::Error::last_os_error().kind() == io::ErrorKind::Interrupted {
                 continue;
@@ -718,11 +1157,19 @@ fn main() {
             break;
         }
         if r == 0 {
-            if ed.dirty && ed.path.is_some() {
-                ed.save();
+            ed.save();
+            ed.render();
+            fb.present(&ed.cv.back);
+            continue;
+        }
+        if fds[1].revents & libc::POLLIN != 0 {
+            while read_some(ino, &mut buf) > 0 {} // the events only say "look again"
+            if ed.on_disk_change() {
                 ed.render();
                 fb.present(&ed.cv.back);
             }
+        }
+        if fds[0].revents & libc::POLLIN == 0 {
             continue;
         }
         let mut len = read_some(tty, &mut buf[..256]);
@@ -760,6 +1207,31 @@ mod tests {
     }
     fn s(e: &Ed) -> &str {
         std::str::from_utf8(&e.t).unwrap()
+    }
+    fn tmpdir(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("notes-test-{}-{name}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        d
+    }
+    fn folder(name: &str, files: &[(&str, &str)]) -> Ed {
+        let d = tmpdir(name);
+        for (n, t) in files {
+            fs::write(d.join(n), t).unwrap();
+        }
+        let mut e = Ed::new(1280, 800);
+        e.dir = Some(d);
+        e.rescan(None);
+        e.in_list = true;
+        e
+    }
+    fn names(e: &Ed) -> Vec<String> {
+        let mut v: Vec<String> = fs::read_dir(e.dir.as_ref().unwrap())
+            .unwrap()
+            .map(|f| f.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        v.sort();
+        v
     }
 
     #[test]
@@ -824,5 +1296,91 @@ mod tests {
         assert_eq!(e.t, vec![b'a', 0xff, 0xc3]);
         e.handle(&[0x7f]);
         assert_eq!(e.t, vec![b'a', 0xff]);
+    }
+
+    #[test]
+    fn lone_esc_versus_sequences() {
+        assert_eq!(keys(b"\x1b"), vec![Key::Esc]);
+        assert_eq!(keys(b"\x1b[A\x1b"), vec![Key::Up, Key::Esc]);
+        assert_eq!(keys(b"\x1bx"), vec![Key::Byte(b'x')]);
+        assert_eq!(keys(b"\x0e\x11"), vec![Key::New, Key::Quit]);
+    }
+
+    #[test]
+    fn dates() {
+        assert_eq!(utc(0), (1970, 1, 1, 0, 0, 0));
+        assert_eq!(utc(1796688000 + 3661), (2026, 12, 8, 1, 1, 1));
+        assert_eq!(utc(951782400), (2000, 2, 29, 0, 0, 0));
+    }
+
+    #[test]
+    fn list_shows_notes_only_newest_first() {
+        let e = folder(
+            "list",
+            &[("a.md", "\n  # Alpha\nbody"), ("b.txt", "beta"), (".x.md.tmp", "temp"), ("pic.png", "")],
+        );
+        // same-second mtimes fall back to name order, newest name first
+        let titles: Vec<&str> = e.list.iter().map(|x| x.title.as_str()).collect();
+        assert_eq!(titles.len(), 2);
+        assert!(titles.contains(&"Alpha") && titles.contains(&"beta"));
+        let c = folder("conflict", &[("n.sync-conflict-20261208-101010-ABCDEFG.md", "x")]);
+        assert!(c.list[0].conflict);
+    }
+
+    #[test]
+    fn new_note_is_only_written_once_it_has_text() {
+        let mut e = folder("new", &[]);
+        e.handle(b"\x0e\x1b"); // Ctrl+N, Esc
+        assert!(names(&e).is_empty());
+        e.handle(b"\x0eHello");
+        e.save();
+        let n = names(&e);
+        assert_eq!(n.len(), 1);
+        assert!(n[0].ends_with(".md") && n[0].len() == "YYYYMMDDHHMM.md".len(), "{n:?}");
+        assert_eq!(fs::read(e.path.as_ref().unwrap()).unwrap(), b"Hello");
+        e.handle(b"\x1b");
+        assert!(e.in_list);
+        assert_eq!(e.list[0].title, "Hello");
+    }
+
+    #[test]
+    fn reloads_when_changed_elsewhere() {
+        let mut e = folder("reload", &[("n.md", "mine")]);
+        e.handle(b"\r"); // open
+        assert_eq!(s(&e), "mine");
+        fs::write(e.dir.as_ref().unwrap().join("n.md"), "theirs, longer").unwrap();
+        assert!(e.on_disk_change());
+        assert_eq!(s(&e), "theirs, longer");
+        assert!(!e.on_disk_change(), "a second look finds nothing new");
+        e.handle(b"!"); // our own save must not count as a change elsewhere
+        e.save();
+        assert!(!e.on_disk_change());
+        assert_eq!(names(&e), vec!["n.md"]);
+    }
+
+    #[test]
+    fn unsaved_typing_plus_change_elsewhere_keeps_both() {
+        let mut e = folder("both", &[("n.md", "base")]);
+        e.handle(b"\r\x1b[F ours");
+        let p = e.dir.as_ref().unwrap().join("n.md");
+        fs::write(&p, "base theirs").unwrap();
+        assert!(!e.on_disk_change(), "no reload over unsaved typing");
+        e.save();
+        assert_eq!(fs::read_to_string(&p).unwrap(), "base ours");
+        let n = names(&e);
+        assert_eq!(n.len(), 2, "{n:?}");
+        let other = n.iter().find(|x| x.contains(".sync-conflict-") && x.ends_with("-mac.md")).unwrap();
+        assert_eq!(fs::read_to_string(e.dir.as_ref().unwrap().join(other)).unwrap(), "base theirs");
+        assert!(e.notice.is_some());
+    }
+
+    #[test]
+    fn delete_needs_enter() {
+        let mut e = folder("delete", &[("n.md", "x")]);
+        e.handle(b"\x1b[3~x");
+        assert_eq!(names(&e), vec!["n.md"]);
+        e.handle(b"\x1b[3~\r");
+        assert!(names(&e).is_empty());
+        assert!(e.list.is_empty());
     }
 }

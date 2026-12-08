@@ -19,7 +19,7 @@ find_stick() {   # FAT32 keeps the volume label at byte 71 of the boot sector
     done
     return 1
 }
-file=-n
+notes=-n
 dev=
 i=0
 while [ $i -lt 100 ]; do
@@ -29,12 +29,15 @@ while [ $i -lt 100 ]; do
 done
 mkdir -p /data
 if [ -n "$dev" ] && mount -t vfat -o utf8 "$dev" /data; then
-    file=/data/notes.txt
+    notes=/data/notes   # one file per note
+    mkdir -p "$notes"
+    # the single notes.txt of the first version becomes the folder's first note
+    [ -f /data/notes.txt ] && [ ! -e "$notes/notes.txt" ] && mv /data/notes.txt "$notes/notes.txt"
 fi
-log "stick=${dev:-none} file=$file"
+log "stick=${dev:-none} notes=$notes"
 
 while :; do
-    setsid -c notes "$file" </dev/tty1 >/dev/tty1 2>&1 && break
+    setsid -c notes "$notes" </dev/tty1 >/dev/tty1 2>&1 && break
     echo "notes exited with an error; here is a shell (exit to restart notes)" >/dev/tty1
     setsid -c sh </dev/tty1 >/dev/tty1 2>&1
 done

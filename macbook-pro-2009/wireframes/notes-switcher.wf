@@ -1,0 +1,57 @@
+canvas 1200x800
+=== A: Full-screen excerpts | Search takes over the writing surface
+input 278 72 644 48 "batt repl" search
+text 302 151 "… check the battery replacement guide before ordering." h3 b
+text 302 184 "The connector looks different on the earlier models."
+rect 278 132 644 94 thick
+hr 278 242 644
+text 302 268 "… budget for a battery replacement in January." h3
+text 302 301 "Try another charger first."
+hr 278 348 644
+text 302 374 "… battery health dropped again after the update." h3
+text 302 407 "Replaced the charger last winter."
+hr 278 454 644
+hr 278 704 644
+text 278 727 "↑ ↓ MOVE     ENTER OPEN     ESC BACK" sm
+@r note 30 55 "Ctrl+P focuses search" -> 278 96
+@r note 946 169 "Selected excerpt\nuses inverse colors" -> 922 176
+@b note 302 508 "Empty query shows recent excerpts."
+=== B: Search and preview | Browse passages alongside a full note preview
+input 48 72 412 48 "batt repl" search
+rect 48 144 412 92 thick
+text 66 165 "… battery replacement guide …" h3 b
+text 66 196 "The connector looks different …" sm
+hr 48 252 412
+text 66 276 "… battery replacement in January." h3
+text 66 306 "Try another charger first." sm
+hr 48 344 412
+text 66 368 "… battery health dropped again …" h3
+text 66 398 "Replaced the charger last winter." sm
+vr 492 72 604
+lorem 540 122 564 4
+text 540 279 "Check the battery replacement guide" h2 b
+text 540 320 "before ordering. The connector looks" h2
+text 540 361 "different on the earlier models." h2
+lorem 540 448 564 4
+hr 48 704 1104
+text 48 727 "↑ ↓ PREVIEW     ENTER OPEN     ESC BACK" sm
+@r note 560 64 "Arrows update the preview at the match." -> 540 279
+@r note 540 610 "Enter opens this passage for editing."
+=== C: Bottom drawer | Search slides in below the current draft
+text 278 92 "The display comes up cleanly now." h2
+text 278 137 "I still need to try it on battery power." h2
+lorem 278 211 644 3
+text 278 330 "Next time, bring the spare charger." h2
+line 701 332 701 364 thick
+hr 48 426 1104
+input 278 448 644 44 "batt repl" search
+rect 278 510 644 55 thick
+text 296 527 "… check the battery replacement guide before ordering." h3 b
+hr 278 577 644
+text 296 593 "… budget for a battery replacement in January." h3
+hr 278 631 644
+text 296 647 "… battery health dropped again after the update." h3
+hr 278 704 644
+text 278 727 "↑ ↓ MOVE     ENTER OPEN     ESC BACK" sm
+@r note 928 315 "Current draft stays visible." -> 706 347
+@r note 36 453 "Search gets focus\nwhen drawer opens." -> 278 470

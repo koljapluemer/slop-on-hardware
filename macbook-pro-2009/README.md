@@ -45,17 +45,23 @@ The live system copies itself to RAM and unmounts the stick, so on the Mac:
 
 ## notes (first shot)
 
-`notes/`: a static Rust program (musl, like the other devices' apps) that draws one plain-text
-file on a sepia page straight to `/dev/fb0` (Noto Serif 30 px built in, fontdue for glyphs,
+`notes/`: a static Rust program (musl, like the other devices' apps) that draws plain-text notes
+on a sepia page straight to `/dev/fb0` (Noto Serif 30 px built in, fontdue for glyphs,
 GPOS kerning via ttf-parser), plus a 2 MB initramfs (busybox +
-7 modules) that boots the Arch kernel already on the stick directly into it. The text lives
-in `notes.txt` on the stick. It saves about 1 s after you stop typing (fsync, then rename).
-If the file exists but can't be read, notes exits (so you get the shell) instead of
-starting empty and autosaving over it. `cargo test` covers the key handling;
-`notes --shot out.ppm file.txt` renders a page without a framebuffer.
+7 modules) that boots the Arch kernel already on the stick directly into it. Notes are one
+file each in `notes/` on the stick (`YYYYMMDDHHMM.md`, UTC; the first line is the title in the
+list); the old single `notes.txt` is moved in there on first boot. It saves about 1 s after you
+stop typing (fsync, then rename) and never writes an empty new note. It follows changes other
+programs make to the folder (inotify): the list updates, the open note reloads, and if the note
+changed on disk while you had unsaved typing, the other version is kept as a
+`.sync-conflict-` copy. A file that can't be read is never opened, so it is never autosaved
+over. `cargo test` covers keys, the folder and the conflict handling;
+`notes --shot out.ppm PATH` renders a note or a folder's list without a framebuffer.
 
     cd notes && ./build.sh --install    # stick mounted; adds boot entry "notes" as default (2 s menu)
 
-Keys: arrows, fn+arrows (Home/End/PgUp/PgDn), Ctrl+S save, Ctrl+Q save + power off,
-Alt+Backspace / Ctrl+W delete word. US layout. If notes crashes you get a shell; `dmesg | grep notes-init`
+Keys: arrows, fn+arrows (Home/End/PgUp/PgDn), Esc list of notes (and back), Ctrl+N new note,
+Ctrl+S save, Ctrl+Q save + power off, Alt+Backspace / Ctrl+W delete word. In the list: Enter
+opens, fn+Backspace then Enter deletes. US layout. To reach the Arch entry, tap the down arrow
+right after the chime (stops the 2 s menu). If notes crashes you get a shell; `dmesg | grep notes-init`
 says what init found. The "Arch Linux install medium" entry is still in the boot menu.

@@ -23,16 +23,18 @@ the target.
 - **The stick becomes the installer / rescue disk** (Option-key boot), never the source of
   truth. Later: updates pushed over the network.
 
-## Notes as a folder
+## Notes as a folder (done, see README)
 
-- `/notes/*.md`, one note per file, title on the first line. File name gets a stable id prefix
-  (`202612081430 slug.md`) so zettelkasten links survive retitling; no automatic renames.
-- List view (newest first), new-note key, Enter opens.
-- Own temp file becomes `.name.tmp`; the list ignores dotfiles (Syncthing uses `.syncthing.*`).
-- Reload the open note when its mtime changes (poll ~1 s). The buffer is nearly always saved
-  (autosave after 1 s), so the reload is silent; if both sides changed, save ours and let
-  Syncthing write the conflict copy.
-- `*.sync-conflict-*` files show up marked in the list; merging is by hand.
+- One note per file, `YYYYMMDDHHMM.md` (UTC zettelkasten id, `-2` if taken), title = first line.
+  No slug in the name and no renames: names never change, so links and sync stay simple.
+- Esc toggles the list (newest first), Ctrl+N new note, list Enter opens, fn+Backspace + Enter
+  deletes (also how merged conflict copies go away).
+- Temp file is `.NAME.tmp`; the list ignores dotfiles (Syncthing uses `.syncthing.*`).
+- inotify on the folder; no polling: the loop sleeps until a key, a folder change, or a due
+  autosave. Open note reloads on change when saved; with unsaved typing, the disk version is
+  renamed to `NAME.sync-conflict-<utc>-mac.md` before ours is written. Without that, Syncthing
+  would treat our write as a newer version of theirs and silently drop their edit.
+- Conflict copies (ours and Syncthing's) are marked in the list; merging is by hand.
 
 ## Sync: Syncthing
 
@@ -62,7 +64,7 @@ what Wi-Fi gives). Android: Syncthing-Fork. iOS: SyncUp (third party, foreground
 ## Order
 
 1. ~~Wi-Fi feasibility~~ — done, b43 works (`tools/get-b43-firmware.sh`, `tools/wifi-test.sh`).
-2. Notes as a folder (independent of everything else).
+2. ~~Notes as a folder~~ — done; first boot moves the stick's `notes.txt` into `notes/`.
 3. Custom kernel + internal SSD install; stick turns into installer.
 4. Ethernet + NTP + Syncthing. Do this close to step 3: between them the notes live on one
    aging disk.
