@@ -2,6 +2,7 @@
 
 use super::*;
 use super::view::{Rail, View};
+use super::wasm::WasmView;
 use argon2::Argon2;
 use std::time::{Duration, Instant};
 use subtle::ConstantTimeEq;
@@ -68,7 +69,10 @@ enum Prompt {
 pub(super) struct Session {
     pub(super) cv: Canvas,
     pub(super) ed: Ed, // the first view: demo mode and the PIN act on its notebook
-    others: Vec<Box<dyn View>>,
+    others: Vec<Box<dyn View>>, // built-in views
+    views_dir: Option<PathBuf>, // where vibe-coded views arrive (Syncthing folder "views")
+    wasm: Vec<WasmView>,        // those views, in rail order
+    vino: libc::c_int,          // inotify on views_dir and each view's folder
     current: usize,
     rail: Rail,
     owner: Option<PathBuf>,
@@ -85,12 +89,16 @@ pub(super) struct Session {
 }
 
 impl Session {
-    pub(super) fn new(w: i32, h: i32, owner: Option<PathBuf>) -> Self {
+    pub(super) fn new(w: i32, h: i32, owner: Option<PathBuf>, views_dir: Option<PathBuf>) -> Self {
         let cv = Canvas::new(w, h);
+        let vino = views_dir.as_deref().map_or(-1, watch);
         let mut session = Self {
             ed: Ed::new(&cv),
             cv,
             others: Vec::new(),
+            views_dir,
+            wasm: Vec::new(),
+            vino,
             current: 0,
             rail: Rail::default(),
             owner,
@@ -126,20 +134,108 @@ impl Session {
         // Keep the framebuffer and font caches when replacing the editor state.
         self.ed.reset_notebook(dir);
         self.current = 0;
+        if let Some(vault) = self.vault() {
+            self.watch_vault();
+            for v in &mut self.wasm {
+                v.set_vault(&vault);
+            }
+            self.on_views_change();
+        }
+    }
+
+    /// the folder of all types, the notes folder's parent; only with views to read it
+    fn vault(&self) -> Option<PathBuf> {
+        self.views_dir.as_ref()?;
+        Some(self.ed.dir.as_ref()?.parent()?.to_owned())
+    }
+
+    /// the views hear about every type folder in the vault, also ones that appear later
+    fn watch_vault(&mut self) {
+        let Some(vault) = self.vault() else { return };
+        add_watch(self.ino, &vault);
+        for e in fs::read_dir(&vault).into_iter().flatten().flatten() {
+            if !e.file_name().to_string_lossy().starts_with('.') && e.file_type().is_ok_and(|t| t.is_dir()) {
+                add_watch(self.ino, &e.path());
+            }
+        }
+    }
+
+    /// load new and changed views from views_dir, drop removed ones, keep the rail in order
+    pub(super) fn on_views_change(&mut self) {
+        let (Some(dir), Some(vault)) = (self.views_dir.clone(), self.vault()) else { return };
+        let first = 1 + self.others.len();
+        let shown = self.current.checked_sub(first).map(|k| self.wasm[k].dir.clone());
+        let mut old: Vec<WasmView> = std::mem::take(&mut self.wasm);
+        let mut dirs: Vec<PathBuf> = fs::read_dir(&dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|e| !e.file_name().to_string_lossy().starts_with('.') && e.file_type().is_ok_and(|t| t.is_dir()))
+            .map(|e| e.path())
+            .collect();
+        dirs.sort();
+        for d in dirs {
+            add_watch(self.vino, &d);
+            match old.iter().position(|v| v.dir == d) {
+                Some(k) if !old[k].stale() => self.wasm.push(old.swap_remove(k)),
+                _ => self.wasm.extend(WasmView::load(&d, &vault)),
+            }
+        }
+        self.wasm.sort_by(|a, b| (a.order.is_none(), a.order, &a.name).cmp(&(b.order.is_none(), b.order, &b.name)));
+        if let Some(shown) = shown {
+            self.current = self.wasm.iter().position(|v| v.dir == shown).map_or(0, |k| first + k);
+        }
+    }
+
+    pub(super) fn views_fd(&self) -> libc::c_int {
+        self.vino
     }
 
     fn count(&self) -> usize {
-        1 + self.others.len()
+        1 + self.others.len() + self.wasm.len()
     }
 
     fn view(&mut self, i: usize) -> &mut dyn View {
         self.parts(i).1
     }
 
+    fn view_ref(&self, i: usize) -> &dyn View {
+        let n = self.others.len();
+        if i == 0 {
+            &self.ed
+        } else if i <= n {
+            self.others[i - 1].as_ref()
+        } else {
+            &self.wasm[i - 1 - n]
+        }
+    }
+
     /// the canvas and view i, borrowed together
     fn parts(&mut self, i: usize) -> (&mut Canvas, &mut dyn View) {
-        let view: &mut dyn View = if i == 0 { &mut self.ed } else { self.others[i - 1].as_mut() };
+        let n = self.others.len();
+        let view: &mut dyn View = if i == 0 {
+            &mut self.ed
+        } else if i <= n {
+            self.others[i - 1].as_mut()
+        } else {
+            &mut self.wasm[i - 1 - n]
+        };
         (&mut self.cv, view)
+    }
+
+    /// a view that stopped sends us back to the editor, which says why; true if one did
+    fn check_failures(&mut self) -> bool {
+        let mut any = false;
+        for i in 1..self.count() {
+            if let Some(why) = self.view(i).take_failure() {
+                if i == self.current {
+                    self.current = 0;
+                }
+                self.ed.notice = Some(why);
+                any = true;
+            }
+        }
+        any
     }
 
     /// show view i, if there is one; the current view saves first and stays if it can't
@@ -175,8 +271,7 @@ impl Session {
         if self.prompt.is_some() {
             return -1;
         }
-        let view: &dyn View = if self.current == 0 { &self.ed } else { self.others[self.current - 1].as_ref() };
-        view.timeout(idle)
+        self.view_ref(self.current).timeout(idle)
     }
 
     pub(super) fn on_timeout(&mut self) {
@@ -204,6 +299,10 @@ impl Session {
             } else {
                 let (cv, view) = self.parts(self.current);
                 view.render(cv, show_shortcuts);
+                if self.check_failures() {
+                    let (cv, view) = self.parts(self.current);
+                    view.render(cv, show_shortcuts);
+                }
                 let cv = &mut self.cv;
                 if self.demo.is_some() {
                     cv.label("DEMO MODE   CTRL+G TO EXIT", cv.left, cv.top / 2, cv.colw);
@@ -213,6 +312,7 @@ impl Session {
             }
             let mut icons = vec![self.ed.icon()];
             icons.extend(self.others.iter().map(|v| v.icon()));
+            icons.extend(self.wasm.iter().map(|v| v.icon()));
             self.rail.draw(&mut self.cv, &icons, self.current, show_shortcuts);
             return;
         };
@@ -311,7 +411,7 @@ impl Session {
         } else if self.verifier.is_some() && self.view(self.current).flush() && self.ed.flush_note() {
             match demo_notes() {
                 Ok(demo) => {
-                    self.switch(demo.path().to_owned());
+                    self.switch(demo.path().join("notes"));
                     self.demo = Some(demo);
                 }
                 Err(_) => self.ed.notice = Some("Could not start demo mode.".into()),
@@ -370,6 +470,9 @@ impl Session {
             } else {
                 let (cv, view) = self.parts(self.current);
                 view.key(cv, key);
+                if self.check_failures() {
+                    break;
+                }
             }
         }
         false
@@ -380,11 +483,12 @@ impl Session {
         if self.prompt.is_some() {
             return false;
         }
+        self.watch_vault();
         let mut redraw = false;
         for i in 0..self.count() {
             redraw |= self.view(i).on_disk_change() && i == self.current;
         }
-        redraw
+        self.check_failures() || redraw
     }
 
     /// power off: everything pending is saved, except a guest's demo edits
@@ -400,17 +504,31 @@ impl Session {
 impl Drop for Session {
     fn drop(&mut self) {
         self.close_watch();
+        if self.vino >= 0 {
+            unsafe { libc::close(self.vino) };
+        }
     }
 }
 
+/// a demo vault: notes in notes/, the views' types beside it
 fn demo_notes() -> io::Result<tempfile::TempDir> {
     let dir = tempfile::Builder::new().prefix("notes-demo-").tempdir()?;
+    let (notes, todos) = (dir.path().join("notes"), dir.path().join("todos"));
+    fs::create_dir(&notes)?;
+    fs::create_dir(&todos)?;
     for (name, body) in [
         ("03-welcome.md", "Welcome to Notes\n\nEdit this page or press Ctrl+P to find another note.\n"),
         ("02-weekend.md", "Weekend plans\n\nPick up coffee and take the long way home.\n"),
         ("01-ideas.md", "Ideas\n\nStart a note with Ctrl+N. To delete a note, select it in search and press Ctrl+D.\n"),
     ] {
-        fs::write(dir.path().join(name), body)?;
+        fs::write(notes.join(name), body)?;
+    }
+    fs::write(todos.join("schema.json"), records::TODOS_SCHEMA)?;
+    for (name, body) in [
+        ("01-coffee.json", r#"{"title": "Buy coffee beans", "done": false, "due": "2026-12-12"}"#),
+        ("02-letter.json", r#"{"title": "Answer the letter from the bank", "done": true}"#),
+    ] {
+        fs::write(todos.join(name), body)?;
     }
     Ok(dir)
 }
@@ -422,7 +540,7 @@ mod tests {
     fn setup() -> (tempfile::TempDir, Session) {
         let dir = tempfile::tempdir().unwrap();
         fs::write(dir.path().join("private.md"), "private").unwrap();
-        let session = Session::new(1280, 800, Some(dir.path().to_owned()));
+        let session = Session::new(1280, 800, Some(dir.path().to_owned()), None);
         (dir, session)
     }
 
@@ -437,7 +555,7 @@ mod tests {
         session.handle(b"0007\rtrailing");
         assert_eq!(session.ed.t, b"private");
 
-        let mut session = Session::new(1280, 800, Some(dir.path().to_owned()));
+        let mut session = Session::new(1280, 800, Some(dir.path().to_owned()), None);
         for _ in 0..3 {
             session.handle(b"1111\r");
         }
@@ -460,7 +578,7 @@ mod tests {
         assert!(session.verifier.is_none());
 
         fs::write(dir.path().join(PIN_FILE), b"invalid").unwrap();
-        let mut session = Session::new(1280, 800, Some(dir.path().to_owned()));
+        let mut session = Session::new(1280, 800, Some(dir.path().to_owned()), None);
         assert!(matches!(session.prompt, Some(Prompt::Error)));
         session.handle(b"0007\r");
         assert!(session.ed.path.is_none());
@@ -479,7 +597,7 @@ mod tests {
         assert!(session.ed.dirty);
         fs::remove_dir(obstruction).unwrap();
         session.handle(b"\x07");
-        let demo = session.demo.as_ref().unwrap().path().to_owned();
+        let demo = session.demo.as_ref().unwrap().path().join("notes");
         assert_eq!(session.ed.list.len(), 3);
         assert_eq!(fs::read(&private).unwrap(), OWNER_TEXT);
         let sample = session.ed.path.clone().unwrap();
@@ -583,6 +701,59 @@ mod tests {
         probes[0].stuck.set(false);
         session.handle(CTRL_DOWN);
         assert_eq!(session.current, 2);
+    }
+
+    /// unlocked, with VAULT/notes and an empty views folder
+    fn with_views() -> (tempfile::TempDir, Session) {
+        let root = tempfile::tempdir().unwrap();
+        let notes = root.path().join("vault/notes");
+        fs::create_dir_all(&notes).unwrap();
+        fs::create_dir(root.path().join("views")).unwrap();
+        let mut session = Session::new(1280, 800, Some(notes), Some(root.path().join("views")));
+        session.handle(b"0007\r");
+        session.handle(b"0007\r");
+        (root, session)
+    }
+
+    #[test]
+    fn views_arrive_in_order_and_reload_when_replaced() {
+        use super::wasm::tests::{view_dir, HELLO, RUNAWAY};
+        let (root, mut session) = with_views();
+        let views = root.path().join("views");
+        assert_eq!(session.count(), 1);
+        view_dir(&views, "zeta", 1, HELLO);
+        let first = view_dir(&views, "alpha", 1, HELLO);
+        let ordered = view_dir(&views, "omega", 1, HELLO);
+        fs::write(ordered.join("manifest.json"), r#"{"name": "omega", "icon": "close", "order": 1, "api": 1}"#).unwrap();
+        session.on_views_change();
+        let names: Vec<&str> = session.wasm.iter().map(|v| v.name.as_str()).collect();
+        assert_eq!(names, ["omega", "alpha", "zeta"], "order first, then by name");
+
+        session.handle(b"\x1b[43~"); // Ctrl+3: alpha
+        assert_eq!(session.current, 2);
+        fs::write(first.join("view.wasm"), wat::parse_str(RUNAWAY).unwrap()).unwrap();
+        session.on_views_change();
+        assert_eq!(session.current, 2, "still on the reloaded alpha");
+        session.render(false);
+        assert_eq!(session.current, 0, "the runaway sends us back to the editor");
+        assert!(session.ed.notice.as_deref().unwrap().contains("alpha stopped"));
+
+        fs::remove_dir_all(&ordered).unwrap();
+        session.on_views_change();
+        assert_eq!(session.count(), 3);
+    }
+
+    #[test]
+    fn views_read_the_demo_vault_in_guest_mode() {
+        use super::wasm::tests::{view_dir, HELLO};
+        let (root, mut session) = with_views();
+        view_dir(&root.path().join("views"), "v", 1, HELLO);
+        session.on_views_change();
+        session.handle(b"\x07");
+        let demo = session.demo.as_ref().unwrap().path().to_owned();
+        assert_eq!(session.vault().unwrap(), demo);
+        assert!(demo.join("todos/schema.json").exists());
+        assert_eq!(session.count(), 2);
     }
 
     #[test]

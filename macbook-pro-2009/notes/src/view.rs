@@ -8,6 +8,25 @@ pub(super) type Icon = [u8; 576];
 
 pub(super) const NOTES_ICON: &Icon = include_bytes!("../assets/notes.mask");
 
+/// every Pixelarticons icon, 1 bit per pixel, in the order of `ICON_NAMES` (svg2pack.py)
+static ICON_BITS: &[u8] = include_bytes!("../assets/icons.bin");
+static ICON_NAMES: &str = include_str!("../assets/icons.names");
+
+/// a Pixelarticons icon by its name, e.g. "checkbox"
+pub(super) fn icon_by_name(name: &str) -> Option<Icon> {
+    // the names are sorted bytewise, so the lines can be searched in halves
+    let names: Vec<&str> = ICON_NAMES.lines().collect();
+    let k = names.binary_search(&name).ok()?;
+    let bits = ICON_BITS.get(k * 72..k * 72 + 72)?;
+    let mut icon = [0; 576];
+    for (i, px) in icon.iter_mut().enumerate() {
+        if bits[i / 8] & (128 >> (i % 8)) != 0 {
+            *px = 255;
+        }
+    }
+    Some(icon)
+}
+
 pub(super) trait View {
     fn icon(&self) -> &Icon;
     fn render(&mut self, cv: &mut Canvas, shortcuts: bool);
@@ -25,6 +44,12 @@ pub(super) trait View {
     fn flush(&mut self) -> bool {
         true
     }
+    /// the view stopped (a vibe-coded one trapped or ran out of fuel): why, once
+    fn take_failure(&mut self) -> Option<String> {
+        None
+    }
+    /// the vault the views read changed (owner ↔ demo)
+    fn set_vault(&mut self, _vault: &Path) {}
 }
 
 impl View for Ed {

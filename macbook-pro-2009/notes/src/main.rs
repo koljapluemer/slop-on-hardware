@@ -1,9 +1,10 @@
 //! Plain-text notes with a framebuffer editor and full-text search.
 //!
-//!   notes DIR
+//!   notes DIR [VIEWS]                the notes folder (VAULT/notes) and the views folder
 //!   notes -n                         edit in RAM
 //!   notes --shot OUT.ppm PATH [QUERY] render a note or directory at 1280 × 800
 //!   notes --shot OUT.ppm --settings   render the settings page with sample networks
+//!   notes --shot OUT.ppm --view DIR VAULT   render a vibe-coded view (wasm.rs) on VAULT
 //!
 //! Ctrl+P or Esc opens the note switcher. Ctrl+N creates a draft, Ctrl+S saves,
 //! and Ctrl+Q saves and powers off. In search, Enter opens and Ctrl+D deletes
@@ -14,9 +15,12 @@
 //! open note reloads when it changes on disk. If it changed while you had unsaved typing, the
 //! other version is kept as a `.sync-conflict-` copy before yours is saved.
 
+mod records;
+mod schema;
 mod search;
 mod session;
 mod view;
+mod wasm;
 mod wifi;
 
 use std::collections::HashMap;
@@ -439,12 +443,17 @@ fn now_secs() -> i64 {
 
 /// DIR/YYYYMMDDHHMM.md (zettelkasten id, UTC), with -2, -3, .. if taken
 fn new_note_path(dir: &Path) -> PathBuf {
+    new_id_path(dir, "md")
+}
+
+/// DIR/YYYYMMDDHHMM.EXT, with -2, -3, .. if taken: notes and records alike
+fn new_id_path(dir: &Path, ext: &str) -> PathBuf {
     let (y, mo, d, h, mi, _) = utc(now_secs());
     let id = format!("{y:04}{mo:02}{d:02}{h:02}{mi:02}");
-    let mut p = dir.join(format!("{id}.md"));
+    let mut p = dir.join(format!("{id}.{ext}"));
     let mut k = 2;
     while p.exists() {
-        p = dir.join(format!("{id}-{k}.md"));
+        p = dir.join(format!("{id}-{k}.{ext}"));
         k += 1;
     }
     p
@@ -1246,6 +1255,20 @@ fn shot(out: &str, input: &str, query: Option<&str>) -> io::Result<()> {
     write_ppm(out, &cv)
 }
 
+/// one vibe-coded view on a vault, headless: the dev loop on the PC
+fn shot_view(out: &str, dir: &Path, vault: &Path) -> io::Result<()> {
+    use view::View;
+    let mut cv = Canvas::new(1280, 800);
+    let mut v = wasm::WasmView::load(dir, vault)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no manifest.json and view.wasm there"))?;
+    v.render(&mut cv, false);
+    if let Some(why) = v.take_failure() {
+        eprintln!("notes: {why}");
+    }
+    view::Rail::default().draw(&mut cv, &[view::NOTES_ICON, v.icon()], 1, false);
+    write_ppm(out, &cv)
+}
+
 fn write_ppm(out: &str, cv: &Canvas) -> io::Result<()> {
     let mut ppm = format!("P6\n{} {}\n255\n", cv.w, cv.h).into_bytes();
     for p in &cv.back {
@@ -1463,8 +1486,25 @@ fn watch(dir: &Path) -> libc::c_int {
     }
 }
 
+/// one more folder for an inotify fd from `watch`; again for the same folder is harmless
+fn add_watch(fd: libc::c_int, dir: &Path) {
+    use std::os::unix::ffi::OsStrExt;
+    let Ok(c) = std::ffi::CString::new(dir.as_os_str().as_bytes()) else { return };
+    if fd >= 0 {
+        let mask = libc::IN_CLOSE_WRITE | libc::IN_MOVED_TO | libc::IN_MOVED_FROM | libc::IN_DELETE | libc::IN_CREATE;
+        unsafe { libc::inotify_add_watch(fd, c.as_ptr(), mask) };
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.len() == 6 && args[1] == "--shot" && args[3] == "--view" {
+        if let Err(e) = shot_view(&args[2], Path::new(&args[4]), Path::new(&args[5])) {
+            eprintln!("notes: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     if (4..=5).contains(&args.len()) && args[1] == "--shot" {
         if let Err(e) = shot(&args[2], &args[3], args.get(4).map(String::as_str)) {
             eprintln!("notes: {e}");
@@ -1472,12 +1512,13 @@ fn main() {
         }
         return;
     }
-    if args.len() != 2 {
-        eprintln!("usage: notes DIR | notes -n | notes --shot OUT.ppm PATH [QUERY]");
+    if !(2..=3).contains(&args.len()) || (args[1] == "-n" && args.len() == 3) {
+        eprintln!("usage: notes DIR [VIEWS] | notes -n | notes --shot OUT.ppm PATH [QUERY] | notes --shot OUT.ppm --view DIR VAULT");
         std::process::exit(2);
     }
     let dir = (args[1] != "-n").then(|| PathBuf::from(&args[1]));
-    if let Some(d) = &dir {
+    let views = args.get(2).map(PathBuf::from);
+    for d in dir.iter().chain(&views) {
         if let Err(e) = fs::create_dir_all(d).and_then(|_| fs::read_dir(d).map(drop)) {
             eprintln!("notes: {}: {e}", d.display());
             std::process::exit(1);
@@ -1488,7 +1529,7 @@ fn main() {
         eprintln!("notes: {e}");
         std::process::exit(1);
     });
-    let mut session = session::Session::new(fb.w, fb.h, dir);
+    let mut session = session::Session::new(fb.w, fb.h, dir, views);
     let tty = raw_tty();
     let mut ctrl_held = console_ctrl_held(tty);
     session.render(ctrl_held);
@@ -1505,12 +1546,13 @@ fn main() {
         } else {
             timeout.min(60)
         };
-        let ino = session.watch_fd();
+        let (ino, vino) = (session.watch_fd(), session.views_fd());
         let mut fds = [
             libc::pollfd { fd: tty, events: libc::POLLIN, revents: 0 },
             libc::pollfd { fd: ino, events: libc::POLLIN, revents: 0 },
+            libc::pollfd { fd: vino, events: libc::POLLIN, revents: 0 },
         ];
-        let r = unsafe { libc::poll(fds.as_mut_ptr(), 2, poll_timeout) };
+        let r = unsafe { libc::poll(fds.as_mut_ptr(), 3, poll_timeout) };
         if r < 0 {
             if io::Error::last_os_error().kind() == io::ErrorKind::Interrupted {
                 continue;
@@ -1529,6 +1571,11 @@ fn main() {
             while read_some(ino, &mut buf) > 0 {} // the events only say "look again"
             redraw |= session.on_disk_change();
             last_activity = Instant::now();
+        }
+        if fds[2].revents & libc::POLLIN != 0 {
+            while read_some(vino, &mut buf) > 0 {}
+            session.on_views_change();
+            redraw = true;
         }
         let mut len = if fds[0].revents & libc::POLLIN != 0 {
             read_some(tty, &mut buf[..256])

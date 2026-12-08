@@ -1,0 +1,12 @@
+{
+  "title": "todo",
+  "type": "object",
+  "required": ["title", "done"],
+  "additionalProperties": false,
+  "properties": {
+    "title": {"type": "string"},
+    "done": {"type": "boolean"},
+    "due": {"type": "string", "format": "date"},
+    "note": {"type": "string"}
+  }
+}
