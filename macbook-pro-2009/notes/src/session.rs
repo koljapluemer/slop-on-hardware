@@ -798,6 +798,61 @@ mod tests {
         }
     }
 
+    /// the real inbox view, typed at: INBOX=<views out>/inbox cargo test inbox_by_keys -- --ignored
+    #[test]
+    #[ignore]
+    fn inbox_by_keys() {
+        let (root, mut session) = with_views();
+        let (inbox, notes) = (root.path().join("vault/inbox"), root.path().join("vault/notes"));
+        fs::create_dir(&inbox).unwrap();
+        fs::write(inbox.join("schema.json"), r#"{"type":"object","properties":{"content":{"type":"string"}},"required":["content"],"additionalProperties":false}"#).unwrap();
+        fs::write(inbox.join("a.json"), r#"{"content":"older"}"#).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        fs::write(inbox.join("b.json"), r#"{"content":"newer"}"#).unwrap();
+        let src = PathBuf::from(std::env::var("INBOX").unwrap());
+        let dst = root.path().join("views/inbox");
+        fs::create_dir(&dst).unwrap();
+        for f in ["manifest.json", "view.wasm"] {
+            fs::copy(src.join(f), dst.join(f)).unwrap();
+        }
+        session.on_views_change();
+        let texts = |dir: &Path, ext: &str| -> Vec<String> {
+            let mut v: Vec<String> = fs::read_dir(dir)
+                .unwrap()
+                .map(|e| e.unwrap().path())
+                .filter(|p| p.extension().is_some_and(|e| e == ext) && p.file_name().unwrap() != "schema.json")
+                .map(|p| fs::read_to_string(p).unwrap())
+                .collect();
+            v.sort();
+            v
+        };
+        let inbox_left = || texts(&inbox, "json").len();
+        session.handle(b"\x1b[42~"); // Ctrl+2
+        session.render(false);
+        session.handle("fir\x7f\x7f\x7fone".as_bytes()); // saved as it's typed
+        assert_eq!(texts(&notes, "md"), vec!["one"]);
+        session.handle(b"\x0etwo\rlines"); // Ctrl+N: another note from the same item
+        assert_eq!(texts(&notes, "md"), vec!["one", "two\nlines"]);
+        if let Ok(out) = std::env::var("SHOT") {
+            session.handle(b" and a long line that has to wrap at least once or twice in this narrow pane\x1b[A\x1b[A");
+            session.render(true);
+            write_ppm(&out, &session.cv).unwrap();
+            return;
+        }
+        session.handle(b"\x10"); // Ctrl+P: postpone "older", "newer" comes
+        session.handle(b"x\x7f"); // a note, emptied again: gone again
+        assert_eq!(texts(&notes, "md").len(), 2);
+        session.handle(b"\x13"); // Ctrl+S: done with "newer"
+        assert_eq!(texts(&inbox, "json"), vec![r#"{"content":"older"}"#]);
+        session.handle(b"\x04x"); // Ctrl+D, not Enter: kept
+        assert_eq!(inbox_left(), 1);
+        session.handle(b"\x04\r");
+        assert_eq!(inbox_left(), 0);
+        assert_eq!(texts(&notes, "md"), vec!["one", "two\nlines"]);
+        session.render(true);
+        assert_eq!(session.current, 1, "never stopped");
+    }
+
     /// the real calendar view, typed at: CALENDAR=<views out>/calendar cargo test calendar_by_keys -- --ignored
     #[test]
     #[ignore]

@@ -1,4 +1,4 @@
-//! Write a view for notes (host API 1) in Rust: implement `View`, then `export_view!(MyView)`.
+//! Write a view for notes (host API 2; 2 lets views use the type `notes`) in Rust: implement `View`, then `export_view!(MyView)`.
 //! Build with `cargo build --release --target wasm32-unknown-unknown`; see ../build.sh.
 //!
 //! Coordinates are relative to the text column: (0, 0) is its top left, `column_width()` its

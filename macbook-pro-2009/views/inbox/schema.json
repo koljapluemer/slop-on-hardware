@@ -1,0 +1,10 @@
+{
+  "title": "inbox",
+  "description": "Plain text waiting to be ported into notes by the inbox view.",
+  "type": "object",
+  "properties": {
+    "content": {"type": "string"}
+  },
+  "required": ["content"],
+  "additionalProperties": false
+}

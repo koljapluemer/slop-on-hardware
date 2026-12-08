@@ -131,10 +131,16 @@ back to the editor and says so. Every write goes through the type's `schema.json
 JSON Schema subset, `notes/src/schema.rs`), so a buggy view can't corrupt records. The
 first one is **todos** (`views/todos`): Ctrl+N adds, Space ticks off, Enter edits the title,
 Ctrl+D or fn+Backspace then Enter deletes; overdue ones and conflict copies are marked.
+Notes themselves are a type too (`notes`, each record `{"content": ...}` = one `.md` file, host
+API 2), so views can read and write them like the editor does. **inbox** (`views/inbox`) uses
+that to port imported text (`vault/inbox/*.json`, `{"content": ...}`) into notes: the item on
+the left, the note you write from it on the right, saved on every keystroke; Ctrl+N another
+note from the same item, Ctrl+S done (the item leaves the inbox), Ctrl+P postpone, Ctrl+D then
+Enter delete the item.
 
 Writing one, on the PC: a crate in `views/` using `views/sdk` (no_std Rust, the API is
 documented there and in `notes/src/wasm.rs`), plus a `manifest.json` (`name`, `icon` as a
-Pixelarticons name or an `icon.mask` beside it, optional `order` on the rail, `api`: 1).
+Pixelarticons name or an `icon.mask` beside it, optional `order` on the rail, `api`: 1, or 2 to use notes).
 
     views/build.sh                       # all views into ~/notes-views (VIEWS_OUT), Send Only to the Mac
     notes --shot out.ppm --view ~/notes-views/todos VAULT   # render one headless

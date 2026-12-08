@@ -1,5 +1,5 @@
 [workspace]
-members = ["sdk", "todos", "calendar"]
+members = ["sdk", "todos", "calendar", "inbox"]
 resolver = "2"
 
 [profile.release]

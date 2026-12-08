@@ -42,7 +42,7 @@ A view stores data only as records: `vault/<type>/<id>.json`, one per file, writ
   vault path with
   `grep -o '<folder id="vault"[^>]*path="[^"]*"' ~/.local/state/syncthing/config.xml`
   (currently `~/vault`). Also keep a copy in the view's folder as `schema.json` for the record.
-- Type names: `[a-z0-9_-]+`, never `notes`.
+- Type names: `[a-z0-9_-]+`. `notes` is the editor's notes: records `{"content": text}` = `ID.md`, built-in schema, needs `"api": 2` in the manifest.
 - Show conflict copies (`Record.conflict`), prefixed "Conflict copy · ", and let the user
   delete them — merging is by hand. Records whose `record` is `Null` are unreadable files: show,
   don't crash.
