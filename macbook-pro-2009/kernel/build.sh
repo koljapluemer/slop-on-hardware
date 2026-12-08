@@ -56,7 +56,7 @@ fi
 [ -x "$out/userland/curl" ] || "$here/build-userland.sh"
 
 # initramfs: init, notes, busybox, wpa_supplicant, curl, the DHCP script
-cargo build --release --manifest-path "$here/../notes/Cargo.toml"
+cargo build --release --target x86_64-unknown-linux-musl --manifest-path "$here/../notes/Cargo.toml"   # explicit: .cargo/config.toml is read from the cwd
 root=$out/root
 rm -rf "$root"
 mkdir -p "$root"/{bin,proc,sys,dev,data}

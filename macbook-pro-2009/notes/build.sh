@@ -13,7 +13,7 @@ busybox=${BUSYBOX:-/usr/bin/busybox}   # must be static
 out=$here/out
 mkdir -p "$out"
 
-cargo build --release --manifest-path "$here/Cargo.toml"
+cargo build --release --target x86_64-unknown-linux-musl --manifest-path "$here/Cargo.toml"
 cp "$here/target/x86_64-unknown-linux-musl/release/notes" "$out/notes"
 
 work=$(mktemp -d)
