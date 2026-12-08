@@ -50,8 +50,8 @@ subfolder per type of record:
 One record per file keeps Syncthing conflicts per record. The host checks every write against
 the folder's schema, so a buggy view can't corrupt records; views must show conflict copies.
 No migration: the data so far is demo data. A Mac installed before this has `/data/notes` and a
-Syncthing config for folder `notes`: delete both (and `sys/syncthing-home`) before rerunning
-the installer.
+Syncthing config for folder `notes`: delete both (and `sys/syncthing-home`), create an empty
+`/data/vault`, then rerun the installer. Done on the Mac 2026-12-08; `vault` syncs with the PC.
 
 ## Views: a host with a rail (rail done, more views planned)
 
@@ -93,7 +93,7 @@ allows it, else denied by policy. Check the exact flags when building the relay.
 mailbox over Syncthing (slow, no streaming) and a full terminal (a VT emulator and a monospace
 font with box drawing, key clashes, and a general shell on the PC).
 
-## Sync: Syncthing
+## Sync: Syncthing (works on the Mac)
 
 Chosen over git (needs an online remote, no phone story), a custom protocol (conflicts are the
 hard part), Unison (no phone), Bluetooth (OBEX isn't sync; PAN needs BlueZ + D-Bus just to get
@@ -106,6 +106,8 @@ what Wi-Fi gives). Android: Syncthing-Fork. iOS: SyncUp (third party, foreground
 - On Ctrl+Q, init waits (≤ 10 s) for Syncthing's REST API to report peers in sync, then
   powers off.
 - Optional: the desktop auto-commits the synced folder to git for history.
+- Tested 2026-12-08 on the installed system: the Mac pairs from its settings page, `vault`
+  syncs both ways with the PC over Wi-Fi.
 
 ## Network
 
@@ -114,8 +116,8 @@ what Wi-Fi gives). Android: Syncthing-Fork. iOS: SyncUp (third party, foreground
   **b43** + firmware 784.2 from wl 6.30.163.46 (tested 2026-12-08, Arch live, kernel 7.3.6):
   5 GHz WPA2-PSK, 54 Mbit/s legacy rates (b43 does no 802.11n), ~2 MB/s download, 600/600 pings
   to the gateway over 10 min (avg 1.5 ms, max 14 ms), no b43 errors. Plenty for text; `wl` not
-  needed. The real system needs b43, bcma/ssb, mac80211, cfg80211, the firmware and a
-  `wpa_supplicant`.
+  needed. In the installed system (built-in b43, static `wpa_supplicant`, networks joined on
+  the Ctrl+O page) it works too, tested 2026-12-08, with NTP and Syncthing on top.
 - Battery: bring Wi-Fi up only around syncs if idle Wi-Fi costs much.
 
 ## Order
@@ -123,9 +125,8 @@ what Wi-Fi gives). Android: Syncthing-Fork. iOS: SyncUp (third party, foreground
 1. ~~Wi-Fi feasibility~~ — done, b43 works (`tools/get-b43-firmware.sh`, `tools/wifi-test.sh`).
 2. ~~Notes as a folder~~ — done; now `vault/notes/` (see Vault).
 3. ~~Custom kernel + internal SSD install~~ — done, boots cleanly (`kernel/`).
-4. Ethernet + NTP + Syncthing — built, not yet tried on the Mac. Do this close to step 3:
-   between them the notes live on one aging disk.
-5. Wi-Fi in the real system — built, not yet tried on the Mac.
+4. ~~NTP + Syncthing~~ — done, works on the Mac (over Wi-Fi). Ethernet is built but not tried.
+5. ~~Wi-Fi in the real system~~ — done.
 6. Flush-before-poweroff; updates over the network; battery tuning (needs a new battery to
    mean anything: the current one is at 32 % of design).
 
