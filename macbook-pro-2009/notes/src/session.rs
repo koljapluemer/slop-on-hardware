@@ -798,6 +798,40 @@ mod tests {
         }
     }
 
+    /// the real calendar view, typed at: CALENDAR=<views out>/calendar cargo test calendar_by_keys -- --ignored
+    #[test]
+    #[ignore]
+    fn calendar_by_keys() {
+        let (root, mut session) = with_views();
+        let cal = root.path().join("vault/calendar");
+        fs::create_dir(&cal).unwrap();
+        fs::write(cal.join("schema.json"), r#"{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}"#).unwrap();
+        let src = PathBuf::from(std::env::var("CALENDAR").unwrap());
+        let dst = root.path().join("views/calendar");
+        fs::create_dir(&dst).unwrap();
+        for f in ["manifest.json", "view.wasm"] {
+            fs::copy(src.join(f), dst.join(f)).unwrap();
+        }
+        session.on_views_change();
+        let text = || -> String {
+            let v: serde_json::Value = serde_json::from_slice(&fs::read(cal.join("appointments.json")).unwrap()).unwrap();
+            v["text"].as_str().unwrap().to_owned()
+        };
+        session.handle(b"\x1b[42~"); // Ctrl+2
+        session.handle("2026-12-08 Mittagessen\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7fbig family lunch\r".as_bytes());
+        assert_eq!(text(), "2026-12-08 big family lunch\n");
+        session.handle("2026-12-09 Zahnärztn\x7fin\x1b[A\x1b[H\x1b[3~".as_bytes()); // Up, Home, fn+Backspace
+        session.handle(b"\x13"); // Ctrl+S
+        assert_eq!(text(), "026-12-08 big family lunch\n2026-12-09 Zahnärztin");
+        session.handle(b"\x1b[B\x1b[F\r\x0ex"); // Down, End, Enter, Ctrl+N, "x"
+        session.render(true);
+        assert!(text().ends_with("Zahnärztin\n"));
+        assert_eq!(session.current, 1, "never stopped");
+        if let Ok(out) = std::env::var("SHOT") {
+            write_ppm(&out, &session.cv).unwrap();
+        }
+    }
+
     #[test]
     #[ignore] // writes $SHOT: cargo test rail_shot -- --ignored
     fn rail_shot() {

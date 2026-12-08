@@ -1,0 +1,10 @@
+{
+  "title": "calendar",
+  "description": "Appointments as one text, one per line: YYYY-MM-DD what. Other lines are kept as written.",
+  "type": "object",
+  "properties": {
+    "text": {"type": "string"}
+  },
+  "required": ["text"],
+  "additionalProperties": false
+}
