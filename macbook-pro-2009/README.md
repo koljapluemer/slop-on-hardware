@@ -82,9 +82,15 @@ runs only replace the kernel. Needs flex, bison, libelf-dev and libssl-dev to bu
 ### Sync
 
 The installer also sets up Syncthing on the SSD (`/data/sys`): it makes the Mac's identity on
-the Mac (the key never leaves it), asks for a login for Syncthing's settings page, and for any
-number of Wi-Fi networks (e.g. home and phone hotspot; only the key derived from each password
-is stored; WPA2, the static wpa_supplicant has no WPA3).
+the Mac (the key never leaves it) and asks for a login for Syncthing's settings page and the
+country for the Wi-Fi rules.
+
+**Settings (Ctrl+O, private mode only):** the Wi-Fi networks in range and the saved ones, with
+the address of Syncthing's settings page on top. Enter joins (a password prompt for new
+networks), Ctrl+D then Enter forgets, Esc goes back. Only the key derived from a password is
+stored (PBKDF2, as WPA2 does), never the password. The network joined last is preferred when
+several saved ones are in range. WPA2 and open networks only: no WPA3 (the static
+wpa_supplicant lacks the crypto), no enterprise, no sign-in pages.
 
 Partners are added on Syncthing's own settings page, `https://macbook:8384` (or the Mac's IP)
 from a browser on the same network: no settings UI in notes. Pairing an Android phone
@@ -101,7 +107,7 @@ The stick stays the rescue disk: its "notes" entry (`cd notes && ./build.sh --in
 Arch's kernel into the same init, which opens the SSD's notes.
 
 Keys: arrows, fn+arrows (Home/End/PgUp/PgDn), Ctrl+P or Esc opens full-text search, Ctrl+N starts a blank draft from either screen,
-Ctrl+S save, Ctrl+Q or the power button: save + power off (sync, unmount, then off; holding the button 4 s is a hard cut), Alt+Backspace / Ctrl+W delete word. In search, type immediately, use arrows to select a passage, and press Enter to open it. Esc returns
+Ctrl+S save, Ctrl+O settings (Wi-Fi), Ctrl+Q or the power button: save + power off (sync, unmount, then off; holding the button 4 s is a hard cut), Alt+Backspace / Ctrl+W delete word. In search, type immediately, use arrows to select a passage, and press Enter to open it. Esc returns
 to the draft. Ctrl+D then Enter deletes the selected note. US layout. The boot menu is hidden: to reach the Arch entry,
 hold Space right after the chime. If Notes exits with an error, the boot environment displays an error and powers off. The "Arch Linux install medium" entry is still in the boot menu.
 

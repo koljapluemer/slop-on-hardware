@@ -26,11 +26,11 @@ if [ -n "$dev" ] && mount -t ext4 -o noatime "$dev" /data; then
 fi
 log "dev=${dev:-none} notes=$notes"
 
-mkdir -p /tmp /etc
+mkdir -p /tmp /etc /run
 echo 0 >/proc/sys/kernel/sysrq
 
-# Sync (installed system only: needs /data/sys from install-ssd.sh). In the background: Wi-Fi or
-# Ethernet, then the clock, then Syncthing. Syncthing only starts once the clock is right: the
+# Network and sync, in the background, whenever the notes partition is mounted: Wi-Fi and
+# Ethernet, then the clock, then Syncthing (if install-ssd.sh put it in /data/sys). Syncthing only starts once the clock is right: the
 # RTC comes up in 2001, and Syncthing settles conflicts by modification time.
 sys=/data/sys
 st_home=$sys/syncthing-home
@@ -38,14 +38,20 @@ st_api=https://127.0.0.1:8384/rest   # the settings page; curl -k: its own certi
 st_key() { sed -n 's:.*<apikey>\(.*\)</apikey>.*:\1:p' "$st_home/config.xml"; }
 sync_up() {
     ip link set lo up
-    if [ -f $sys/wpa_supplicant.conf ] && [ -e /sys/class/net/wlan0 ]; then
-        wpa_supplicant -B -i wlan0 -c $sys/wpa_supplicant.conf
-    fi
-    for i in wlan0 eth0; do
-        [ -e /sys/class/net/$i ] && udhcpc -b -i $i -x hostname:macbook -s /etc/udhcpc.script >/dev/null 2>&1
+    # networks are added on notes' settings page (Ctrl+O), through wpa_supplicant's socket
+    wifi=$sys/wpa_supplicant.conf
+    [ -f $wifi ] || : >$wifi
+    grep -q '^ctrl_interface=' $wifi || sed -i '1i ctrl_interface=/run/wpa_supplicant\nupdate_config=1' $wifi
+    [ -s $wifi ] || printf 'ctrl_interface=/run/wpa_supplicant\nupdate_config=1\n' >$wifi
+    chmod 600 $wifi
+    [ -e /sys/class/net/wlan0 ] && wpa_supplicant -B -i wlan0 -c $wifi
+    for i in wlan0 eth0; do   # the pid file lets notes ask for a new address after a switch
+        [ -e /sys/class/net/$i ] && udhcpc -b -A 5 -i $i -x hostname:macbook -p /run/udhcpc.$i.pid \
+            -s /etc/udhcpc.script >/dev/null 2>&1
     done
     until timeout 15 ntpd -n -q -p pool.ntp.org 2>/dev/null; do sleep 5; done
     hwclock -w -u 2>/dev/null
+    [ -x $sys/syncthing ] || return 0
     [ "$(date -u +%Y)" -ge 2026 ] || { log "clock still wrong after ntpd; no Syncthing"; return; }
     log "clock set: $(date -u)"
     HOME=$sys STNOUPGRADE=1 setsid $sys/syncthing serve --home="$st_home" --no-browser \
@@ -81,7 +87,7 @@ sync_down() {
     i=0
     while kill -0 "$st" 2>/dev/null && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
 }
-[ -x $sys/syncthing ] && sync_up &
+[ "$notes" != -n ] && mkdir -p $sys && sync_up &
 
 setsid -c notes "$notes" </dev/tty1 >/dev/tty1 2>&1 &
 pid=$!

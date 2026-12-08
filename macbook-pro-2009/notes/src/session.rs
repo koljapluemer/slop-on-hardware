@@ -73,6 +73,7 @@ pub(super) struct Session {
     failures: u8,
     retry_at: Option<Instant>,
     ino: libc::c_int,
+    settings: Option<wifi::Wifi>,
 }
 
 impl Session {
@@ -88,6 +89,7 @@ impl Session {
             failures: 0,
             retry_at: None,
             ino: -1,
+            settings: None,
         };
         if let Some(dir) = &session.owner {
             session.prompt = Some(match Verifier::load(&dir.join(PIN_FILE)) {
@@ -131,6 +133,9 @@ impl Session {
             let remaining = until.saturating_duration_since(Instant::now());
             return remaining.as_micros().div_ceil(1000).min(1000) as i32;
         }
+        if let Some(settings) = self.settings.as_ref().filter(|_| self.prompt.is_none()) {
+            return settings.timeout();
+        }
         if self.prompt.is_none() && ed.dirty && ed.path.is_some() {
             Duration::from_secs(1).saturating_sub(idle).as_millis() as i32
         } else {
@@ -144,6 +149,8 @@ impl Session {
                 self.retry_at = None;
                 self.message = "";
             }
+        } else if let Some(settings) = &mut self.settings {
+            settings.refresh();
         } else {
             ed.save();
             if ed.in_list && !ed.dirty {
@@ -156,15 +163,19 @@ impl Session {
         self.demo.is_some()
     }
 
-    pub(super) fn render(&self, ed: &mut Ed, ctrl_held: bool) {
+    pub(super) fn render(&mut self, ed: &mut Ed, ctrl_held: bool) {
         let show_shortcuts = ctrl_held || self.demo_active();
         let Some(prompt) = &self.prompt else {
+            if let Some(settings) = &mut self.settings {
+                settings.render(ed, show_shortcuts);
+                return;
+            }
             ed.render(show_shortcuts);
             if self.demo.is_some() {
                 ed.cv
                     .label("DEMO MODE   CTRL+G TO EXIT", ed.left, ed.top / 2, ed.colw);
             } else if show_shortcuts && self.verifier.is_some() {
-                ed.cv.label("CTRL+G DEMO", ed.left, ed.top / 2, ed.colw);
+                ed.cv.label("CTRL+G DEMO   CTRL+O SETTINGS", ed.left, ed.top / 2, ed.colw);
             }
             return;
         };
@@ -301,6 +312,16 @@ impl Session {
                     }
                     _ => {}
                 }
+            } else if let Some(settings) = &mut self.settings {
+                if let wifi::Done::Close = settings.key(key) {
+                    self.settings = None;
+                }
+            } else if key == Key::Settings {
+                // private notes only; pending typing is saved first, like before demo mode
+                if self.demo.is_none() && self.verifier.is_some() && ed.flush_note() {
+                    self.settings = Some(wifi::Wifi::open(Path::new(wifi::CTRL)));
+                }
+                break;
             } else if key == Key::Demo {
                 self.toggle_demo(ed);
                 break;

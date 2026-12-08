@@ -3,10 +3,11 @@
 //!   notes DIR
 //!   notes -n                         edit in RAM
 //!   notes --shot OUT.ppm PATH [QUERY] render a note or directory at 1280 × 800
+//!   notes --shot OUT.ppm --settings   render the settings page with sample networks
 //!
 //! Ctrl+P or Esc opens the note switcher. Ctrl+N creates a draft, Ctrl+S saves,
 //! and Ctrl+Q saves and powers off. In search, Enter opens and Ctrl+D deletes
-//! after confirmation.
+//! after confirmation. Ctrl+O opens the settings page (Wi-Fi).
 
 //! Other programs (Syncthing) may change the folder at any time: the list follows it, and the
 //! open note reloads when it changes on disk. If it changed while you had unsaved typing, the
@@ -14,6 +15,7 @@
 
 mod search;
 mod session;
+mod wifi;
 
 use std::collections::HashMap;
 use std::fs::{self, File};
@@ -301,6 +303,7 @@ enum Key {
     New,
     Quit,
     Demo,
+    Settings,
 }
 
 /// what the Linux console sends, as keys; a lone ESC at the end of a read is the Esc key
@@ -355,6 +358,7 @@ fn keys(b: &[u8]) -> Vec<Key> {
             0x04 => Key::DeleteNote, // Ctrl+D
             0x10 => Key::Search,  // Ctrl+P
             0x0e => Key::New,      // Ctrl+N
+            0x0f => Key::Settings, // Ctrl+O
             0x11 => Key::Quit,     // Ctrl+Q
             0x13 => Key::Save,     // Ctrl+S
             0x17 => Key::WordBack, // Ctrl+W
@@ -1204,6 +1208,19 @@ fn write_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
 
 fn shot(out: &str, input: &str, query: Option<&str>) -> io::Result<()> {
     let mut ed = Ed::new(1280, 800);
+    if input == "--settings" {
+        let mut w = wifi::Wifi::sample(
+            "wpa_state=COMPLETED\nssid=Home\nip_address=192.168.178.23\n",
+            "network id / ssid / bssid / flags\n0\tHome\tany\t[CURRENT]\n1\tPhone hotspot\tany\t\n",
+            "bssid / frequency / signal level / flags / ssid\n\
+             a\t5180\t-48\t[WPA2-PSK-CCMP][ESS]\tHome\n\
+             b\t2437\t-66\t[WPA2-PSK-CCMP][ESS]\tFRITZ!Box 7590 XY\n\
+             c\t2462\t-71\t[ESS]\tCafe Ost Guest\n\
+             d\t2412\t-80\t[RSN-SAE-CCMP][ESS]\tNeighbour WPA3\n",
+        );
+        w.render(&mut ed, query.is_some());
+        return write_ppm(out, &ed);
+    }
     if Path::new(input).is_dir() {
         ed.dir = Some(input.into());
         ed.query = query.unwrap_or_default().as_bytes().to_vec();
@@ -1219,6 +1236,10 @@ fn shot(out: &str, input: &str, query: Option<&str>) -> io::Result<()> {
         ed.cur = ed.t.len();
     }
     ed.render(false);
+    write_ppm(out, &ed)
+}
+
+fn write_ppm(out: &str, ed: &Ed) -> io::Result<()> {
     let mut ppm = format!("P6\n{} {}\n255\n", ed.cv.w, ed.cv.h).into_bytes();
     for p in &ed.cv.back {
         ppm.extend_from_slice(&[(p >> 16) as u8, (p >> 8) as u8, *p as u8]);

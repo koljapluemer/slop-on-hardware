@@ -20,7 +20,8 @@ echo "$wpa_sha256  $here/out/$wpa.tar.gz" | sha256sum -c --quiet
 [ -f "$here/out/$curl.tar.xz" ] || curl -fL --connect-timeout 15 -o "$here/out/$curl.tar.xz" "https://curl.se/download/$curl.tar.xz"
 echo "$curl_sha256  $here/out/$curl.tar.xz" | sha256sum -c --quiet
 
-# WPA2-personal over nl80211 (WPA3/SAE needs EC crypto the internal library lacks), internal crypto, no D-Bus, a control socket for wpa_cli later
+# WPA2-personal over nl80211 (WPA3/SAE needs EC crypto the internal library lacks), internal crypto, no D-Bus;
+# the control socket and SAVE_CONFIG are how notes' settings page adds networks
 docker run --rm -i -v "$here/out:/out" -e wpa="$wpa" -e curl="$curl" -e uid="$(id -u):$(id -g)" "$alpine" sh -euc '
 apk add -q busybox-static build-base linux-headers libnl3-dev libnl3-static openssl-dev openssl-libs-static
 cp /bin/busybox.static /out/userland/busybox
@@ -34,7 +35,6 @@ CONFIG_INTERNAL_LIBTOMMATH=y
 CONFIG_CRYPTO=internal
 CONFIG_CTRL_IFACE=y
 CONFIG_BACKEND=file
-CONFIG_NO_CONFIG_WRITE=y
 CONFIG_NO_RANDOM_POOL=y
 CONFIG_GETRANDOM=y
 EOF

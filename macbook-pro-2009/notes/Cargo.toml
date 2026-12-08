@@ -12,6 +12,8 @@ dlmalloc = { version = "0.2.14", features = ["global"] }
 fontdue = "0.9.5"
 unicode-normalization = "0.1.26"
 libc = "0.2"
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+sha1 = { version = "0.10", default-features = false }
 ttf-parser = { version = "0.25", default-features = false, features = ["std", "opentype-layout"] }
 
 [profile.release]

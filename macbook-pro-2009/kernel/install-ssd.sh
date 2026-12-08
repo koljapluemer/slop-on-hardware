@@ -110,32 +110,16 @@ EOF
     mkdir -p /mnt/notes/notes
     [ -f /mnt/notes/notes/.stignore ] || printf '.notes-pin\n.*.tmp\n' >/mnt/notes/notes/.stignore
 
-    # Wi-Fi: any number of networks (home, phone hotspot, ...); the Mac joins whichever is there.
-    # Only the key derived from each password is stored.
+    # Wi-Fi networks are added on the Mac (notes, Ctrl+O). Only the country is asked here: it
+    # decides which channels and power levels the radio may use.
     wifi=$sys/wpa_supplicant.conf
-    edit=y
-    if [ -f "$wifi" ]; then
-        echo "Wi-Fi networks: $(sed -n 's/^[[:space:]]*ssid="\(.*\)"/\1/p' "$wifi" | paste -sd ' ')"
-        read -r -p "Keep them (k), add more (a) or start over (s)? [k] " a
-        case $a in s) rm "$wifi" ;; a) ;; *) edit= ;; esac
-    fi
-    if [ -n "$edit" ]; then
-        if [ -f "$wifi" ]; then
-            cp "$wifi" "$wifi.new"
-        else
-            read -r -p "Country code for Wi-Fi rules, e.g. DE (empty: none): " cc
-            if [ -n "$cc" ]; then echo "country=$cc" >"$wifi.new"; else : >"$wifi.new"; fi
+    if ! grep -q '^country=' "$wifi" 2>/dev/null; then
+        read -r -p "Country for Wi-Fi rules, two letters, e.g. DE (empty: none): " cc
+        if [ -n "$cc" ]; then
+            { echo "country=$cc"; cat "$wifi" 2>/dev/null || true; } >"$wifi.new"
+            chmod 600 "$wifi.new"
+            mv "$wifi.new" "$wifi"
         fi
-        while read -r -p "Wi-Fi name (SSID), empty when done: " ssid && [ -n "$ssid" ]; do
-            read -r -s -p "Password for $ssid: " pass; echo
-            if net=$(wpa_passphrase "$ssid" "$pass"); then
-                echo "$net" | grep -v '^[[:space:]]*#psk=' >>"$wifi.new"
-            else
-                echo "$net"   # wpa_passphrase says why (8 to 63 characters)
-            fi
-        done
-        chmod 600 "$wifi.new"
-        mv "$wifi.new" "$wifi"
     fi
     umount /mnt/notes
 fi
