@@ -74,8 +74,13 @@ round-trips byte-identically with the X5 packer. `witness-boot.img` (stock kerne
 went up via `download:` → `OKAY`, and the screen showed "transmission OK". The `boot` command then **never
 answered** (60 s timeout). The screen stayed on FASTBOOT&RESCUE MODE, the same silent hang as `oem unlock`. LK
 strings show the `fastboot_init` command set as `getvar: flash: continue reboot reboot-bootloader download: oem …`
-with no `boot`, so the command is most likely unregistered and not a signature rejection. Not yet tested:
-whether the signed stock `boot-sign.img` behaves differently.
+with no `boot`, so the command is most likely unregistered and not a signature rejection. Second try (19:11,
+after a battery pull): `fastboot boot stock/boot-sign.img` gave the same result, upload OK and then silence. Caveat:
+host fastboot saw no `ANDROID!` at byte 0, so it wrapped the signed file as a kernel ("creating boot image…").
+LK therefore did not receive the signed image as such. Gated commands answer `FAILED (not support on security)`
+(see `continue`). Silence for both contents means `boot` is absent. **The fastboot route is closed.**
+Hello-world needs the DA write path (finish the stage-2 protocol in `probe/mtk_oldda.py`, or v3.1324 on
+bare-metal Windows). Also open: whether LK verifies the boot partition at normal boot.
 
 ### From readback to a first boot
 

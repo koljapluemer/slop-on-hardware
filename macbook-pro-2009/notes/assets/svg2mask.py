@@ -60,7 +60,11 @@ def winding(polys, px, py):
     return w
 
 
-svg = open(sys.argv[1]).read()
-polys = [p for d in re.findall(r'\sd="([^"]*)"', svg) for p in polygons(d)]
-mask = bytes(255 if winding(polys, x + 0.5, y + 0.5) else 0 for y in range(24) for x in range(24))
-sys.stdout.buffer.write(mask)
+def mask(path):
+    svg = open(path).read()
+    polys = [p for d in re.findall(r'\sd="([^"]*)"', svg) for p in polygons(d)]
+    return bytes(255 if winding(polys, x + 0.5, y + 0.5) else 0 for y in range(24) for x in range(24))
+
+
+if __name__ == "__main__":
+    sys.stdout.buffer.write(mask(sys.argv[1]))
