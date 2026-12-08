@@ -8,7 +8,7 @@ modified. All other arguments go to mtk.py unchanged.
 
 usage: <mtkclient venv python> -I mtk_oldda.py ro 0x1d80000 0x1800000 OUT --loader DA --stock --noreconnect
 """
-import inspect, os, re, sys, textwrap
+import inspect, os, re, sys, textwrap, time
 
 MTK = '/data/x5/mtkclient'
 sys.path.insert(0, MTK)
@@ -32,8 +32,12 @@ _send = m.DALegacy.brom_send
 # Y330_PAD=N appends N zero bytes to stage 2 and announces the longer length, so that len % PKT != 0:
 # DA1 then never issues a 0-byte read, which blocks (DA2 0x21740 is a multiple of 4).
 PAD = int(os.environ.get('Y330_PAD', '0'), 0)
+# Y330_WAIT=S sleeps S seconds before the stage-2 header. The probe that got packets ACKed (A/B) waited ~8 s
+# after the config reply, while DA1 runs its DRAM size test; mtkclient waits ~0.35 s.
+WAIT = float(os.environ.get('Y330_WAIT', '0'))
 def brom_send(self, dasetup, dadata, stage, packetsize=0x1000):
-    self.info(f'stage {stage} packet size {PKT:#x}, pad {PAD}')
+    self.info(f'stage {stage} packet size {PKT:#x}, pad {PAD}, wait {WAIT}s')
+    time.sleep(WAIT)
     region = dasetup.da_loader.region[stage]
     region.m_len += PAD
     try:
