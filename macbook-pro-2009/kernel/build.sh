@@ -2,8 +2,7 @@
 # Build the whole system as one file: kernel + notes + busybox + init, no modules, EFI stub.
 #
 #   kernel/build.sh              build out/BOOTX64.EFI
-#   kernel/build.sh --install    also copy it, Syncthing, this PC's Syncthing ID and install-ssd.sh
-#                                to the stick (notes-boot/)
+#   kernel/build.sh --install    also copy it, Syncthing and install-ssd.sh to the stick (notes-boot/)
 #
 # The kernel config starts from Arch's (read out of the stick's kernel), keeps only the drivers in
 # modules.txt (built in), then notes.fragment. The result is kept as notes.config, so later builds
@@ -54,15 +53,15 @@ if [ ! -x "$out/$st/syncthing" ]; then
     tar -xzf "$out/$st.tar.gz" -C "$out"
 fi
 
-[ -x "$out/userland/wpa_supplicant" ] || "$here/build-userland.sh"
+[ -x "$out/userland/curl" ] || "$here/build-userland.sh"
 
-# initramfs: init, notes, busybox, wpa_supplicant, the DHCP script
+# initramfs: init, notes, busybox, wpa_supplicant, curl, the DHCP script
 cargo build --release --manifest-path "$here/../notes/Cargo.toml"
 root=$out/root
 rm -rf "$root"
 mkdir -p "$root"/{bin,proc,sys,dev,data}
 cp -r "$here/rootfs/." "$root/"
-cp "$out/userland/busybox" "$out/userland/wpa_supplicant" "$root/bin/"
+cp "$out/userland/busybox" "$out/userland/wpa_supplicant" "$out/userland/curl" "$root/bin/"
 cp "$here/../notes/target/x86_64-unknown-linux-musl/release/notes" "$root/bin/notes"
 install -m 755 "$here/../notes/init" "$root/init"
 (cd "$root" && find . | cpio -o -H newc -R 0:0 --quiet) >"$out/initramfs.cpio"
@@ -91,7 +90,7 @@ echo "built $out/BOOTX64.EFI ($(du -h "$out/BOOTX64.EFI" | cut -f1))"
 mkdir -p "$stick/notes-boot"
 cp "$out/BOOTX64.EFI" "$stick/notes-boot/BOOTX64.EFI"
 cp "$out/$st/syncthing" "$stick/notes-boot/syncthing"
-syncthing serve --device-id >"$stick/notes-boot/pc-device-id.txt"
+rm -f "$stick/notes-boot/pc-device-id.txt"   # from the version that paired with one PC
 install -m 755 "$here/install-ssd.sh" "$stick/notes-boot/install-ssd.sh"
 sync
 echo "copied to $stick/notes-boot; on the Mac (Arch from the stick): bash /mnt/s/notes-boot/install-ssd.sh"

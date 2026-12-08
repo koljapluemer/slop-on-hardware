@@ -58,30 +58,40 @@ else
 fi
 
 # Sync: Syncthing and Wi-Fi in /data/sys. The Mac's Syncthing identity is made here, on the Mac,
-# so its key never leaves the SSD; only its device ID goes to the stick, for pair-pc.sh.
-if [ -x "$here/syncthing" ] && [ -f "$here/pc-device-id.txt" ]; then
+# so its key never leaves the SSD. Partners are added on its settings page
+# (https://macbook:8384 from a browser on the same network), not here.
+if [ -x "$here/syncthing" ]; then
     mount "$data" /mnt/notes
     sys=/mnt/notes/sys
     home=$sys/syncthing-home
     mkdir -p "$sys"
     cp "$here/syncthing" "$sys/syncthing.new"
     mv "$sys/syncthing.new" "$sys/syncthing"
-    pc=$(tr -d '[:space:]' <"$here/pc-device-id.txt")
     if [ ! -f "$home/cert.pem" ]; then
-        "$sys/syncthing" generate --home="$home" --no-default-folder >/dev/null
+        echo "Login for the Mac's Syncthing settings page:"
+        read -r -p "  user name: " guiuser
+        while :; do
+            read -r -s -p "  password: " guipass; echo
+            read -r -s -p "  again: " again; echo
+            [ -n "$guipass" ] && [ "$guipass" = "$again" ] && break
+            echo "  empty or not the same, once more"
+        done
+        "$sys/syncthing" generate --home="$home" --no-default-folder \
+            --gui-user="$guiuser" --gui-password="$guipass" >/dev/null
         me=$("$sys/syncthing" serve --home="$home" --device-id)
-        key=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
-        # The PC is the hub and the introducer: devices it shares "notes" with (a phone, another
-        # laptop) are added here automatically. Discovery on the local network only.
+        login=$(grep -E '<(user|password|apikey)>' "$home/config.xml")   # password as bcrypt hash
+        # Settings page on the network over HTTPS (its own certificate). Discovery on the local
+        # network only: no global discovery, relays or NAT traversal.
         cat >"$home/config.xml" <<EOF
 <configuration version="37">
     <folder id="notes" label="notes" path="/data/notes" type="sendreceive" rescanIntervalS="3600" fsWatcherEnabled="true" fsWatcherDelayS="1" ignorePerms="true">
         <device id="$me"></device>
-        <device id="$pc"></device>
     </folder>
     <device id="$me" name="macbook" compression="metadata"><address>dynamic</address></device>
-    <device id="$pc" name="pc" compression="metadata" introducer="true"><address>dynamic</address></device>
-    <gui enabled="true" tls="false"><address>127.0.0.1:8384</address><apikey>$key</apikey></gui>
+    <gui enabled="true" tls="true">
+        <address>0.0.0.0:8384</address>
+$login
+    </gui>
     <options>
         <listenAddress>tcp://:22000</listenAddress>
         <globalAnnounceEnabled>false</globalAnnounceEnabled>
@@ -95,25 +105,35 @@ if [ -x "$here/syncthing" ] && [ -f "$here/pc-device-id.txt" ]; then
     </options>
 </configuration>
 EOF
-        echo "$pc" >"$sys/sync-peer"
     fi
-    "$sys/syncthing" serve --home="$home" --device-id >"$here/mac-device-id.txt"
-    echo "Mac's Syncthing ID: $(cat "$here/mac-device-id.txt") (also in notes-boot/mac-device-id.txt)"
     # the PIN and notes' temp files stay on the Mac
     mkdir -p /mnt/notes/notes
     [ -f /mnt/notes/notes/.stignore ] || printf '.notes-pin\n.*.tmp\n' >/mnt/notes/notes/.stignore
 
+    # Wi-Fi: any number of networks (home, phone hotspot, ...); the Mac joins whichever is there.
+    # Only the key derived from each password is stored.
     wifi=$sys/wpa_supplicant.conf
+    edit=y
     if [ -f "$wifi" ]; then
-        read -r -p "Wi-Fi is set up for $(sed -n 's/^[[:space:]]*ssid="\(.*\)"/\1/p' "$wifi"); change it? [y/N] " a
-        [ "$a" = y ] && rm "$wifi"
+        echo "Wi-Fi networks: $(sed -n 's/^[[:space:]]*ssid="\(.*\)"/\1/p' "$wifi" | paste -sd ' ')"
+        read -r -p "Keep them (k), add more (a) or start over (s)? [k] " a
+        case $a in s) rm "$wifi" ;; a) ;; *) edit= ;; esac
     fi
-    if [ ! -f "$wifi" ]; then
-        read -r -p "Wi-Fi name (SSID): " ssid
-        read -r -s -p "Wi-Fi password: " pass; echo
-        read -r -p "Country code, e.g. DE (empty: none): " cc
-        # only the derived key is stored, not the password
-        { [ -n "$cc" ] && echo "country=$cc"; wpa_passphrase "$ssid" "$pass" | grep -v '^[[:space:]]*#psk='; } >"$wifi.new"
+    if [ -n "$edit" ]; then
+        if [ -f "$wifi" ]; then
+            cp "$wifi" "$wifi.new"
+        else
+            read -r -p "Country code for Wi-Fi rules, e.g. DE (empty: none): " cc
+            if [ -n "$cc" ]; then echo "country=$cc" >"$wifi.new"; else : >"$wifi.new"; fi
+        fi
+        while read -r -p "Wi-Fi name (SSID), empty when done: " ssid && [ -n "$ssid" ]; do
+            read -r -s -p "Password for $ssid: " pass; echo
+            if net=$(wpa_passphrase "$ssid" "$pass"); then
+                echo "$net" | grep -v '^[[:space:]]*#psk=' >>"$wifi.new"
+            else
+                echo "$net"   # wpa_passphrase says why (8 to 63 characters)
+            fi
+        done
         chmod 600 "$wifi.new"
         mv "$wifi.new" "$wifi"
     fi
