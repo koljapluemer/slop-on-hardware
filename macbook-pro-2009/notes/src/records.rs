@@ -68,8 +68,8 @@ impl Records {
         id_ok(id).then(|| dir.join(format!("{id}.{}", ext(ty)))).ok_or(Status::BadName)
     }
 
-    /// `[{"id", "conflict", "record"}]`, newest first; a file that isn't JSON has record null
-    pub(super) fn list(&mut self, ty: &str) -> Result<Vec<u8>, Status> {
+    /// the type's record files, newest first: (id, path)
+    fn files(&self, ty: &str) -> Result<Vec<(String, PathBuf)>, Status> {
         let dir = self.dir(ty)?;
         let mut files: Vec<(SystemTime, String, PathBuf)> = Vec::new();
         for e in fs::read_dir(&dir).into_iter().flatten().flatten() {
@@ -82,19 +82,44 @@ impl Records {
             files.push((mtime, id.to_owned(), e.path()));
         }
         files.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
+        Ok(files.into_iter().map(|(_, id, path)| (id, path)).collect())
+    }
+
+    /// one record file as the view sees it (null if unreadable); from now on it counts as seen
+    fn record(&mut self, ty: &str, path: &Path) -> Value {
+        let version = stamp(path);
+        let bytes = fs::read(path).ok();
+        self.seen.insert(path.to_owned(), version);
+        if ty == NOTES {
+            bytes.map(|b| json!({"content": String::from_utf8_lossy(&b)})).unwrap_or(Value::Null)
+        } else {
+            bytes.and_then(|b| serde_json::from_slice::<Value>(&b).ok()).unwrap_or(Value::Null)
+        }
+    }
+
+    /// `[{"id", "conflict", "record"}]`, newest first; a file that isn't JSON has record null
+    pub(super) fn list(&mut self, ty: &str) -> Result<Vec<u8>, Status> {
         let mut out = Vec::new();
-        for (_, id, path) in files {
-            let version = stamp(&path);
-            let bytes = fs::read(&path).ok();
-            let record = if ty == NOTES {
-                bytes.map(|b| json!({"content": String::from_utf8_lossy(&b)})).unwrap_or(Value::Null)
-            } else {
-                bytes.and_then(|b| serde_json::from_slice::<Value>(&b).ok()).unwrap_or(Value::Null)
-            };
-            self.seen.insert(path, version);
+        for (id, path) in self.files(ty)? {
+            let record = self.record(ty, &path);
             out.push(json!({"id": id, "conflict": id.contains(".sync-conflict-"), "record": record}));
         }
         Ok(serde_json::to_vec(&out).unwrap())
+    }
+
+    /// just the ids, newest first, one per line: for types too big to list whole
+    pub(super) fn ids(&self, ty: &str) -> Result<Vec<u8>, Status> {
+        let ids: Vec<String> = self.files(ty)?.into_iter().map(|(id, _)| id).collect();
+        Ok(ids.join("\n").into_bytes())
+    }
+
+    /// one record as JSON (null if unreadable); Changed if it's gone
+    pub(super) fn read(&mut self, ty: &str, id: &str) -> Result<Vec<u8>, Status> {
+        let path = self.path(ty, id)?;
+        if !path.is_file() {
+            return Err(Status::Changed);
+        }
+        Ok(serde_json::to_vec(&self.record(ty, &path)).unwrap())
     }
 
     /// write a record; an empty id makes a new one. Returns the id.
@@ -212,6 +237,9 @@ mod tests {
         assert_eq!(old["record"], json!({"content": "hello\nworld"}));
         assert_eq!(r.write("notes", &id, br#"{"content":"x","title":"no"}"#), Err(Status::Refused));
         assert!(!d.path().join("notes/schema.json").exists());
+        assert_eq!(r.ids("notes").unwrap().split(|&b| b == b'\n').count(), 2);
+        assert_eq!(r.read("notes", "old").unwrap(), br#"{"content":"hello\nworld"}"#);
+        assert_eq!(r.read("notes", "gone"), Err(Status::Changed));
         r.delete("notes", "old").unwrap();
         assert!(!d.path().join("notes/old.md").exists());
     }

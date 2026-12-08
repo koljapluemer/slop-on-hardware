@@ -3,7 +3,7 @@
 //! writes records of a type in the vault (records.rs). It has no network and no files outside
 //! the vault. A view that traps or runs out of fuel is stopped until its `view.wasm` changes.
 //!
-//! Host API version 2 (2 added the type `notes`), module "notes" (strings are (ptr, len) UTF-8 in the view's memory;
+//! Host API version 3 (2 added the type `notes`, 3 ids and read), module "notes" (strings are (ptr, len) UTF-8 in the view's memory;
 //! x and y are relative to the text column, whose top left is (0, 0)):
 //!
 //!   text(x, base, ptr, len, maxw) -> end_x     Literata, cut with … past maxw
@@ -16,6 +16,8 @@
 //!   input_draw(x, base, maxw)                  edits it on typing, Backspace, Delete, Ctrl+W,
 //!   input_len() -> len, input_read(ptr)        Left/Right/Home/End; other keys go to the view
 //!   list(tptr, tlen) -> len | -status          records of a type as JSON, into the take buffer
+//!   ids(tptr, tlen) -> len | -status           API 3: just the ids, newest first, one per line
+//!   read(tptr, tlen, iptr, ilen) -> len | -status   API 3: one record as JSON (4: it's gone)
 //!   write(tptr, tlen, iptr, ilen, jptr, jlen) -> status   empty id: new; the id is taken
 //!   delete(tptr, tlen, iptr, ilen) -> status
 //!   take_len() -> len, take(ptr)               copy out the last result
@@ -31,7 +33,7 @@ use super::*;
 use serde_json::Value;
 use wasmi::{Caller, Config, Engine, Instance, Linker, Module, Store, StoreLimits, StoreLimitsBuilder, TrapCode, TypedFunc};
 
-pub(super) const API: u64 = 2; // 2: the type `notes` (records.rs)
+pub(super) const API: u64 = 3; // 2: the type `notes` (records.rs); 3: ids, read
 const FUEL: u64 = 50_000_000; // per call into the view: plenty for a frame, stops a runaway loop
 const MEMORY: usize = 16 << 20;
 
@@ -247,6 +249,30 @@ fn linker(engine: &Engine) -> Linker<Host> {
         let ty = text(&c, tp, tn)?;
         let host = c.data_mut();
         Ok(match host.records.list(&ty) {
+            Ok(json) => {
+                host.take = json;
+                host.take.len() as i32
+            }
+            Err(s) => -(s as i32),
+        })
+    })
+    .unwrap();
+    l.func_wrap(m, "ids", |mut c: Ctx, tp: i32, tn: i32| -> Result<i32, wasmi::Error> {
+        let ty = text(&c, tp, tn)?;
+        let host = c.data_mut();
+        Ok(match host.records.ids(&ty) {
+            Ok(ids) => {
+                host.take = ids;
+                host.take.len() as i32
+            }
+            Err(s) => -(s as i32),
+        })
+    })
+    .unwrap();
+    l.func_wrap(m, "read", |mut c: Ctx, tp: i32, tn: i32, ip: i32, il: i32| -> Result<i32, wasmi::Error> {
+        let (ty, id) = (text(&c, tp, tn)?, text(&c, ip, il)?);
+        let host = c.data_mut();
+        Ok(match host.records.read(&ty, &id) {
             Ok(json) => {
                 host.take = json;
                 host.take.len() as i32
