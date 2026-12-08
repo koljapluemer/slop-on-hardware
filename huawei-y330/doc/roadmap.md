@@ -67,6 +67,16 @@ A visible first boot has three parts; two are ready.
    try `fastboot boot`. It either yields hello-world directly or reveals the lock/signature posture at near-zero
    cost. Only if that is refused does hello-world become gated behind the DA write path below.
 
+**Result 2026-12-08: `fastboot boot` gives no hello-world.** The B133 package (`/data/y330/fw/b133.zip`, MD5 matches)
+yields `boot-sign.img` = 16 KiB `BFBF` header + 64 B `SSSS` header + plain MTK boot image (`0x4a3800` B at
+`0x4040`, page 2048, kernel `0x10008000`, ramdisk `0x11000000`) + 224 B signature trailer. The stripped image
+round-trips byte-identically with the X5 packer. `witness-boot.img` (stock kernel + `bringup/` ramdisk, unsigned)
+went up via `download:` → `OKAY`, and the screen showed "transmission OK". The `boot` command then **never
+answered** (60 s timeout). The screen stayed on FASTBOOT&RESCUE MODE, the same silent hang as `oem unlock`. LK
+strings show the `fastboot_init` command set as `getvar: flash: continue reboot reboot-bootloader download: oem …`
+with no `boot`, so the command is most likely unregistered and not a signature rejection. Not yet tested:
+whether the signed stock `boot-sign.img` behaves differently.
+
 ### From readback to a first boot
 
 - Use the handset's eMMC **user-area** offsets from its dumchar survey: boot starts at `0x01d80000` and spans 8 MiB; recovery starts at `0x02580000` and spans 16 MiB. Check the tool's region and address convention before interpreting data. Firmware scatter linear addresses differ.
