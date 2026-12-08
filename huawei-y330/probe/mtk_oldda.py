@@ -8,7 +8,7 @@ modified. All other arguments go to mtk.py unchanged.
 
 usage: <mtkclient venv python> -I mtk_oldda.py ro 0x1d80000 0x1800000 OUT --loader DA --stock --noreconnect
 """
-import inspect, re, sys, textwrap
+import inspect, os, re, sys, textwrap
 
 MTK = '/data/x5/mtkclient'
 sys.path.insert(0, MTK)
@@ -24,6 +24,15 @@ src = pat.sub(new, src, count=1)
 ns = {}
 exec(compile(src, m.__file__ + ' [oldda patch]', 'exec'), m.__dict__, ns)
 m.DALegacy.upload_da1 = ns['upload_da1']
+
+# Stage-2 packet size is announced by the host in the DA2 header. Default 0x1000 is an exact multiple of
+# the 512 B USB packet, so the DA never sees a short packet ending a block; Y330_PKT=0x3f0 avoids that.
+PKT = int(os.environ.get('Y330_PKT', '0x1000'), 0)
+_send = m.DALegacy.brom_send
+def brom_send(self, dasetup, dadata, stage, packetsize=0x1000):
+    self.info(f'stage {stage} packet size {PKT:#x}')
+    return _send(self, dasetup, dadata, stage, packetsize=PKT)
+m.DALegacy.brom_send = brom_send
 
 sys.argv = [MTK + '/mtk.py'] + sys.argv[1:]
 import runpy  # noqa: E402
