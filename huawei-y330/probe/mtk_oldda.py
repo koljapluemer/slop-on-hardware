@@ -29,9 +29,17 @@ m.DALegacy.upload_da1 = ns['upload_da1']
 # the 512 B USB packet, so the DA never sees a short packet ending a block; Y330_PKT=0x3f0 avoids that.
 PKT = int(os.environ.get('Y330_PKT', '0x1000'), 0)
 _send = m.DALegacy.brom_send
+# Y330_PAD=N appends N zero bytes to stage 2 and announces the longer length, so that len % PKT != 0:
+# DA1 then never issues a 0-byte read, which blocks (DA2 0x21740 is a multiple of 4).
+PAD = int(os.environ.get('Y330_PAD', '0'), 0)
 def brom_send(self, dasetup, dadata, stage, packetsize=0x1000):
-    self.info(f'stage {stage} packet size {PKT:#x}')
-    return _send(self, dasetup, dadata, stage, packetsize=PKT)
+    self.info(f'stage {stage} packet size {PKT:#x}, pad {PAD}')
+    region = dasetup.da_loader.region[stage]
+    region.m_len += PAD
+    try:
+        return _send(self, dasetup, dadata + b'\0' * PAD, stage, packetsize=PKT)
+    finally:
+        region.m_len -= PAD
 m.DALegacy.brom_send = brom_send
 
 # Y330_CFG_EXT=1: end the stage-2 config the MT6580 way (slc_percent 00000001, then "FF" + 14x00 +
