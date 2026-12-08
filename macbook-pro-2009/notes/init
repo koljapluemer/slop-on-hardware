@@ -26,8 +26,56 @@ if [ -n "$dev" ] && mount -t ext4 -o noatime "$dev" /data; then
 fi
 log "dev=${dev:-none} notes=$notes"
 
-mkdir -p /tmp
+mkdir -p /tmp /etc
 echo 0 >/proc/sys/kernel/sysrq
+
+# Sync (installed system only: needs /data/sys from install-ssd.sh). In the background: Wi-Fi or
+# Ethernet, then the clock, then Syncthing. Syncthing only starts once the clock is right: the
+# RTC comes up in 2001, and Syncthing settles conflicts by modification time.
+sys=/data/sys
+st_home=$sys/syncthing-home
+st_api=http://127.0.0.1:8384/rest
+st_key() { sed -n 's:.*<apikey>\(.*\)</apikey>.*:\1:p' "$st_home/config.xml"; }
+sync_up() {
+    ip link set lo up
+    if [ -f $sys/wpa_supplicant.conf ] && [ -e /sys/class/net/wlan0 ]; then
+        wpa_supplicant -B -i wlan0 -c $sys/wpa_supplicant.conf
+    fi
+    for i in wlan0 eth0; do
+        [ -e /sys/class/net/$i ] && udhcpc -b -i $i -s /etc/udhcpc.script >/dev/null 2>&1
+    done
+    until timeout 15 ntpd -n -q -p pool.ntp.org 2>/dev/null; do sleep 5; done
+    hwclock -w -u 2>/dev/null
+    [ "$(date -u +%Y)" -ge 2026 ] || { log "clock still wrong after ntpd; no Syncthing"; return; }
+    log "clock set: $(date -u)"
+    HOME=$sys STNOUPGRADE=1 setsid $sys/syncthing serve --home="$st_home" --no-browser \
+        --no-restart --logfile=/tmp/syncthing.log </dev/null >/dev/null 2>&1 &
+    echo $! >/tmp/syncthing.pid
+}
+# Before power off: let Syncthing see the last save and hand it to the peer, for up to ~10 s,
+# but only while the peer is connected; then stop Syncthing so its database is closed cleanly.
+sync_down() {
+    [ -f /tmp/syncthing.pid ] || return 0
+    key=$(st_key)
+    peer=$(cat $sys/sync-peer)
+    get() { wget -q -T 2 -O- --header "X-API-Key: $key" "$st_api/$1"; }
+    wget -q -T 5 -O- --header "X-API-Key: $key" --post-data= "$st_api/db/scan?folder=notes" >/dev/null
+    i=0
+    while [ $i -lt 20 ]; do
+        get system/connections | sed -n "/\"$peer\"/,/}/p" | grep -q '"connected": true' || break
+        c=$(get "db/completion?folder=notes&device=$peer")
+        echo "$c" | grep -q '"completion": 100' && break
+        sleep 0.5
+        i=$((i + 1))
+    done
+    log "sync_down: waited $i/20 ($(echo "$c" | grep -o '"completion": [0-9.]*'))"
+    st=$(cat /tmp/syncthing.pid)
+    kill -TERM "$st"
+    i=0
+    while kill -0 "$st" 2>/dev/null && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
+}
+[ -x $sys/syncthing ] && [ -f $sys/sync-peer ] && sync_up &
+
 setsid -c notes "$notes" </dev/tty1 >/dev/tty1 2>&1 &
 pid=$!
 # the power button (ACPI, built into the kernel) gets the same clean exit as Ctrl+Q: SIGTERM
@@ -43,6 +91,7 @@ if ! wait $pid; then
     sleep 5
 fi
 
+sync_down
 sync
 umount /data 2>/dev/null || mount -o remount,ro /data 2>/dev/null
 poweroff -f

@@ -65,8 +65,8 @@ what Wi-Fi gives). Android: Syncthing-Fork. iOS: SyncUp (third party, foreground
 
 1. ~~Wi-Fi feasibility~~ — done, b43 works (`tools/get-b43-firmware.sh`, `tools/wifi-test.sh`).
 2. ~~Notes as a folder~~ — done; first boot moves the stick's `notes.txt` into `notes/`.
-3. Custom kernel + internal SSD install; stick turns into installer — built
-   (`kernel/`), not yet booted on the Mac.
+3. ~~Custom kernel + internal SSD install~~ — done, boots cleanly (`kernel/`).
+4./5. Wi-Fi + Ethernet + NTP + Syncthing — built, not yet tried on the Mac.
 4. Ethernet + NTP + Syncthing. Do this close to step 3: between them the notes live on one
    aging disk.
 5. Wi-Fi in the real system.

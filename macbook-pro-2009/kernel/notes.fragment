@@ -7,7 +7,7 @@ CONFIG_CMDLINE_BOOL=y
 CONFIG_CMDLINE="quiet loglevel=3 vt.global_cursor_default=0 consoleblank=0"
 CONFIG_BLK_DEV_INITRD=y
 CONFIG_INITRAMFS_COMPRESSION_NONE=y
-CONFIG_EXTRA_FIRMWARE="b43/ucode16_mimo.fw b43/n0initvals16.fw b43/n0bsinitvals16.fw"
+CONFIG_EXTRA_FIRMWARE="b43/ucode16_mimo.fw b43/n0initvals16.fw b43/n0bsinitvals16.fw regulatory.db regulatory.db.p7s"
 # the firmware framebuffer (simpledrm) only, for now; nouveau is the open question in PLAN.md
 # CONFIG_DRM_NOUVEAU is not set
 # faster builds, no pahole/rustc/gcc plugins needed

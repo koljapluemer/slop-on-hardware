@@ -57,6 +57,69 @@ else
     umount /mnt/notes
 fi
 
+# Sync: Syncthing and Wi-Fi in /data/sys. The Mac's Syncthing identity is made here, on the Mac,
+# so its key never leaves the SSD; only its device ID goes to the stick, for pair-pc.sh.
+if [ -x "$here/syncthing" ] && [ -f "$here/pc-device-id.txt" ]; then
+    mount "$data" /mnt/notes
+    sys=/mnt/notes/sys
+    home=$sys/syncthing-home
+    mkdir -p "$sys"
+    cp "$here/syncthing" "$sys/syncthing.new"
+    mv "$sys/syncthing.new" "$sys/syncthing"
+    pc=$(tr -d '[:space:]' <"$here/pc-device-id.txt")
+    if [ ! -f "$home/cert.pem" ]; then
+        "$sys/syncthing" generate --home="$home" --no-default-folder >/dev/null
+        me=$("$sys/syncthing" serve --home="$home" --device-id)
+        key=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
+        # The PC is the hub and the introducer: devices it shares "notes" with (a phone, another
+        # laptop) are added here automatically. Discovery on the local network only.
+        cat >"$home/config.xml" <<EOF
+<configuration version="37">
+    <folder id="notes" label="notes" path="/data/notes" type="sendreceive" rescanIntervalS="3600" fsWatcherEnabled="true" fsWatcherDelayS="1" ignorePerms="true">
+        <device id="$me"></device>
+        <device id="$pc"></device>
+    </folder>
+    <device id="$me" name="macbook" compression="metadata"><address>dynamic</address></device>
+    <device id="$pc" name="pc" compression="metadata" introducer="true"><address>dynamic</address></device>
+    <gui enabled="true" tls="false"><address>127.0.0.1:8384</address><apikey>$key</apikey></gui>
+    <options>
+        <listenAddress>tcp://:22000</listenAddress>
+        <globalAnnounceEnabled>false</globalAnnounceEnabled>
+        <localAnnounceEnabled>true</localAnnounceEnabled>
+        <relaysEnabled>false</relaysEnabled>
+        <natEnabled>false</natEnabled>
+        <urAccepted>-1</urAccepted>
+        <autoUpgradeIntervalH>0</autoUpgradeIntervalH>
+        <crashReportingEnabled>false</crashReportingEnabled>
+        <startBrowser>false</startBrowser>
+    </options>
+</configuration>
+EOF
+        echo "$pc" >"$sys/sync-peer"
+    fi
+    "$sys/syncthing" serve --home="$home" --device-id >"$here/mac-device-id.txt"
+    echo "Mac's Syncthing ID: $(cat "$here/mac-device-id.txt") (also in notes-boot/mac-device-id.txt)"
+    # the PIN and notes' temp files stay on the Mac
+    mkdir -p /mnt/notes/notes
+    [ -f /mnt/notes/notes/.stignore ] || printf '.notes-pin\n.*.tmp\n' >/mnt/notes/notes/.stignore
+
+    wifi=$sys/wpa_supplicant.conf
+    if [ -f "$wifi" ]; then
+        read -r -p "Wi-Fi is set up for $(sed -n 's/^[[:space:]]*ssid="\(.*\)"/\1/p' "$wifi"); change it? [y/N] " a
+        [ "$a" = y ] && rm "$wifi"
+    fi
+    if [ ! -f "$wifi" ]; then
+        read -r -p "Wi-Fi name (SSID): " ssid
+        read -r -s -p "Wi-Fi password: " pass; echo
+        read -r -p "Country code, e.g. DE (empty: none): " cc
+        # only the derived key is stored, not the password
+        { [ -n "$cc" ] && echo "country=$cc"; wpa_passphrase "$ssid" "$pass" | grep -v '^[[:space:]]*#psk='; } >"$wifi.new"
+        chmod 600 "$wifi.new"
+        mv "$wifi.new" "$wifi"
+    fi
+    umount /mnt/notes
+fi
+
 mkdir -p /mnt/esp
 mount "$esp" /mnt/esp
 mkdir -p /mnt/esp/EFI/BOOT

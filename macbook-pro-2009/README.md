@@ -79,6 +79,22 @@ partition, makes the rest ext4 `notes`, moves the stick's notes and PIN there (t
 a renamed copy, `notes-moved-to-ssd-<utc>`, that nothing opens) and installs the kernel. Later
 runs only replace the kernel. Needs flex, bison, libelf-dev and libssl-dev to build.
 
+### Sync
+
+The installer also sets up Syncthing on the SSD (`/data/sys`): it makes the Mac's identity on
+the Mac (the key never leaves it), asks for the Wi-Fi name, password (only the derived key is
+stored) and country, and leaves the Mac's device ID on the stick. Then, on this PC:
+
+    kernel/pair-pc.sh                   # shares folder "notes" (~/Sync/notes) with the Mac
+
+At boot the Mac joins Wi-Fi (or Ethernet), sets the clock over NTP and only then starts
+Syncthing (the RTC starts in 2001, and Syncthing settles conflicts by file time). Discovery is
+local-network only: no global discovery, relays or NAT. The PC is the Mac's introducer, so a
+device shared the folder on the PC (a phone) reaches the Mac without touching it. On power off
+the Mac rescans and waits up to 10 s for the PC to have everything, if the PC is connected.
+`.notes-pin` and temp files are never synced. Wi-Fi is WPA2 only (the static wpa_supplicant
+has no WPA3).
+
 The stick stays the rescue disk: its "notes" entry (`cd notes && ./build.sh --install`) boots
 Arch's kernel into the same init, which opens the SSD's notes.
 
