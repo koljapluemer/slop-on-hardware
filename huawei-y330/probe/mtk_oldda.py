@@ -34,6 +34,15 @@ def brom_send(self, dasetup, dadata, stage, packetsize=0x1000):
     return _send(self, dasetup, dadata, stage, packetsize=PKT)
 m.DALegacy.brom_send = brom_send
 
+# Y330_CFG_EXT=1: end the stage-2 config the MT6580 way (slc_percent 00000001, then "FF" + 14x00 +
+# FF000000, as in saleemrashid mtk_da.c). Only the tail branch of set_stage2_config depends on hwcode.
+if os.environ.get('Y330_CFG_EXT') == '1':
+    _cfg = m.DALegacy.set_stage2_config
+    def set_stage2_config(self, hwcode):
+        self.info('stage-2 config with MT6580 extension')
+        return _cfg(self, 0x6580)
+    m.DALegacy.set_stage2_config = set_stage2_config
+
 sys.argv = [MTK + '/mtk.py'] + sys.argv[1:]
 import runpy  # noqa: E402
 runpy.run_path(MTK + '/mtk.py', run_name='__main__')
