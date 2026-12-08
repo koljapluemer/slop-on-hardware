@@ -7,7 +7,8 @@
 //!
 //! Ctrl+P or Esc opens the note switcher. Ctrl+N creates a draft, Ctrl+S saves,
 //! and Ctrl+Q saves and powers off. In search, Enter opens and Ctrl+D deletes
-//! after confirmation. Ctrl+O opens the settings page (Wi-Fi).
+//! after confirmation. Ctrl+O opens the settings page (Wi-Fi). The editor is the first of the
+//! views (view.rs); Ctrl+Up/Down and Ctrl+1…0 switch between them.
 
 //! Other programs (Syncthing) may change the folder at any time: the list follows it, and the
 //! open note reloads when it changes on disk. If it changed while you had unsaved typing, the
@@ -15,6 +16,7 @@
 
 mod search;
 mod session;
+mod view;
 mod wifi;
 
 use std::collections::HashMap;
@@ -168,9 +170,27 @@ struct Canvas {
     back: Vec<u32>, // XRGB8888, w*h
     font: Font,
     micro: Font,
+    // the text column every view writes in: x, top margin, width
+    left: i32,
+    top: i32,
+    colw: i32,
 }
 
 impl Canvas {
+    fn new(w: i32, h: i32) -> Canvas {
+        let colw = (w - 120).min(COL_MAX);
+        Canvas {
+            w,
+            h,
+            back: vec![BG; (w * h) as usize],
+            font: Font::new(FONT_TTF, FONT_PX),
+            micro: Font::new(MICRO_FONT, 22.0),
+            left: (w - colw) / 2,
+            top: h / 9,
+            colw,
+        }
+    }
+
     fn label(&mut self, text: &str, x: i32, base: i32, width: i32) -> i32 {
         std::mem::swap(&mut self.font, &mut self.micro);
         let end = self.draw_clipped(text.as_bytes(), x, base, FG, width);
@@ -304,6 +324,9 @@ enum Key {
     Quit,
     Demo,
     Settings,
+    ViewAt(usize), // Ctrl+1 … Ctrl+9, Ctrl+0: the first ten views
+    PrevView,      // Ctrl+Up
+    NextView,      // Ctrl+Down
 }
 
 /// what the Linux console sends, as keys; a lone ESC at the end of a read is the Esc key
@@ -343,6 +366,9 @@ fn keys(b: &[u8]) -> Vec<Key> {
                         (b'~', 3) => Key::Del,
                         (b'~', 5) => Key::PgUp,
                         (b'~', 6) => Key::PgDn,
+                        (b'~', n @ 41..=50) => Key::ViewAt(n as usize - 41),
+                        (b'~', 51) => Key::PrevView,
+                        (b'~', 52) => Key::NextView,
                         _ => continue,
                     });
                 }
@@ -455,11 +481,7 @@ struct Ed {
     path: Option<PathBuf>, // the open note; None: nothing to save to
     stamp: Option<Stamp>,  // the open note's file as we last read or wrote it
     notice: Option<String>, // shown muted at the top, e.g. when not saving
-    cv: Canvas,
     ls: Vec<usize>, // ls[k] = byte offset where visual line k starts
-    colw: i32,
-    left: i32,
-    top: i32,
     lineh: i32,
     vis: usize,
     scroll: usize,
@@ -478,9 +500,7 @@ struct Ed {
 }
 
 impl Ed {
-    fn new(w: i32, h: i32) -> Ed {
-        let colw = (w - 120).min(COL_MAX);
-        let top = h / 9;
+    fn new(cv: &Canvas) -> Ed {
         let lineh = LINE_HEIGHT;
         Ed {
             t: Vec::new(),
@@ -490,13 +510,9 @@ impl Ed {
             path: None,
             stamp: None,
             notice: None,
-            cv: Canvas { w, h, back: vec![BG; (w * h) as usize], font: Font::new(FONT_TTF, FONT_PX), micro: Font::new(MICRO_FONT, 22.0) },
             ls: Vec::new(),
-            colw,
-            left: (w - colw) / 2,
-            top,
             lineh,
-            vis: ((h - 2 * top) / lineh).max(1) as usize,
+            vis: ((cv.h - 2 * cv.top) / lineh).max(1) as usize,
             scroll: 0,
             dir: None,
             in_list: false,
@@ -559,8 +575,8 @@ impl Ed {
     }
 
     // ---- layout ----
-    fn measure(&mut self, a: usize, b: usize) -> f32 {
-        let (t, f) = (&self.t, &mut self.cv.font);
+    fn measure(&mut self, cv: &mut Canvas, a: usize, b: usize) -> f32 {
+        let (t, f) = (&self.t, &mut cv.font);
         let (mut x, mut prev, mut i) = (0.0, '\0', a);
         while i < b {
             let (c, len) = dec(t, i);
@@ -571,7 +587,7 @@ impl Ed {
         x
     }
 
-    fn layout(&mut self) {
+    fn layout(&mut self, cv: &mut Canvas) {
         self.ls.clear();
         let n = self.t.len();
         let (mut start, mut brk, mut i) = (0, 0, 0); // brk: offset just after the last space on this line
@@ -587,12 +603,12 @@ impl Ed {
                 prev = '\0';
                 continue;
             }
-            let a = self.cv.font.step(prev, c);
-            if x + a > self.colw as f32 && i > start && c != ' ' {
+            let a = cv.font.step(prev, c);
+            if x + a > cv.colw as f32 && i > start && c != ' ' {
                 self.ls.push(start);
                 start = if brk > start { brk } else { i };
                 brk = 0;
-                x = self.measure(start, i);
+                x = self.measure(cv, start, i);
                 prev = if start < i { dec(&self.t, prev_char(&self.t, i)).0 } else { '\0' };
                 continue;
             }
@@ -626,12 +642,12 @@ impl Ed {
         }
     }
 
-    fn pos_at_x(&mut self, k: usize, gx: f32) -> usize {
+    fn pos_at_x(&mut self, cv: &mut Canvas, k: usize, gx: f32) -> usize {
         let (mut i, lim) = (self.ls[k], self.line_limit(k));
         let (mut x, mut prev) = (0.0, '\0');
         while i < lim {
             let (c, len) = dec(&self.t, i);
-            let a = self.cv.font.step(prev, c);
+            let a = cv.font.step(prev, c);
             if x + a / 2.0 > gx {
                 break;
             }
@@ -643,35 +659,35 @@ impl Ed {
     }
 
     // ---- drawing ----
-    fn render(&mut self, show_shortcuts: bool) {
-        self.cv.back.fill(BG);
-        let base = self.cv.h - self.top / 3;
-        let mut x = self.left;
-        let end = self.left + self.colw;
+    fn render(&mut self, cv: &mut Canvas, show_shortcuts: bool) {
+        cv.back.fill(BG);
+        let base = cv.h - cv.top / 3;
+        let mut x = cv.left;
+        let end = cv.left + cv.colw;
         if let Some(msg) = &self.notice {
-            self.cv.draw_clipped(msg.as_bytes(), x, base, FG, self.colw);
+            cv.draw_clipped(msg.as_bytes(), x, base, FG, cv.colw);
         } else if self.in_list {
             if show_shortcuts {
-                self.cv.label("CTRL+N NEW   CTRL+D DELETE   ENTER OPEN   ESC BACK", x, base, self.colw);
+                cv.label("CTRL+N NEW   CTRL+D DELETE   ENTER OPEN   ESC BACK", x, base, cv.colw);
             }
         } else {
             if self.saved && !self.dirty {
-                self.cv.icon(CHECK_ICON, x, base - 21);
-                x = self.cv.label("SAVED", x + 30, base, end - x - 30) + 32;
+                cv.icon(CHECK_ICON, x, base - 21);
+                x = cv.label("SAVED", x + 30, base, end - x - 30) + 32;
             }
             if show_shortcuts && self.dir.is_some() {
-                self.cv.label("CTRL+N NEW   CTRL+P NOTES   CTRL+S SAVE", x, base, end - x);
+                cv.label("CTRL+N NEW   CTRL+P NOTES   CTRL+S SAVE", x, base, end - x);
             }
         }
         if self.in_list {
-            self.render_list();
+            self.render_list(cv);
         } else {
-            self.render_text();
+            self.render_text(cv);
         }
     }
 
-    fn render_text(&mut self) {
-        self.layout();
+    fn render_text(&mut self, cv: &mut Canvas) {
+        self.layout(cv);
         let cl = self.line_of(self.cur);
         if cl < self.scroll {
             self.scroll = cl;
@@ -679,64 +695,64 @@ impl Ed {
         if cl >= self.scroll + self.vis {
             self.scroll = cl + 1 - self.vis;
         }
-        let (ascent, descent) = (self.cv.font.ascent, self.cv.font.descent);
+        let (ascent, descent) = (cv.font.ascent, cv.font.descent);
         for k in self.scroll..self.ls.len().min(self.scroll + self.vis) {
-            let base = self.top + (k - self.scroll) as i32 * self.lineh + ascent;
+            let base = cv.top + (k - self.scroll) as i32 * self.lineh + ascent;
             let line = &self.t[self.ls[k]..self.line_end(k)];
-            self.cv.draw_text(line, self.left, base, FG);
+            cv.draw_text(line, cv.left, base, FG);
         }
-        let cx = self.left + (self.measure(self.ls[cl], self.cur) + 0.5) as i32;
-        let cy = self.top + (cl - self.scroll) as i32 * self.lineh;
-        self.cv.fill(cx - 1, cy - 2, 2, ascent - descent + 4, FG);
+        let cx = cv.left + (self.measure(cv, self.ls[cl], self.cur) + 0.5) as i32;
+        let cy = cv.top + (cl - self.scroll) as i32 * self.lineh;
+        cv.fill(cx - 1, cy - 2, 2, ascent - descent + 4, FG);
         if self.t.is_empty() && self.path.is_some() && self.stamp.is_none() {
-            self.cv.label("START TYPING", cx + 14, cy + ascent, self.colw - 14);
+            cv.label("START TYPING", cx + 14, cy + ascent, cv.colw - 14);
         }
     }
 
-    fn result_rows(&self) -> usize {
-        ((self.cv.h - 2 * self.top - SEARCH_HEADER_HEIGHT) / RESULT_ROW_HEIGHT).max(1) as usize
+    fn result_rows(&self, cv: &Canvas) -> usize {
+        ((cv.h - 2 * cv.top - SEARCH_HEADER_HEIGHT) / RESULT_ROW_HEIGHT).max(1) as usize
     }
 
-    fn render_list(&mut self) {
-        let rows = self.result_rows();
+    fn render_list(&mut self, cv: &mut Canvas) {
+        let rows = self.result_rows(cv);
         self.lscroll = self.lscroll.min(self.sel).max((self.sel + 1).saturating_sub(rows));
-        let (left, colw) = (self.left, self.colw);
-        let ascent = self.cv.font.ascent;
+        let (left, colw) = (cv.left, cv.colw);
+        let ascent = cv.font.ascent;
         let query_x = left;
-        let results_top = self.top + SEARCH_HEADER_HEIGHT;
+        let results_top = cv.top + SEARCH_HEADER_HEIGHT;
         let mut start = 0;
         while start < self.query_cur
-            && self.cv.width(&self.query[start..self.query_cur]) > colw - 4
+            && cv.width(&self.query[start..self.query_cur]) > colw - 4
         {
             start += dec(&self.query, start).1;
         }
-        let query_base = self.top + ascent;
-        self.cv.icon(SEARCH_ICON, left - 36, query_base - 21);
-        self.cv.draw_clipped(&self.query[start..], query_x, query_base, FG, colw);
-        let caret = query_x + self.cv.width(&self.query[start..self.query_cur]);
-        self.cv.fill(caret, self.top, 2, FONT_PX as i32, FG);
+        let query_base = cv.top + ascent;
+        cv.icon(SEARCH_ICON, left - 36, query_base - 21);
+        cv.draw_clipped(&self.query[start..], query_x, query_base, FG, colw);
+        let caret = query_x + cv.width(&self.query[start..self.query_cur]);
+        cv.fill(caret, cv.top, 2, FONT_PX as i32, FG);
 
         if self.results.is_empty() {
             let text = if self.list.is_empty() { "NO NOTES" } else { "NO MATCHES" };
-            self.cv.label(text, left, results_top + ascent + RESULT_TOP_PADDING, colw);
+            cv.label(text, left, results_top + ascent + RESULT_TOP_PADDING, colw);
         }
         for k in self.lscroll..self.results.len().min(self.lscroll + rows) {
             let (index, hit) = &self.results[k];
             let entry = &self.list[*index];
             let y = results_top + (k - self.lscroll) as i32 * RESULT_ROW_HEIGHT;
             if k == self.sel {
-                self.cv.fill(left, y, colw, SELECTION_RULE_HEIGHT, FG);
+                cv.fill(left, y, colw, SELECTION_RULE_HEIGHT, FG);
             }
             let base = y + ascent + RESULT_TOP_PADDING;
             let Some(data) = &entry.data else {
-                self.cv.draw_text(b"(unreadable)", left, base, FG);
+                cv.draw_text(b"(unreadable)", left, base, FG);
                 continue;
             };
             let Some(first) = entry.words.first() else {
                 let text = String::from_utf8_lossy(data);
                 let text = text.trim();
                 let text = if text.is_empty() { "(empty)" } else { text };
-                self.cv.draw_clipped(text.as_bytes(), left, base, FG, colw);
+                cv.draw_clipped(text.as_bytes(), left, base, FG, colw);
                 continue;
             };
             let (start, end) = hit.as_ref().map_or((first.start, first.end), |h| (h.start, h.end));
@@ -767,24 +783,24 @@ impl Ed {
             let shift = if entry.conflict { "Conflict copy · ".len() } else { 0 };
             let bytes = excerpt.as_bytes();
             let split = bytes.iter().enumerate().filter(|(_, c)| **c == b' ')
-                .take_while(|(i, _)| self.cv.width(&bytes[..*i]) <= colw)
+                .take_while(|(i, _)| cv.width(&bytes[..*i]) <= colw)
                 .map(|(i, _)| i).last().unwrap_or(bytes.len());
             let second = (split + 1).min(bytes.len());
-            let text_lines = if self.cv.width(bytes) <= colw {
+            let text_lines = if cv.width(bytes) <= colw {
                 [(0, bytes.len()), (bytes.len(), bytes.len())]
             } else {
                 [(0, split), (second, bytes.len())]
             };
             for (row, (a, b)) in text_lines.into_iter().enumerate() {
                 let baseline = base + row as i32 * EXCERPT_LINE_HEIGHT;
-                self.cv.draw_clipped(&bytes[a..b], left, baseline, FG, colw);
+                cv.draw_clipped(&bytes[a..b], left, baseline, FG, colw);
                 if hit.is_some() {
                     let lo = (mark_start + shift).max(a);
                     let hi = (mark_end + shift).min(b);
                     if lo < hi {
-                        let x = self.cv.width(&bytes[a..lo]);
-                        let w = self.cv.width(&bytes[a..hi]).min(colw) - x;
-                        self.cv.fill(left + x, baseline + 5, w, 1, FG);
+                        let x = cv.width(&bytes[a..lo]);
+                        let w = cv.width(&bytes[a..hi]).min(colw) - x;
+                        cv.fill(left + x, baseline + 5, w, 1, FG);
                     }
                 }
             }
@@ -985,11 +1001,11 @@ impl Ed {
     }
 
     // ---- keys ----
-    fn move_vert(&mut self, dl: isize) {
+    fn move_vert(&mut self, cv: &mut Canvas, dl: isize) {
         let cl = self.line_of(self.cur);
         let g = match self.goalx {
             Some(g) => g,
-            None => self.measure(self.ls[cl], self.cur),
+            None => self.measure(cv, self.ls[cl], self.cur),
         };
         let k = cl as isize + dl;
         self.cur = if k < 0 {
@@ -997,7 +1013,7 @@ impl Ed {
         } else if k as usize >= self.ls.len() {
             self.t.len()
         } else {
-            self.pos_at_x(k as usize, g)
+            self.pos_at_x(cv, k as usize, g)
         };
         self.goalx = Some(g);
     }
@@ -1014,27 +1030,15 @@ impl Ed {
         self.erase(p, self.cur);
     }
 
-    #[cfg(test)]
-    /// returns true to quit
-    fn handle(&mut self, b: &[u8]) -> bool {
-        for k in keys(b) {
-            if k == Key::Quit {
-                return true;
-            }
-            self.handle_key(k);
-        }
-        false
-    }
-
-    fn handle_key(&mut self, key: Key) {
+    fn handle_key(&mut self, cv: &mut Canvas, key: Key) {
         if self.in_list {
-            self.list_key(key);
+            self.list_key(cv, key);
         } else {
-            self.edit_key(key);
+            self.edit_key(cv, key);
         }
     }
 
-    fn edit_key(&mut self, k: Key) {
+    fn edit_key(&mut self, cv: &mut Canvas, k: Key) {
         match k {
             Key::Byte(c) => self.insert(&[c]),
             Key::Enter => self.insert(b"\n"),
@@ -1060,13 +1064,13 @@ impl Ed {
             }
             Key::Quit => {}
             _ => {
-                self.layout(); // earlier keys of this read may have edited the text
+                self.layout(cv); // earlier keys of this read may have edited the text
                 let cl = self.line_of(self.cur);
                 match k {
-                    Key::Up => self.move_vert(-1),
-                    Key::Down => self.move_vert(1),
-                    Key::PgUp => self.move_vert(1 - self.vis as isize),
-                    Key::PgDn => self.move_vert(self.vis as isize - 1),
+                    Key::Up => self.move_vert(cv, -1),
+                    Key::Down => self.move_vert(cv, 1),
+                    Key::PgUp => self.move_vert(cv, 1 - self.vis as isize),
+                    Key::PgDn => self.move_vert(cv, self.vis as isize - 1),
                     Key::Right => {
                         if self.cur < self.t.len() {
                             self.cur += dec(&self.t, self.cur).1;
@@ -1091,7 +1095,7 @@ impl Ed {
         }
     }
 
-    fn list_key(&mut self, k: Key) {
+    fn list_key(&mut self, cv: &mut Canvas, k: Key) {
         if let Some((path, version)) = self.confirm_delete.take() {
             self.notice = None;
             if k == Key::Enter {
@@ -1118,7 +1122,7 @@ impl Ed {
             return;
         }
         let last = self.results.len().saturating_sub(1);
-        let page = self.result_rows();
+        let page = self.result_rows(cv);
         let start = self.query_cur;
         let changed = match k {
             Key::Byte(c) => {
@@ -1207,7 +1211,8 @@ fn write_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
 }
 
 fn shot(out: &str, input: &str, query: Option<&str>) -> io::Result<()> {
-    let mut ed = Ed::new(1280, 800);
+    let mut cv = Canvas::new(1280, 800);
+    let mut ed = Ed::new(&cv);
     if input == "--settings" {
         let mut w = wifi::Wifi::sample(
             "wpa_state=COMPLETED\nssid=Home\nip_address=192.168.178.23\n",
@@ -1218,8 +1223,9 @@ fn shot(out: &str, input: &str, query: Option<&str>) -> io::Result<()> {
              c\t2462\t-71\t[ESS]\tCafe Ost Guest\n\
              d\t2412\t-80\t[RSN-SAE-CCMP][ESS]\tNeighbour WPA3\n",
         );
-        w.render(&mut ed, query.is_some());
-        return write_ppm(out, &ed);
+        w.render(&mut cv, query.is_some());
+        view::Rail::default().draw(&mut cv, &[view::NOTES_ICON], 0, false);
+        return write_ppm(out, &cv);
     }
     if Path::new(input).is_dir() {
         ed.dir = Some(input.into());
@@ -1235,13 +1241,14 @@ fn shot(out: &str, input: &str, query: Option<&str>) -> io::Result<()> {
         ed.dir = Path::new(input).parent().map(Path::to_path_buf);
         ed.cur = ed.t.len();
     }
-    ed.render(false);
-    write_ppm(out, &ed)
+    ed.render(&mut cv, false);
+    view::Rail::default().draw(&mut cv, &[view::NOTES_ICON], 0, false);
+    write_ppm(out, &cv)
 }
 
-fn write_ppm(out: &str, ed: &Ed) -> io::Result<()> {
-    let mut ppm = format!("P6\n{} {}\n255\n", ed.cv.w, ed.cv.h).into_bytes();
-    for p in &ed.cv.back {
+fn write_ppm(out: &str, cv: &Canvas) -> io::Result<()> {
+    let mut ppm = format!("P6\n{} {}\n255\n", cv.w, cv.h).into_bytes();
+    for p in &cv.back {
         ppm.extend_from_slice(&[(p >> 16) as u8, (p >> 8) as u8, *p as u8]);
     }
     fs::write(out, ppm)
@@ -1323,6 +1330,57 @@ const KD_TEXT: libc::c_int = 0;
 const KD_GRAPHICS: libc::c_int = 1;
 
 static TTY: OnceLock<(libc::c_int, libc::termios)> = OnceLock::new();
+
+// The console sends nothing usable for Ctrl+digit (Ctrl+3 is ESC, Ctrl+8 is DEL) and the same
+// bytes for Ctrl+Up as for Up, so while notes runs, the kernel keymap sends our own sequences
+// for them: ESC [ 41 ~ … ESC [ 52 ~ (see keys()), through function-key strings F21 and up,
+// which the default keymap leaves unused.
+const KDGKBENT: libc::Ioctl = 0x4B46;
+const KDSKBENT: libc::Ioctl = 0x4B47;
+const KDGKBSENT: libc::Ioctl = 0x4B48;
+const KDSKBSENT: libc::Ioctl = 0x4B49;
+const CTRL_TABLE: u8 = 1 << 2; // KG_CTRL
+const KT_FN: u16 = 1;
+const FIRST_FREE_FN: u8 = 30; // K_F21
+/// keycodes of 1 … 9, 0, Up, Down: Ctrl plus these become ESC [ 41 ~ … ESC [ 52 ~
+const VIEW_KEYCODES: [u8; 12] = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 103, 108];
+
+#[repr(C)]
+struct KbEntry {
+    table: u8,
+    index: u8,
+    value: u16,
+}
+
+#[repr(C)]
+struct KbString {
+    func: u8,
+    string: [u8; 512],
+}
+
+/// what the keymap held before bind_view_keys, put back by restore_tty
+static KEYMAP: OnceLock<Vec<(KbEntry, KbString)>> = OnceLock::new();
+
+/// best effort: without it (no permission) views just can't be switched by key
+fn bind_view_keys(fd: libc::c_int) {
+    let mut saved = Vec::new();
+    for (i, &code) in VIEW_KEYCODES.iter().enumerate() {
+        let func = FIRST_FREE_FN + i as u8;
+        let mut old = (KbEntry { table: CTRL_TABLE, index: code, value: 0 }, KbString { func, string: [0; 512] });
+        if unsafe { libc::ioctl(fd, KDGKBENT, &mut old.0) != 0 || libc::ioctl(fd, KDGKBSENT, &mut old.1) != 0 } {
+            break;
+        }
+        let mut new = KbString { func, string: [0; 512] };
+        let seq = format!("\x1b[{}~", 41 + i);
+        new.string[..seq.len()].copy_from_slice(seq.as_bytes());
+        let entry = KbEntry { table: CTRL_TABLE, index: code, value: KT_FN << 8 | func as u16 };
+        saved.push(old);
+        if unsafe { libc::ioctl(fd, KDSKBSENT, &new) != 0 || libc::ioctl(fd, KDSKBENT, &entry) != 0 } {
+            break;
+        }
+    }
+    let _ = KEYMAP.set(saved);
+}
 static QUIT: AtomicBool = AtomicBool::new(false);
 
 extern "C" fn on_term(_: libc::c_int) {
@@ -1334,6 +1392,10 @@ fn restore_tty() {
     if let Some((fd, tio)) = TTY.get() {
         unsafe {
             libc::ioctl(*fd, KDSETMODE, KD_TEXT);
+            for (entry, string) in KEYMAP.get().into_iter().flatten() {
+                libc::ioctl(*fd, KDSKBSENT, string);
+                libc::ioctl(*fd, KDSKBENT, entry);
+            }
             libc::tcsetattr(*fd, libc::TCSAFLUSH, tio);
         }
     }
@@ -1355,6 +1417,7 @@ fn raw_tty() -> libc::c_int {
         libc::tcsetattr(fd, libc::TCSAFLUSH, &tio);
         libc::ioctl(fd, KDSETMODE, KD_GRAPHICS);
         let _ = TTY.set((fd, saved));
+        bind_view_keys(fd);
         let hook = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |info| {
             restore_tty();
@@ -1425,16 +1488,15 @@ fn main() {
         eprintln!("notes: {e}");
         std::process::exit(1);
     });
-    let mut ed = Ed::new(fb.w, fb.h);
-    let mut session = session::Session::new(dir, &mut ed);
+    let mut session = session::Session::new(fb.w, fb.h, dir);
     let tty = raw_tty();
     let mut ctrl_held = console_ctrl_held(tty);
-    session.render(&mut ed, ctrl_held);
-    fb.present(&ed.cv.back);
+    session.render(ctrl_held);
+    fb.present(&session.cv.back);
     let mut last_activity = Instant::now();
     let mut buf = [0u8; 512];
     while !QUIT.load(Ordering::Relaxed) {
-        let timeout = session.timeout(&ed, last_activity.elapsed());
+        let timeout = session.timeout(last_activity.elapsed());
         // Check the console modifier state even when no character was typed.
         let poll_timeout = if session.demo_active() {
             timeout
@@ -1458,14 +1520,14 @@ fn main() {
         let held = !session.demo_active() && console_ctrl_held(tty);
         let mut redraw = held != ctrl_held;
         ctrl_held = held;
-        if r == 0 && session.timeout(&ed, last_activity.elapsed()) == 0 {
-            session.on_timeout(&mut ed);
+        if r == 0 && session.timeout(last_activity.elapsed()) == 0 {
+            session.on_timeout();
             last_activity = Instant::now();
             redraw = true;
         }
         if fds[1].revents & libc::POLLIN != 0 {
             while read_some(ino, &mut buf) > 0 {} // the events only say "look again"
-            redraw |= session.on_disk_change(&mut ed);
+            redraw |= session.on_disk_change();
             last_activity = Instant::now();
         }
         let mut len = if fds[0].revents & libc::POLLIN != 0 {
@@ -1475,8 +1537,8 @@ fn main() {
         };
         if len == 0 {
             if redraw {
-                session.render(&mut ed, ctrl_held);
-                fb.present(&ed.cv.back);
+                session.render(ctrl_held);
+                fb.present(&session.cv.back);
             }
             continue;
         }
@@ -1486,14 +1548,14 @@ fn main() {
                 len += read_some(tty, &mut buf[len..len + 256]);
             }
         }
-        if session.handle(&mut ed, &buf[..len]) {
+        if session.handle(&buf[..len]) {
             break;
         }
         last_activity = Instant::now();
-        session.render(&mut ed, ctrl_held);
-        fb.present(&ed.cv.back);
+        session.render(ctrl_held);
+        fb.present(&session.cv.back);
     }
-    session.shutdown(&mut ed);
+    session.shutdown();
     restore_tty();
 }
 
@@ -1501,8 +1563,45 @@ fn main() {
 mod tests {
     use super::*;
 
-    fn ed(text: &str) -> Ed {
-        let mut e = Ed::new(1280, 800);
+    /// an editor with its own canvas, so the tests can type at it
+    struct T {
+        e: Ed,
+        cv: Canvas,
+    }
+
+    impl std::ops::Deref for T {
+        type Target = Ed;
+        fn deref(&self) -> &Ed {
+            &self.e
+        }
+    }
+
+    impl std::ops::DerefMut for T {
+        fn deref_mut(&mut self) -> &mut Ed {
+            &mut self.e
+        }
+    }
+
+    impl T {
+        fn new() -> T {
+            let cv = Canvas::new(1280, 800);
+            T { e: Ed::new(&cv), cv }
+        }
+        fn handle(&mut self, b: &[u8]) {
+            for k in keys(b) {
+                self.e.handle_key(&mut self.cv, k);
+            }
+        }
+        fn layout(&mut self) {
+            self.e.layout(&mut self.cv);
+        }
+        fn render(&mut self, shortcuts: bool) {
+            self.e.render(&mut self.cv, shortcuts);
+        }
+    }
+
+    fn ed(text: &str) -> T {
+        let mut e = T::new();
         e.t = text.as_bytes().to_vec();
         e.cur = e.t.len();
         e.layout();
@@ -1517,12 +1616,12 @@ mod tests {
         fs::create_dir_all(&d).unwrap();
         d
     }
-    fn folder(name: &str, files: &[(&str, &str)]) -> Ed {
+    fn folder(name: &str, files: &[(&str, &str)]) -> T {
         let d = tmpdir(name);
         for (n, t) in files {
             fs::write(d.join(n), t).unwrap();
         }
-        let mut e = Ed::new(1280, 800);
+        let mut e = T::new();
         e.dir = Some(d);
         e.rescan(None);
         e.in_list = true;
@@ -1607,6 +1706,12 @@ mod tests {
         assert_eq!(keys(b"\x1b[A\x1b"), vec![Key::Up, Key::Esc]);
         assert_eq!(keys(b"\x1bx"), vec![Key::Byte(b'x')]);
         assert_eq!(keys(b"\x0e\x11"), vec![Key::New, Key::Quit]);
+    }
+
+    #[test]
+    fn view_keys() {
+        assert_eq!(keys(b"\x1b[41~\x1b[50~"), vec![Key::ViewAt(0), Key::ViewAt(9)]);
+        assert_eq!(keys(b"\x1b[51~\x1b[52~"), vec![Key::PrevView, Key::NextView]);
     }
 
     #[test]

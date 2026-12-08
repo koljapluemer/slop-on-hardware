@@ -368,10 +368,9 @@ impl Wifi {
         self.refresh();
     }
 
-    pub(super) fn render(&mut self, ed: &mut Ed, show_shortcuts: bool) {
-        let cv = &mut ed.cv;
+    pub(super) fn render(&mut self, cv: &mut Canvas, show_shortcuts: bool) {
         cv.back.fill(BG);
-        let (left, colw, top) = (ed.left, ed.colw, ed.top);
+        let (left, colw, top) = (cv.left, cv.colw, cv.top);
         let bottom = cv.h - top / 3;
         // by address: few routers resolve the name the Mac gives them
         let sync = match field(&self.status, "ip_address") {

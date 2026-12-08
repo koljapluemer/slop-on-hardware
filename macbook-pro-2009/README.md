@@ -114,6 +114,14 @@ Ctrl+S save, Ctrl+O settings (Wi-Fi), Ctrl+Q or the power button: save + power o
 to the draft. Ctrl+D then Enter deletes the selected note. US layout. The boot menu is hidden: to reach the Arch entry,
 hold Space right after the chime. If Notes exits with an error, the boot environment displays an error and powers off. The "Arch Linux install medium" entry is still in the boot menu.
 
+**Views.** Notes shows one view at a time in the text column; the rail at the left edge has
+an icon per view, with a ring on the current one. The editor (its list on Esc included) is the
+first view, and so far the only one. Ctrl+Up / Ctrl+Down go to the previous / next view
+(wrapping around), Ctrl+1 … Ctrl+9 and Ctrl+0 jump to the first ten; holding Ctrl shows those
+digits beside the icons. There is no limit on the number of views: the rail scrolls when they
+don't fit. The console sends nothing usable for these keys, so while Notes runs it rebinds them
+in the kernel keymap (to unused function-key strings) and puts the old bindings back on exit.
+
 On the first Notes boot with storage mounted, enter and confirm a four-digit PIN. Enter
 that PIN on subsequent boots. After three incorrect attempts, entry pauses for 10 seconds.
 

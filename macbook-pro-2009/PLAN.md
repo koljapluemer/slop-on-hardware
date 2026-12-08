@@ -53,21 +53,26 @@ No migration: the data so far is demo data. A Mac installed before this has `/da
 Syncthing config for folder `notes`: delete both (and `sys/syncthing-home`) before rerunning
 the installer.
 
-## Views: a host with a rail (planned)
+## Views: a host with a rail (rail done, more views planned)
 
-notes becomes a host for views. A rail of up to 8 icons (24 × 24 Pixelarticons masks) sits at
-the left edge of the screen, outside the 740 px text column; a ring marks the current view.
-Ctrl+1…8 switch views; holding Ctrl shows each slot's digit. The PIN prompt hides the rail.
+notes is a host for views, any number of them. A rail of their icons (24 × 24 Pixelarticons
+masks) sits at the left edge of the screen, outside the 740 px text column; a ring marks the
+current view, and the rail scrolls when the icons don't fit. Ctrl+Up / Ctrl+Down step through
+all views (wrapping); Ctrl+1…9, Ctrl+0 jump to the first ten (the keyboard's limit, not the
+host's); holding Ctrl shows those digits. The console can't send these keys, so notes rebinds
+them in the kernel keymap while it runs. The PIN prompt hides the rail. Order: the editor, the
+built-ins, then synced views by an optional `order` in their manifest, then by name.
 
-- Built-in views (native Rust, one `View` trait: draw into an area, take a key, react to a
-  folder change): the editor (slot 1, Esc still opens its list) and the Claude chat.
+- Built-in views (native Rust, one `View` trait in `notes/src/view.rs`: draw on the canvas,
+  take a key, react to a folder change, autosave timer, flush before leaving): the editor
+  (first, Esc still opens its list) and the Claude chat.
 - Search stays a host overlay (Ctrl+P) over every view, not a slot; later it searches all
   types and opens a result in the view that owns its type.
 - Vibe-coded views are WASM modules run by `wasmi` with fuel metering (a runaway view is
   stopped, the host goes back to the editor). Host API: text in the house fonts, rects, icons,
   a text-input widget, keys in; `list/read/write` records of a type. No network, no files
   outside the vault. A view is `views/<name>/manifest.json` (`name`, `icon` by Pixelarticons
-  name or an `icon.mask` beside it, `slot`, `api` version) plus `view.wasm`. The host refuses
+  name or an `icon.mask` beside it, optional `order`, `api` version) plus `view.wasm`. The host refuses
   views that need a newer API.
 - Delivery: `/data/views` is a second Syncthing folder, Send Only on the PC, Receive Only on the
   Mac, shared with the PC only. inotify loads new views live; fsWatcherDelayS 1. Optional:
@@ -118,14 +123,14 @@ what Wi-Fi gives). Android: Syncthing-Fork. iOS: SyncUp (third party, foreground
 1. ~~Wi-Fi feasibility~~ — done, b43 works (`tools/get-b43-firmware.sh`, `tools/wifi-test.sh`).
 2. ~~Notes as a folder~~ — done; now `vault/notes/` (see Vault).
 3. ~~Custom kernel + internal SSD install~~ — done, boots cleanly (`kernel/`).
-4./5. Wi-Fi + Ethernet + NTP + Syncthing — built, not yet tried on the Mac.
-4. Ethernet + NTP + Syncthing. Do this close to step 3: between them the notes live on one
-   aging disk.
-5. Wi-Fi in the real system.
+4. Ethernet + NTP + Syncthing — built, not yet tried on the Mac. Do this close to step 3:
+   between them the notes live on one aging disk.
+5. Wi-Fi in the real system — built, not yet tried on the Mac.
 6. Flush-before-poweroff; updates over the network; battery tuning (needs a new battery to
    mean anything: the current one is at 32 % of design).
 
-7. Views, step 1: `View` trait out of `Ed`, the rail, the editor as slot 1.
+7. ~~Views, step 1: `View` trait out of `Ed`, the rail, the editor as the first view~~ — done
+   (no fixed number of views; Ctrl+Up/Down, Ctrl+digit).
 8. Views, step 2: wasmi runtime, host API, manifests, icons by name.
 9. Views, step 3: first structured type (`todos` + schema) and its view, `views/` synced.
 10. Claude chat view and `claude-relay` on the PC.
