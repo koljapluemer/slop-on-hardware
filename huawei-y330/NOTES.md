@@ -111,7 +111,8 @@ The [AndroidFileHost B133 archive](https://androidfilehost.com/?fid=114109631906
 matches the mirror's published MD5 `c6bf9d7a8866de14a2b583098248e086`.
 Its `boot-sign.img` contains an Android boot header at byte 16448, MTK KERNEL and
 ROOTFS wrappers, and a kernel built `Sat Sep 20 14:45:21 CST 2014`. It is a
-format reference. A backup of the August kernel still requires a handset readback.
+format reference. The August kernel was backed up by handset readback on 2026-12-08 (see "Windows bare-metal
+readback attempt" below).
 
 Windows v3.1324 readback in VirtualBox: the MediaTek VCOM driver bound to COM3
 and the tool detected the Y330. The console log in `C:\Y330\readback.log`
@@ -139,6 +140,55 @@ at different stages.
 - With that handled (`probe/mtk_oldda.py`), the DA accepts the legacy stage-2 config (`00000000`) and ACKs the
   stage-2 header. It then stays silent after the first 4 KiB block of stage 2. That per-block protocol is the open item.
 - Details, traces and paths are in `doc/roadmap.md` → Resume here.
+
+## Windows bare-metal readback attempt (2026-12-08 evening)
+
+Logs from all runs, traces and config edits are in `/shared/y330/result/`. No partition was read, and nothing was written.
+
+- **Port matters:** on port 7 of hub 2, the phone fails enumeration (`VID_0000&PID_0002`, Code 43). Port 10 enumerates
+  `0E8D:2000` "MT65xx Preloader". The preloader stays about 7 s there.
+- **No inbox driver:** the device reports `Class_0A` compat IDs, so inbox `usbser.inf` does not match it. A manual pick
+  in Device Manager does not stick because the device is non-present when picked.
+- **Signed driver:** Microsoft Update Catalog update `8aec9af1-27cc-4c97-8ed5-9db7afeb499a`, "MediaTek PreLoader USB VCOM
+  (Android)", Win10+. It is MediaTek `cdc-acm.inf` 3.0.1504.0 (`usb2ser.sys`, service `wdm_usb`), Ports class, and lists
+  `USB\Vid_0e8d&Pid_2000`. It is WHQL-signed (cab SHA-1 `fdc6bb5a…`). It binds as COM3 but **never loads**:
+  **Memory Integrity (HVCI) blocks `usb2ser.sys`** (CodeIntegrity 3111, "not compatible with hypervisor enforcement";
+  Kernel-PnP 219, `0xC000026C`). COM3 exists only as a name, so `CreateFile` returns error 2.
+- **SP Flash Tool 3.1324 port search:** `port-guid-interface` (`a5dcbf10`) never matches. Windows registers only the
+  COMPORT interface for the preloader. `port-guid-class` matches immediately. `<com-port>3</com-port>` opens COM3 once
+  at startup, without waiting. `C:\Y330\wait-and-run.ps1` starts the tool when COM3 appears in SERIALCOMM; it needs
+  the driver to load.
+- **With Memory Integrity off (run 6, 22:00):** the tool synced, sent the DA, and read both ranges ("Readback succeeded")
+  in about 20 s. The old DA works on bare-metal Windows.
+- **The `dumchar_info` starts are 20 MiB (the `preloader` entry) short of physical addresses.** `ANDROID!` is at physical
+  **0x03180000** (= 0x01d80000 + 0x01400000). Header: kernel 4151816 B @0x10008000, ramdisk 708093 B @0x11000000, page
+  2048, so `bootimg` is physical 0x03180000 and `recovery` is physical 0x03980000. The run-6 dumps of the wrong ranges are
+  kept as `result/run6-0x01d80000.bin` and `run6-0x02580000.bin`. The latter holds the first 4 MiB of `bootimg` at +12 MiB.
+- **Backups taken (run 7, 22:03):** `/shared/y330/result/`. Two reads agree: the first 4 MiB of `bootimg` are
+  byte-identical in runs 6 and 7. Checksums are in `SHA256SUMS`.
+  - `bootimg-0x03180000.bin` (8 MiB, sha256 `1a60576a…`): `ANDROID!`, MTK `KERNEL` header, **Linux 3.4.5
+    (z00182893@ubuntu) #1 SMP PREEMPT Thu Aug 14 21:28:23 CST 2014** (the August kernel). Ramdisk 708093 B, MTK
+    `ROOTFS` header + gzip newc cpio (`init.rc`, `default.prop`, `sbin/adbd`).
+  - `recovery-0x03980000.bin` (16 MiB, sha256 `2f7e79ef…`): the same kernel (identical size and version). Ramdisk
+    1630068 B, MTK `RECOVERY` header (`sbin/recovery`, `recovery.fstab`, `res/images`).
+- Working Windows recipe: Memory Integrity off; MediaTek VCOM 3.0.1504.0 from the Microsoft Update Catalog;
+  `usb_setting.xml` `PRELOADER_VCOM` → `port-guid-class`; `read.xml` `<com-port>3</com-port>`; start the tool with
+  `wait-and-run.ps1` once COM3 appears; phone on port 10. Turn Memory Integrity back on afterwards.
+- **All MTK physical addresses from `dumchar_info` need +0x01400000** (for example, writes later).
+- **Run 8 (USBPcap on USBPcap2):** both images are byte-identical to run 7. Capture: `/shared/y330/result/run8.pcap`
+  (read with `tshark --disable-protocol usbcom`). Timeline: `probe/20261208/win-run8/timeline.txt`. What the paired
+  v3.1324 host sends after the preloader handshake and SEND_DA/JUMP_DA:
+  - DA1 → `c0`, `04 02 88`.
+  - **Stage-2 config: 15 B as 8 separate writes `ff` `01` `0008` `00` `7007ffff` `00000000` `02` `00`**.
+    The DA answers `00000000`. Linux sent 18 B (`… 7007ffff 01 00000000 01 01 02 00`), and mtkclient sent 16 B.
+    **Windows has no bmtflag byte and no `01 01` pair. The 3 extra bytes on Linux are the prime suspect for the
+    stage-2 stall.**
+  - About 1 s pause, then the header as 3×4 B writes `80000000` `00021740` `00001000`. DA `5a`.
+  - Stage 2: 33×4096 B + 1×1856 B, **each one write, each ACKed `5a`**. After the last, the DA sends `5a` twice and the
+    host answers `5a`. DA2 then sends `00000bc3`… (EMMC info, CID `ec…`).
+  - Readback: host `f0` (DA `00000bfa`), `60` (DA `5a`), `00` (DA `5a`), then `d6`, `02`. Address and length are written as
+    8 B BE each. DA `5a`. Packet length is `00000400`. Then per block **1024 B data + 2 B BE sum16** (arrives as 1025 + 1 B).
+    The host ACKs `5a`. Address 0x03180000/len 0x800000 ran from t=15.78 s; recovery used the same command again from 21.4 s.
 
 ## Next steps
 
