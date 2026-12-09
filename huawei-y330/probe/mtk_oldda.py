@@ -98,6 +98,51 @@ if os.environ.get('Y330_CFG_EXT') == '1':
         return _cfg(self, 0x6580)
     m.DALegacy.set_stage2_config = set_stage2_config
 
+# Y330_WIN_FLOW=1: replay what SP Flash Tool v3.1324 sent on bare-metal Windows (run 8, probe/20261208/win-run8/).
+# Stage-2 config is 15 B in 8 writes: after nand_acccon the DA reads one 4-byte field, then extclock and msdc.
+# The 18 B probe config had 3 bytes more (01 02 00), which DA1 then took as the start of the stage-2 header.
+# Then 1 s pause, header as 3x4 B, DA2 in 0x1000 B writes each ACKed; after the remainder the DA sends one
+# more 5a, the host answers 5a, and DA2 sends a 194 B info block ending in c1. This mode stops there:
+# it logs the block and exits without sending any command to DA2 (nothing read from or written to storage).
+if os.environ.get('Y330_WIN_FLOW') == '1':
+    from struct import pack
+    def set_stage2_config(self, hwcode):
+        fields = [b'\xff', b'\x01', b'\x00\x08', b'\x00', pack('>I', 0x7007FFFF), pack('>I', 0), b'\x02', b'\x00']
+        self.info('stage-2 config (Windows flow) ' + ' '.join(f.hex() for f in fields))
+        for f in fields:
+            self.usbwrite(f)
+        ret = self.usbread(4)
+        self.info(f'stage-2 config reply {ret.hex()}')
+        time.sleep(1.0)
+        return ret == b'\x00\x00\x00\x00'
+    m.DALegacy.set_stage2_config = set_stage2_config
+
+    def brom_send(self, dasetup, dadata, stage, packetsize=0x1000):
+        region = dasetup.da_loader.region[stage]
+        addr, size, pkt = region.m_start_addr, region.m_len, 0x1000
+        self.info(f'stage {stage} (Windows flow) {size:#x} B to {addr:#x}, packet {pkt:#x}')
+        for word in (addr, size, pkt):
+            self.usbwrite(pack('>I', word))
+        ack = self.usbread(1)
+        if ack != self.Rsp.ACK:
+            self.error(f'stage-2 header not ACKed: {ack.hex()}'); return False
+        for pos in range(0, size, pkt):
+            self.usbwrite(dadata[pos:pos + pkt])
+            ack = self.usbread(1)
+            if ack != self.Rsp.ACK:
+                self.error(f'stage {stage}: no ACK after {pos:#x}: {ack.hex()}'); return False
+        self.info(f'all {(size + pkt - 1) // pkt} packets ACKed')
+        ack = self.usbread(1)
+        self.info(f'DA after last packet: {ack.hex()} (Windows: 5a)')
+        self.usbwrite(self.Rsp.ACK)
+        info = self.usbread(194)
+        self.info(f'DA2 info block {len(info)} B: {info.hex()}')
+        ok = info[:4] == bytes.fromhex('00000bc3') and info[-1:] == b'\xc1'
+        self.info('DA2 RUNNING: info block matches Windows (00000bc3 ... c1)' if ok else 'DA2 info differs from Windows')
+        sys.stdout.flush()
+        os._exit(0 if ok else 3)
+    m.DALegacy.brom_send = brom_send
+
 sys.argv = [MTK + '/mtk.py'] + sys.argv[1:]
 import runpy  # noqa: E402
 runpy.run_path(MTK + '/mtk.py', run_name='__main__')

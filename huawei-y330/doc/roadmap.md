@@ -1,13 +1,33 @@
 # Roadmap
 
-State (2026-12-06): phone surveyed over adb + fastboot without root (`../NOTES.md`). Nothing written yet.
+State (2026-12-09): stock `bootimg` and `recovery` backed up (bare-metal Windows, `../NOTES.md`). Nothing written yet.
 App: wall-mounted **makerspace photo-gallery appliance** — camera bring-up is the main work, planned in
 `camera-plan.md`. Target stack, bottom-up: download mode → preloader → LK (stock, untouched) →
 **stock 3.4 kernel** → **our PID 1 (= the app)**. No Android userspace, `android` (system) partition
 unused. No SELinux to work around. Images written via MediaTek download mode (LK fastboot is reduced:
 no `oem unlock`, `continue` refused — exit the bootloader by power-cycling).
 
-## Resume here — 6 December 2026
+## Resume here — 9 December 2026
+
+**Done:** Windows v3.1324 read `bootimg` and `recovery` twice, byte-identical, and the USB capture (`run8.pcap`,
+`../probe/20261208/win-run8/timeline.txt`) shows the whole old-DA flow. Backups: `/shared/y330/result/` and
+`/data/y330/backup/20261208-windows/`. Physical address = `dumchar_info` start + 0x01400000.
+
+**Stage-2 stall explained (from the capture, untested):** after `nand_acccon` the DA reads **one 4-byte field, then
+extclock and msdc** (Windows: `… 7007ffff 00000000 02 00`, 15 B). The probe flow sent `… 7007ffff 01 00000000 01 01 02 00`
+(18 B), so the DA read `01000000`, `00`, `01`, and the leftover `01 02 00` became the first bytes of the stage-2 header:
+address 0x01020080, length 0, packet 0x02174200. That fits every result in the table below: header `5a`, one USB packet
+taken, then nothing.
+
+**Next (read-only, one run):** `Y330_WIN_FLOW=1` in `../probe/mtk_oldda.py` replays the Windows config, the 1 s pause,
+the 3×4 B header and the 0x1000 B packets, then reads DA2's 194 B info block (`00000bc3 … c1`) and **exits before any
+DA2 command**. Command as before: `Y330_WIN_FLOW=1 /data/x5/mtkclient/.venv/bin/python -I probe/mtk_oldda.py ro 0x3180000
+0x800000 OUT --loader /data/y330/run-linux/MTK_AllInOne_DA_mt6590_huawei_secboot.bin --stock --noreconnect`, phone
+off, then plug in. It ends with `DA2 RUNNING`, or with the packet where it stopped. After that, the DA2 readback commands
+(`f0`, `60`, `00`, `d6 02`, address and length as 8 B BE, then 1024 B blocks + sum16, host ACK `5a`) are in the
+capture. Then the write path.
+
+## Earlier status — 6 December 2026
 
 **Status 2026-12-06, paused.** Both readback failures are explained (table below), and no backup exists yet. **Next:** run v3.1324 (`~/VirtualBox VMs/share/y330-service/`) on a **bare-metal Windows PC**. A VM cannot work. Ideally capture a USB trace of it, which also shows the stage-2 protocol for the Linux path. Host prep for any Linux run: ModemManager ignore rule (installed), `sudo systemctl stop fwupd`, VirtualBox fully closed, `sudo chmod o+r /dev/usbmon3` for traces. The VM now also has a `Y330-agent` filter for 0e8d:2001 (added 22:48); remove it if unwanted. After each failed run, power-cycle the phone.
 

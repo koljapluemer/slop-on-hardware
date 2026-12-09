@@ -190,22 +190,14 @@ Logs from all runs, traces and config edits are in `/shared/y330/result/`. No pa
     8 B BE each. DA `5a`. Packet length is `00000400`. Then per block **1024 B data + 2 B BE sum16** (arrives as 1025 + 1 B).
     The host ACKs `5a`. Address 0x03180000/len 0x800000 ran from t=15.78 s; recovery used the same command again from 21.4 s.
 
-## Next steps
+## Next steps (2026-12-09)
 
-1. Located the service tool named in the [Y330-U01 USB update guide](https://www.scribd.com/document/362002226/HUAWEI-Y330-U01-V100R001C00B129CUSTKENC18D001-Update-Guide-2-2-G-doc):
-   `SP_Flash_Tool_exe_v3.1324.0.177_Secboot.rar`. The guide describes the B129 Kenya
-   package, product code `05012KVP`. Its firmware is a different regional build from this handset.
-   The [archived Huawei ZIP](https://web.archive.org/web/20180206205800id_/http://download-c.huawei.com/download/downloadCenter?downloadId=42048&version=78411&siteCode=ke)
-   lists SD/USB firmware, two USB driver archives and the guide. The named Secboot archive
-   has no entry in its ZIP directory. A [generic 3.1324 distribution](https://spflashtools.com/windows/sp-flash-tool-v3-1324/)
-   includes MT6572 agents and a saved configuration for a Spice Mi-520. Its Huawei signing provenance
-   is unverified. It has not been used on the handset.
-   Tested the [Secboot archive](https://www.mediafire.com/download/aa577aliv2h7mgt/SP_Flash_Tool_exe_v3.1324.0.177_Secboot.rar)
-   on the handset. Its MTK_AllInOne_DA.bin (SHA-256
-   `440e54ba23ad397b434533b1bb86d70b40cbfd32cdf30af17208e4c94cd4e944`)
-   uploaded and returned the first sync byte `c0` after the jump. Linux SP Flash Tool
-   v5.1648 timed out on SPECIAL_CMD_SETUP_ENVIRONMENT. Neither partition was read.
-2. Use the paired v3.1324 host for readback of `bootimg` and `recovery`. Inspect the
-   logs and the output files. Confirm the kernel build against the handset and retain the backups.
-3. Build the first-boot ramdisk with `python3 bringup/build-ramdisk.py OUTPUT.gz` from this
-   directory. Use the handset boot image to check its container format before repacking.
+Backups exist (above). A second copy with `SHA256SUMS`, `run8.pcap` and `run7.log` is in
+`/data/y330/backup/20261208-windows/` (verified 2026-12-09). Current plan and status: `doc/roadmap.md` → Resume here.
+
+**Agent provenance.** The [Y330-U01 USB update guide](https://www.scribd.com/document/362002226/HUAWEI-Y330-U01-V100R001C00B129CUSTKENC18D001-Update-Guide-2-2-G-doc)
+(B129 Kenya, product code `05012KVP`) names `SP_Flash_Tool_exe_v3.1324.0.177_Secboot.rar`. It is missing from the
+[archived Huawei ZIP](https://web.archive.org/web/20180206205800id_/http://download-c.huawei.com/download/downloadCenter?downloadId=42048&version=78411&siteCode=ke).
+The [Secboot archive used](https://www.mediafire.com/download/aa577aliv2h7mgt/SP_Flash_Tool_exe_v3.1324.0.177_Secboot.rar)
+has `MTK_AllInOne_DA.bin` SHA-256 `440e54ba23ad397b434533b1bb86d70b40cbfd32cdf30af17208e4c94cd4e944`. This agent
+is the one the handset accepts.
