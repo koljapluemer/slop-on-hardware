@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a One X+ boot image: the kernel from a stock boot image plus our own ramdisk.
 
-Usage: build-boot.py STOCK_BOOT.img OUT.img [--busybox PATH] [--rebootto PATH]
+Usage: build-boot.py STOCK_BOOT.img OUT.img [--busybox PATH] [--rebootto PATH] [--add SRC:DEST ...]
 
 The One X+ uses a plain Android v0 boot image (page size 2048, no second stage). Kernel,
 load addresses and the (empty) cmdline come from the stock header; HBOOT supplies the cmdline.
@@ -19,13 +19,17 @@ def pad(n, ps):
     return (n + ps - 1) // ps * ps
 
 
-def ramdisk(init, busybox, rebootto):
+def ramdisk(init, busybox, rebootto, extra=()):
     entries = []
-    for name in ("bin", "dev", "proc", "sys", "cache"):
+    dirs = ["bin", "dev", "proc", "sys", "cache", "data"]
+    for dest, _ in extra:
+        parts = dest.split("/")[:-1]
+        dirs += ["/".join(parts[:i + 1]) for i in range(len(parts)) if "/".join(parts[:i + 1]) not in dirs]
+    for name in dirs:
         entries.append((dict(name=name, mode=stat.S_IFDIR | 0o755, nlink=2), b""))
     entries.append((dict(name="dev/console", mode=stat.S_IFCHR | 0o600, nlink=1,
                          rdevmajor=5, rdevminor=1), b""))
-    for name, data in (("init", init), ("bin/busybox", busybox), ("bin/rebootto", rebootto)):
+    for name, data in (("init", init), ("bin/busybox", busybox), ("bin/rebootto", rebootto), *extra):
         entries.append((dict(name=name, mode=stat.S_IFREG | 0o755, nlink=1), data))
     return gzip.compress(cpio_write(entries), compresslevel=9, mtime=0)
 
@@ -55,8 +59,11 @@ if __name__ == "__main__":
     ap.add_argument("out", type=Path)
     ap.add_argument("--busybox", type=Path, default=repo / "taiwan-mobile/vendor/busybox-armv7l")
     ap.add_argument("--rebootto", type=Path, default=Path("/data/enrc2b/kernel/rebootto"))
+    ap.add_argument("--add", action="append", default=[], metavar="SRC:DEST",
+                    help="extra file for the ramdisk, e.g. /data/enrc2b/carbon-system/bin/htcbatt:system/bin/htcbatt")
     a = ap.parse_args()
-    rd = ramdisk((here / "init").read_bytes(), a.busybox.read_bytes(), a.rebootto.read_bytes())
+    extra = [(d, Path(s).read_bytes()) for s, d in (x.split(":", 1) for x in a.add)]
+    rd = ramdisk((here / "init").read_bytes(), a.busybox.read_bytes(), a.rebootto.read_bytes(), extra)
     img = build(a.stock.read_bytes(), rd)
     a.out.write_bytes(img)
     print(f"wrote {a.out}: {len(img)} B, ramdisk {len(rd)} B, sha256 {hashlib.sha256(img).hexdigest()}")

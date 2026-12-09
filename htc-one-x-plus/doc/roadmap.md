@@ -56,13 +56,26 @@ itself after 112 s. The trace is in `/data/enrc2b/witness1/witness/`.
   light sensor = event4, proximity = event5. dmesg shows `Failed to obtain touchpad IRQ 169
   (-16)` and a periodic "touch watchdog". Whether touch delivers events is untested.
 - **LEDs:** amber, green, button-backlight, flashlight. Good for status signals.
-- **Battery:** TPS80032, 66 %, health Good, temp 28.5 °C. The kernel sees the USB cable
-  (`[BATT] cable USB`), but `usb_bat_chg regulator not registered: USB charging will not
-  be enabled`, and power_supply reported `Not charging`. **Charging without Android is open**
-  and decides whether the phone can hang on the wall.
+- **Battery:** TPS80032, health Good. With the kernel alone, power_supply shows placeholder
+  values (66 %, 4000 mV, `Not charging`, usb online 0). Charging is solved by witness 2 (below).
 - **CPU:** 51 MHz – 1.7 GHz, default governor `performance`; reached 64 °C under the
   drawing loop. PID 1 should pick `ondemand`/`powersave`.
 - Drawing full-screen noise with busybox `cat` is slow: one 15-cycle loop took 108 s, not 60.
+
+## Charging without Android: it works (2026-12-09 18:23, `witness2`)
+
+HTC runs the charging algorithm in userspace: `/system/bin/htcbatt` (from Carbon's
+`system`, started by `init.tegra3-common.rc`) talks to `/dev/htc_batt` and
+`/dev/tps80032_gauge` through ioctls. The binary is **statically linked (88 KiB)**, so our
+PID 1 can start it as a child. `/system/etc/hl{dm,tof,trd}.bin` are bundled too; whether
+they are needed is untested. It runs without Android properties or `/data` (tmpfs), and
+prints nothing.
+
+Result (`/data/enrc2b/witness2/witness/samples.txt`): 30 s baseline without htcbatt was
+frozen at the placeholders. **10 s after htcbatt started, the battery reported `Charging`
+with usb=1**, real gauge values: 89→90 %, 4161→4228 mV, **+275 mA** from the laptop port,
+temperature 36→33 °C. Kernel: `chg_src=1, chg_en=1`. htcbatt stayed alive for the whole
+4 min. The ondemand governor works.
 
 ## Next
 
@@ -71,8 +84,8 @@ Test loop (`bringup/`): `build-boot.py STOCK OUT` → `fastboot flash boot OUT` 
 `adb pull /cache/witness`. `rebootto` is freestanding (no libc), because static glibc
 refuses kernels older than 3.2.
 
-1. **Charging** without Android: HTC battery sysfs controls (`charger_control`?), cable
-   events and the `usb_bat_chg` regulator message.
+1. **Charging, long run:** a wall charger (AC detection, current), charge-full behaviour,
+   and htcbatt over hours. Unplug/replug handling.
 2. **Touch:** read event3 and log the coordinates.
 3. Port the PID 1 app (Rust, musl static, like the J2's `init/`) to 720×1280 at 32 bpp.
 
