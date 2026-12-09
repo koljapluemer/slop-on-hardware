@@ -12,7 +12,10 @@
 #   waiting for a servicemanager.
 # Witness 8: with servicemanager the HAL waits for "SurfaceFlinger" (libposteffect asks
 #   for the display size via SurfaceComposerClient).
-# Now (witness 9): servicemanager + shim, which also answers getBuiltInDisplay/getDisplayInfo.
+# Witness 9: servicemanager + shim (also answers getBuiltInDisplay/getDisplayInfo): camprobe
+#   opens the camera, rc=0. Camera check 2 passed.
+# Now (witness 10, camera check 3): camshot takes a JPEG. Mode none (NULL preview
+#   window) first, then gralloc (own preview_stream_ops) if no JPEG.
 # htcbatt runs throughout so the phone charges. Trace: /cache/witness/; then reboots into recovery.
 bb=/bin/busybox
 $bb mount -t proc proc /proc
@@ -35,7 +38,7 @@ if $bb mount -t ext4 /dev/mmcblk0p13 /cache; then
 fi
 w=/cache/witness
 trace() { echo "$($bb cut -d' ' -f1 /proc/uptime) $*" >> $log; $bb sync; }
-trace "witness9 init started; system mounted: $($bb ls /system/lib/hw/camera.tegra.so 2>&1)"
+trace "witness10 init started; system mounted: $($bb ls /system/lib/hw/camera.tegra.so 2>&1)"
 
 for c in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do echo ondemand > $c 2>/dev/null; done
 echo 40 > /sys/class/backlight/tegra-pwm-bl/brightness
@@ -68,18 +71,19 @@ for l in main system; do
     [ -e /dev/log/$l ] && { $bb cat /dev/log/$l > $w/logger-$l.bin 2>/dev/null & }
 done
 
-probe() {
-    trace "run $1: camprobe $2 starting"
-    CAMSHIM_BINDER_LOG=1 LD_PRELOAD=/bin/libsensorshim.so $bb timeout -s KILL 30 /bin/camprobe $2 > $w/camprobe-$1.txt 2>&1
+shot() {
+    trace "camshot $1 starting"
+    CAMSHIM_BINDER_LOG=1 LD_PRELOAD=/bin/libsensorshim.so $bb timeout -s KILL 60 \
+        /bin/camshot $w/shot-$1.jpg $1 > $w/camshot-$1.txt 2>&1
     rc=$?
-    trace "run $1: camprobe rc=$rc"
+    trace "camshot $1 rc=$rc, jpeg: $($bb ls -l $w/shot-$1.jpg 2>&1)"
     $bb dmesg > $w/dmesg-$1.txt
     return $rc
 }
 ( exec /system/bin/servicemanager > $w/servicemanager.out 2>&1 ) &
 $bb sleep 1
 trace "servicemanager: $([ -d /proc/$! ] && echo alive || echo dead)"
-probe A /system/lib/hw/camera.tegra.so
+shot none || shot gralloc
 
 $bb sleep 2
 $bb sync

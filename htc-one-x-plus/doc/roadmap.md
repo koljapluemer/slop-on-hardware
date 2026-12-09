@@ -128,6 +128,24 @@ Diagnostic: `CAMSHIM_BINDER_LOG=1` makes the shim log every binder transaction
 (target, code, strings), which is how SurfaceFlinger and `nvcpl` were found. Also: strace of
 the HAL hung uninterruptibly once (witness 5); timeouts use SIGKILL now.
 
+## Camera check 3 passed: 8 MP JPEG under our own PID 1 (2026-12-09 19:25)
+
+`witness10`: `camshot` (`camera/camshot.c`) follows CameraService's HAL1 sequence:
+set_callbacks (own `get_memory`), largest `picture-size`, preview window, `start_preview`,
+3 s for AE, `take_picture`, `CAMERA_MSG_COMPRESSED_IMAGE` → file.
+- **`set_preview_window(NULL)` is refused** (-22), and `take_picture` then fails (-16).
+- **Own `preview_stream_ops` with Tegra gralloc buffers works:** `gralloc.tegra.so`
+  `gpu0` allocates 3× 1280×720 YV12 (usage 0x2200|SW_READ). Preview ran at ~26 fps (78
+  frames in 3 s). `take_picture` → **JPEG 3264×2448, 1.52 MB, 0.3 s after the call**. The
+  whole run took 4.8 s from start to close. The test photo was dark and unfocused (phone lying
+  on its back), but a real optical image. `auto_focus` is not called yet.
+- The preview frames sit in our gralloc buffers (YV12). Showing a live preview on fb0 means
+  lock + YV12→RGB conversion + scaling, or hiding the preview.
+
+**The gallery idea is feasible on this phone.** Camera stack while taking a photo:
+our PID 1 → servicemanager + camshot (bionic, LD_PRELOAD shim) on Carbon's read-only
+`system`. No zygote, mediaserver, system_server or SurfaceFlinger.
+
 ## Next
 
 Test loop (`bringup/`): `build-boot.py STOCK OUT` → `fastboot flash boot OUT` →
@@ -138,9 +156,9 @@ refuses kernels older than 3.2.
 1. **Charging, long run:** a wall charger (AC detection, current), charge-full behaviour,
    and htcbatt over hours. Unplug/replug handling.
 2. **Touch:** read event3 and log the coordinates.
-3. **Camera check 3:** preview with our own `preview_stream_ops` (gralloc buffers, or
-   none if the HAL allows it), then `take_picture`, then a JPEG in `/cache`. Explain the
-   3-camera count.
+3. **Camera, product level:** `auto_focus` before the shot; live preview on fb0 (or none);
+   EXIF orientation; why the HAL reports 3 cameras (all orientation 0) under our PID 1;
+   front camera (id 1); a long-running capture server instead of one process per photo.
 5. Port the PID 1 app (Rust, musl static, like the J2's `init/`) to 720×1280 at 32 bpp.
 
 ## Kernel drivers (from the embedded config, `/data/enrc2b/kernel/config-carbon-3.1.10`)
