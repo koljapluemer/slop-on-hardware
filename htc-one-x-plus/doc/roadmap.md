@@ -146,6 +146,25 @@ set_callbacks (own `get_memory`), largest `picture-size`, preview window, `start
 our PID 1 → servicemanager + camshot (bionic, LD_PRELOAD shim) on Carbon's read-only
 `system`. No zygote, mediaserver, system_server or SurfaceFlinger.
 
+## Touch works under our own PID 1; userdata mounts (2026-12-09, `witness11`)
+
+`witness11` (sha256 `fe06f465…`): 60 s window (white screen + green LED) recording raw
+`event3`/`event2`, then a userdata write/read test. Trace in `/data/enrc2b/witness11/witness/`.
+- **Touch delivers events.** IRQ 393 (`synaptics-3200`) counted 1 → 167; `event3` gave
+  133 events: 8 taps and a swipe, protocol B style (`ABS_MT_TRACKING_ID` per touch, -1 on
+  release, no `MT_SLOT` with one finger), plus `MT_X/MT_Y`, `MT_TOUCH_MAJOR`,
+  `MT_WIDTH_MAJOR`, `MT_PRESSURE`. Moves report about every 8.5 ms (~117 Hz). The dmesg line
+  `Failed to obtain touchpad IRQ 169` is harmless: the sysfs setup claims the GPIO a second
+  time after the driver already holds it. The "touch watchdog" line every 7.5 s is harmless too.
+- **Coordinates:** `/sys/android_touch/layout` = `0 1100 0 1770`, so screen pixel =
+  x·720/1100, y·1280/1770. The swipe at y ≈ 1820–1835 lies **below the screen, on the
+  capacitive back/home/recent bar**: that strip arrives as ordinary touches with y > 1770,
+  which gives the app three free buttons.
+- **Keys (`event2`):** no events, and the volume and power IRQ counters stayed at 0.
+  Not yet known whether the keys were pressed in the window.
+- **userdata (p14):** mounts as ext4, 1 MiB written, caches dropped, read back, md5 matches.
+  55 GiB free. Use it for the gallery's photos (`/gallery`).
+
 ## Next
 
 Test loop (`bringup/`): `build-boot.py STOCK OUT` → `fastboot flash boot OUT` →
@@ -155,11 +174,11 @@ refuses kernels older than 3.2.
 
 1. **Charging, long run:** a wall charger (AC detection, current), charge-full behaviour,
    and htcbatt over hours. Unplug/replug handling.
-2. **Touch:** read event3 and log the coordinates.
+2. **Keys:** confirm volume/power on event2 (witness11 saw none).
 3. **Camera, product level:** `auto_focus` before the shot; live preview on fb0 (or none);
    EXIF orientation; why the HAL reports 3 cameras (all orientation 0) under our PID 1;
    front camera (id 1); a long-running capture server instead of one process per photo.
-5. Port the PID 1 app (Rust, musl static, like the J2's `init/`) to 720×1280 at 32 bpp.
+4. Port the PID 1 app (Rust, musl static, like the J2's `init/`) to 720×1280 at 32 bpp.
 
 ## Kernel drivers (from the embedded config, `/data/enrc2b/kernel/config-carbon-3.1.10`)
 

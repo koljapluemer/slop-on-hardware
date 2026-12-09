@@ -1,35 +1,21 @@
 #!/bin/busybox sh
-# Witness 6 for the HTC One X+: camera check 2. Can NVIDIA's camera HAL load and open the
-# rear camera under our own PID 1, with Carbon's system partition mounted read-only?
-# Witness 3: the CM wrapper reports 0 cameras without Android properties.
-# Witness 4: with Carbon's /dev/__properties__ snapshot the HAL loads, but nvavp firmware
-#   requests time out under mdev, and the HAL aborts (SensorManager, no sensorservice).
-# Witness 5: own firmware loader works; with servicemanager the HAL waits forever for
-#   "sensorservice" (ASDSensorListener), and strace hung uninterruptibly.
-# Witness 6: LD_PRELOAD libsensorshim.so fixes the sensor wait; the HAL then waits for
-#   another binder service ("transaction failed 29189" every second).
-# Witness 7: the shim's binder log shows only PING to handle 0, i.e. defaultServiceManager()
-#   waiting for a servicemanager.
-# Witness 8: with servicemanager the HAL waits for "SurfaceFlinger" (libposteffect asks
-#   for the display size via SurfaceComposerClient).
-# Witness 9: servicemanager + shim (also answers getBuiltInDisplay/getDisplayInfo): camprobe
-#   opens the camera, rc=0. Camera check 2 passed.
-# Now (witness 10, camera check 3): camshot takes a JPEG. Mode none (NULL preview
-#   window) first, then gralloc (own preview_stream_ops) if no JPEG.
+# Witness 11 for the HTC One X+: touch, keys and userdata.
+# Witness 1-2: PID 1 boots, inventory, htcbatt charges. Witness 3-10: camera checks 1-3
+#   (see doc/roadmap.md and git history for that init).
+# Now: dmesg says "Failed to obtain touchpad IRQ 169 (-16)" and "touch watchdog". Does
+#   event3 (synaptics-rmi-touchscreen) deliver events? While the screen is WHITE and the
+#   green LED is on (60 s), tap and swipe the screen and press volume up/down. Raw evdev
+#   streams of event3 and event2 go to the trace; decode them on the host. Also: mount
+#   userdata (p14) and write/read a file there.
 # htcbatt runs throughout so the phone charges. Trace: /cache/witness/; then reboots into recovery.
 bb=/bin/busybox
 $bb mount -t proc proc /proc
 $bb mount -t sysfs sysfs /sys
 $bb mount -t tmpfs -o mode=0755 tmpfs /dev
 $bb mount -t tmpfs -o mode=0755 tmpfs /data
-$bb mkdir -p /system /lib /cache /dev/log /data/local/tmp
-$bb mount -t ext4 -o ro /dev/block/mmcblk0p12 /system 2>/dev/null || {
-    $bb mdev -s; $bb mount -t ext4 -o ro /dev/mmcblk0p12 /system; }
-$bb ln -sf /system/etc/firmware /lib/firmware
-echo 30 > /sys/class/firmware/timeout 2>/dev/null
+$bb mkdir -p /system /cache /mnt/userdata
 $bb mdev -s
-$bb cp /etc/properties.bin /dev/__properties__ && $bb chmod 444 /dev/__properties__
-for l in main radio events system; do [ -e /dev/log_$l ] && $bb ln -sf /dev/log_$l /dev/log/$l; done
+$bb mount -t ext4 -o ro /dev/mmcblk0p12 /system
 
 log=/dev/null
 if $bb mount -t ext4 /dev/mmcblk0p13 /cache; then
@@ -38,54 +24,52 @@ if $bb mount -t ext4 /dev/mmcblk0p13 /cache; then
 fi
 w=/cache/witness
 trace() { echo "$($bb cut -d' ' -f1 /proc/uptime) $*" >> $log; $bb sync; }
-trace "witness10 init started; system mounted: $($bb ls /system/lib/hw/camera.tegra.so 2>&1)"
+trace "witness11 init started"
 
 for c in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do echo ondemand > $c 2>/dev/null; done
 echo 40 > /sys/class/backlight/tegra-pwm-bl/brightness
 $bb cat /dev/zero > /dev/fb0 2>/dev/null
 ( cd /; exec /system/bin/htcbatt > $w/htcbatt.out 2>&1 ) &
-# Firmware loader: the kernel exposes a request as /sys/class/firmware/<dev>/ with
-# loading + data; the file name is in its uevent (FIRMWARE=...).
-fwload() {
-    while :; do
-        for d in /sys/class/firmware/*/; do
-            [ -e "$d/loading" ] || continue
-            name=$($bb sed -n 's/^FIRMWARE=//p' "$d/uevent")
-            f=/system/etc/firmware/$name
-            if [ -n "$name" ] && [ -r "$f" ]; then
-                echo 1 > "$d/loading"; $bb cat "$f" > "$d/data"; echo 0 > "$d/loading"
-                trace "fwload: $name ($($bb stat -c %s "$f") B) for $d"
-            else
-                echo -1 > "$d/loading"; trace "fwload: missing '$name' for $d"
-            fi
-        done
-        $bb usleep 100000
-    done
-}
-fwload &
 trace "htcbatt started"
-$bb ls -l /dev > $w/dev.txt 2>&1
 
-export LD_LIBRARY_PATH=/system/lib ANDROID_ROOT=/system ANDROID_DATA=/data PATH=/system/bin:/bin
-for l in main system; do
-    [ -e /dev/log/$l ] && { $bb cat /dev/log/$l > $w/logger-$l.bin 2>/dev/null & }
-done
+# What the kernel offers for input and touch.
+{
+    echo "== /proc/bus/input/devices"; $bb cat /proc/bus/input/devices
+    echo "== /dev/input"; $bb ls -l /dev/input
+    echo "== /sys/class/input/input3 (synaptics)"; $bb ls -l /sys/class/input/input3/ /sys/class/input/input3/device/ 2>&1
+    echo "== /sys/android_touch"; for f in /sys/android_touch/*; do echo "$f: $($bb head -c 512 $f 2>&1)"; done
+} > $w/input.txt 2>&1
+$bb grep -i -E 'synap|gpio|169' /proc/interrupts > $w/irq-before.txt
 
-shot() {
-    trace "camshot $1 starting"
-    CAMSHIM_BINDER_LOG=1 LD_PRELOAD=/bin/libsensorshim.so $bb timeout -s KILL 60 \
-        /bin/camshot $w/shot-$1.jpg $1 > $w/camshot-$1.txt 2>&1
-    rc=$?
-    trace "camshot $1 rc=$rc, jpeg: $($bb ls -l $w/shot-$1.jpg 2>&1)"
-    $bb dmesg > $w/dmesg-$1.txt
-    return $rc
-}
-( exec /system/bin/servicemanager > $w/servicemanager.out 2>&1 ) &
-$bb sleep 1
-trace "servicemanager: $([ -d /proc/$! ] && echo alive || echo dead)"
-shot none || shot gralloc
+# Touch window: white screen + green LED = "touch now".
+$bb tr '\000' '\377' < /dev/zero | $bb head -c 3686400 > /dev/fb0
+echo 40 > /sys/class/leds/green/brightness
+trace "touch window open (60 s)"
+$bb timeout -s KILL 60 $bb cat /dev/input/event3 > $w/event3.bin &
+$bb timeout -s KILL 60 $bb cat /dev/input/event2 > $w/event2.bin &
+$bb sleep 61
+echo 0 > /sys/class/leds/green/brightness
+$bb cat /dev/zero > /dev/fb0 2>/dev/null
+$bb grep -i -E 'synap|gpio|169' /proc/interrupts > $w/irq-after.txt
+trace "touch window closed: event3 $($bb stat -c %s $w/event3.bin) B, event2 $($bb stat -c %s $w/event2.bin) B"
 
-$bb sleep 2
+# userdata: mount, write, read back, free space.
+if $bb mount -t ext4 /dev/mmcblk0p14 /mnt/userdata 2>> $log; then
+    $bb mkdir -p /mnt/userdata/gallery
+    $bb head -c 1048576 /dev/urandom > /mnt/userdata/gallery/probe.bin
+    $bb sync
+    a=$($bb md5sum < /mnt/userdata/gallery/probe.bin)
+    echo 3 > /proc/sys/vm/drop_caches
+    b=$($bb md5sum < /mnt/userdata/gallery/probe.bin)
+    trace "userdata write/read: $([ "$a" = "$b" ] && echo match || echo MISMATCH) $a"
+    $bb df -k /mnt/userdata > $w/userdata-df.txt
+    $bb rm /mnt/userdata/gallery/probe.bin
+    $bb umount /mnt/userdata
+else
+    trace "userdata mount failed"
+fi
+
+$bb dmesg > $w/dmesg.txt
 $bb sync
 trace "rebooting to recovery"
 $bb umount /cache
