@@ -24,7 +24,12 @@ reply is `00000000`, **all 34 stage-2 packets are ACKed**, the DA sends the extr
 194 B info block, identical in shape to Windows (`00000bc3 … ec000000 53000145 …` eMMC CID, ends `5a 00000c06 00000409 c1`).
 **DA2 runs from Linux.** The Linux stage-2 stall is solved; the run sent no DA2 command.
 
-**Next:** implement the DA2 readback from the capture and read `bootimg` on Linux, compare with the Windows backup.
+**Linux readback works (2026-12-09 14:48, `../probe/20261209/read-boot/`):** `Y330_WIN_FLOW=1
+Y330_READ=0x3180000:0x800000:FILE` read all of `bootimg` in 6.1 s, every 1 KiB block checksum OK. SHA-256 `1a60576a…`,
+**byte-identical to the Windows backup.** Windows is no longer needed. Readback protocol: `f0`→4 B, `60`→`5a`, `00`→`5a`,
+`d6 02` + addr 8 B BE + len 8 B BE → `5a`, block size `00000400`, then 1024 B + sum16 BE per block, host `5a` each.
+
+**Next:** the write path. Its DA2 command is not in any capture yet (Windows only read).
 
 **The run (kept for reference, read-only):** `Y330_WIN_FLOW=1` in `../probe/mtk_oldda.py` replays the Windows config, the 1 s pause,
 the 3×4 B header and the 0x1000 B packets, then reads DA2's 194 B info block (`00000bc3 … c1`) and **exits before any

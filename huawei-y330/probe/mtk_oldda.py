@@ -140,8 +140,48 @@ if os.environ.get('Y330_WIN_FLOW') == '1':
         ok = info[:4] == bytes.fromhex('00000bc3') and info[-1:] == b'\xc1'
         self.info('DA2 RUNNING: info block matches Windows (00000bc3 ... c1)' if ok else 'DA2 info differs from Windows')
         sys.stdout.flush()
+        if ok and READ:
+            ok = win_read(self, *READ)
         os._exit(0 if ok else 3)
     m.DALegacy.brom_send = brom_send
+
+    def win_read(self, addr, length, path):
+        """Readback as SP Flash Tool v3.1324 does it (run 8 frames 856-884). Physical eMMC address."""
+        def ask(cmd, n, expect=None):
+            self.usbwrite(cmd)
+            r = self.usbread(n)
+            self.info(f'{cmd.hex()} -> {r.hex()}')
+            return expect is None or r == expect
+        if not (ask(b'\xf0', 4) and ask(b'\x60', 1, b'\x5a') and ask(b'\x00', 1, b'\x5a')):
+            self.error('setup before read not ACKed'); return False
+        self.usbwrite(b'\xd6'); self.usbwrite(b'\x02')
+        self.usbwrite(pack('>Q', addr)); self.usbwrite(pack('>Q', length))
+        r = self.usbread(1)
+        if r != b'\x5a':
+            self.error(f'read command not ACKed: {r.hex()}'); return False
+        blk = 0x400
+        self.usbwrite(pack('>I', blk))
+        out = bytearray()
+        t0 = time.time()
+        while len(out) < length:
+            d = self.usbread(blk + 2)
+            data, ck = d[:blk], int.from_bytes(d[blk:], 'big')
+            if len(d) != blk + 2 or sum(data) & 0xffff != ck:
+                self.error(f'block at +{len(out):#x}: got {len(d)} B, checksum {sum(data) & 0xffff:#06x} vs {ck:#06x}')
+                return False
+            out += data
+            self.usbwrite(b'\x5a')
+        open(path, 'wb').write(out[:length])
+        import hashlib
+        self.info(f'read {length:#x} B from {addr:#x} in {time.time() - t0:.1f}s -> {path} '
+                  f'sha256 {hashlib.sha256(out[:length]).hexdigest()}')
+        return True
+
+    # Y330_READ=ADDR:LEN:FILE reads one range after DA2 starts (physical address = dumchar_info start + 0x01400000).
+    READ = os.environ.get('Y330_READ')
+    if READ:
+        a, n, p = READ.split(':', 2)
+        READ = (int(a, 0), int(n, 0), p)
 
 sys.argv = [MTK + '/mtk.py'] + sys.argv[1:]
 import runpy  # noqa: E402
