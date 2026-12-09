@@ -190,6 +190,27 @@ Logs from all runs, traces and config edits are in `/shared/y330/result/`. No pa
     8 B BE each. DA `5a`. Packet length is `00000400`. Then per block **1024 B data + 2 B BE sum16** (arrives as 1025 + 1 B).
     The host ACKs `5a`. Address 0x03180000/len 0x800000 ran from t=15.78 s; recovery used the same command again from 21.4 s.
 
+## Own host reaches DA2 (2026-12-09, `probe/stage2_probe.py`)
+
+`probe/stage2_probe.py` replays the v3.1324 host side from run 8 up to DA2's storage report, then stops. It sends no
+storage command. Runs used pyserial on bare-metal Windows (VCOM driver, Memory Integrity off), with the phone off and
+plugged into port 10. Logs: `probe/20261209/win15/`.
+
+- **Run 1 (14:15):** the 15 B config (8 writes) got `00000000`. The DA then gave no `5a` to the 3×4 B stage-2 header,
+  and Windows lost the device about 15 s later (error 31). That version changed the pyserial timeout before each
+  read. On Windows each change calls `SetCommState`, which can put CDC control requests on the bus mid-protocol.
+- **Run 2 (14:16), timeouts set once at open:** header `5a`, **all 34 stage-2 packets (33×4096 + 1856) ACKed**, final
+  `5a`, host `5a`. DA2 then sent its 194 B report (`00000bc3`…, eMMC CID `ec…`, ending `00000c06 00000409 c1`),
+  the same report as in run 8. **This is the first time our own code has had DA2 running.**
+- Two changes from the Linux stall happened at once: the 15 B config (no bmtflag, no `01 01`) and no
+  port reconfiguration between reads. Run 1 failed with the correct config, so the reconfiguration alone
+  can break the session. Run 2 shows that the config together with no reconfiguration works. A
+  control run with `Y330_CFG=linux` (the 18 B config, otherwise the same as run 2) would show whether
+  the config bytes matter on their own.
+- Next for readback with our own host: after the `c1`, send v3.1324's readback sequence as captured in run 8 (`f0`,
+  `60`, `00`, `d6 02`, address and length as 8 B BE, packet `00000400`, blocks of 1024 B + BE sum16, host ACK `5a`).
+  Check it against the run-7 `bootimg` SHA-256.
+
 ## Next steps
 
 1. Located the service tool named in the [Y330-U01 USB update guide](https://www.scribd.com/document/362002226/HUAWEI-Y330-U01-V100R001C00B129CUSTKENC18D001-Update-Guide-2-2-G-doc):

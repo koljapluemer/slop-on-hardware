@@ -98,6 +98,12 @@ the first packet and never ACKs it.
 | 3 | Wrong DA2: the file was renamed `mt6590` to get past mtkclient's filter, so region[2] may come from another chip's entry. The first bytes are ARM code (`e3a01102 …`) | parse the MT6572 entry offline and compare it with what was sent | **Refuted 19:30.** The DA file (`MTK_AllInOne_DA_v3.3001`, 5 entries) has an entry for hw `0x6572`. Its region 2 is at file `0x6d3e0`, loads to `0x80000000`, is `0x21740` long and carries a 256 B signature at `0x21640`. That is exactly the header and first bytes on the wire. Region 1 (DA1) loads to `0x2007000` and is `0x88c0` long. |
 | 4 | Find out what DA1 does after the first packet | disassemble DA1 (35 KB) and locate the stage-2 receive loop | **Receiver found 19:45** (`re/`, `uv run python disasm.py da1.bin 0x2007000 0x20071b6 50 thumb`). DA1 is linked at `0x2007000`; strings are inline and reached by Thumb `adr` (`re/xref.py`). `LoadDAToDRAM` at `0x20071b6` reads base, len and pkt, then sends `5a`. It calls `read(base+i*pkt, pkt)` **straight into the target address** and sends `5a` after each packet, then reads the remainder and sends `5a`. It **jumps to DA2** with no checksum and no host ACK. The wire protocol matches, so the first `read()` into `0x80000000` never returns. **Main suspect: DA1 cannot write DRAM there** (DRAM not set up for it, or the region is protected). Next: the stage-2 config handler near `0x20073ee` (the `DRAM is NOT accessable!` / `%dMB DRAM is accessable!` paths), and what the `00000000` reply means. |
 
+**Result 2026-12-09: stage-2 stall solved on our own host.** `probe/stage2_probe.py` with the v3.1324 framing (the 15 B
+config as 8 writes, the header as 3×4 B, 4 KiB packets, and the serial port never reconfigured mid-session)
+uploads all of DA2 and gets its eMMC report, the same report as in Windows run 8. Details and the open control run are
+under "Own host reaches DA2" in [the hardware notes](../NOTES.md). The DA write path for hello-world now depends
+on the DA2 command set, not on stage 2.
+
 ### From readback to a first boot
 
 - Use the handset's eMMC **user-area** offsets from its dumchar survey: boot starts at `0x01d80000` and spans 8 MiB; recovery starts at `0x02580000` and spans 16 MiB. Check the tool's region and address convention before interpreting data. Firmware scatter linear addresses differ.

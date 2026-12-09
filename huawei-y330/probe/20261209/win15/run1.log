@@ -1,0 +1,21 @@
+14:14:31.046 config win; DA1 0x88c0 B -> 0x02007000 sig 256; DA2 0x21740 B -> 0x80000000
+14:14:31.046 waiting for preloader 0e8d:2000 ...
+14:15:01.188 port COM3
+14:15:01.451 opened
+14:15:01.479 handshake ok
+14:15:01.485   GET_HW_CODE status 0x0000
+14:15:01.485   hwcode 6572
+14:15:01.488   GET_BL_VER -> 0x01
+14:15:01.494   GET_VERSION -> 0xff
+14:15:01.509   WRITE32 setup status 0x0000
+14:15:01.512   WRITE32 data status 0x0000
+14:15:01.526   SEND_DA setup status 0x0000
+14:15:01.650   SEND_DA checksum b229
+14:15:01.660   SEND_DA status 0x0000
+14:15:01.690   JUMP_DA status 0x0000
+14:15:01.714 DA sync c0
+14:15:01.714 DA version/chip 040288
+14:15:01.714 stage-2 config ff 01 0008 00 7007ffff 00000000 02 00 (15 B, 8 writes)
+14:15:01.834   config reply 00000000
+14:15:02.836 stage-2 header 0x80000000 0x21740 0x1000 (3x4 B)
+14:15:17.869 ABORT SerialException("Cannot configure port, something went wrong. Original message: PermissionError(13, 'A device attached to the system is not functioning.', None, 31)")
