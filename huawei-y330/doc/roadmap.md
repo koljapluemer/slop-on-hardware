@@ -35,6 +35,35 @@ v3.1324 GUI's hidden Write Memory tab (Ctrl+Alt+V) writes the stock `bootimg` ba
 bytes, under USBPcap. Console mode has no raw write (only scatter download), so this uses the GUI. Afterwards, read it back
 on Linux to confirm it is unchanged, then implement the write in `probe/mtk_oldda.py`.
 
+**Run 9 attempt (2026-12-09 14:20–14:31, Windows): blocked, nothing written.** The phone was never connected during the
+attempt. It is off and has not been changed.
+- GUI facts, now also in `/shared/y330/README-WRITE.txt`:
+  - The File Path box is read-only. Fill it with the toolbar's **Open Raw Data** button.
+  - Memory Setting defaults to **Nand Flash**. Pick **EMMC**.
+  - **Options → USB Mode** must be ticked. The default is UART on COM1, and the COM Port list is garbage on Windows 11.
+    With USB Mode on, the status bar shows `USB` and `DA DL All Without Battery (Full Speed)`.
+  - **Begin Address silently resets to `0x0000000000000000` when you switch tabs.** A write there would hit the
+    preloader area. Type it, press Tab, and check it right before clicking (UI Automation or a zoom).
+- **Blocker:** Write Memory answers **"please select scatter file"**. Hand-made V1.1.1 scatters crash the tool on load:
+  `FLASHTOOLLIB.DLL` 7.1320.0.0, exception `0xc0000417` (CRT invalid parameter), offset `0x1560ec`, twice (14:28, 14:30).
+  Both scatters were tried: the 2-entry `../probe/20261206/probe_scatter.txt` and a 21-entry one generated from
+  `dumchar_info` (all `is_download: false`, `file_name: NONE`, linear = start + 0x1400000). In both cases
+  `DL_HANDLE::LoadScatter` logs all partitions but the last, then the process dies. The generated file was deleted.
+
+**To do next on Linux (in order):**
+1. Extract the **real** `MT6572_Android_scatter.txt` from `/data/y330/fw/b133.zip`. Record its format (V1.1.x YAML
+   or the old text format), its partition list, and which entries are `is_download: true`. Compare its BOOTIMG
+   address with physical `0x03180000`. Diff it against the generated layout to find the field the tool choked on.
+2. Copy it unchanged to `/shared/y330/MT6572_Android_scatter.txt`. In the GUI it is only loaded, and only Write Memory
+   is clicked, never Download, Firmware Upgrade or Format, so its download flags are harmless. Then hand back to
+   Windows for run 9 with the corrected README.
+3. If the real scatter also crashes the tool, or run 9 is dropped: get the write command from **DA2** instead (file
+   offset `0x6d3e0`, `0x21740` B, loads at `0x80000000`, signature at `+0x21640`). Find the command dispatcher via the
+   known readback bytes (`f0`, `60`, `d6`) with `../re/` (`disasm.py`, `xref.py`), then the write handler next to it.
+   Implement it in `probe/mtk_oldda.py` only once its framing is fully known.
+4. After any write, read `bootimg` with `Y330_READ=0x3180000:0x800000:FILE` and require SHA-256 `1a60576a…`
+   before anything else.
+
 **The run (kept for reference, read-only):** `Y330_WIN_FLOW=1` in `../probe/mtk_oldda.py` replays the Windows config, the 1 s pause,
 the 3×4 B header and the 0x1000 B packets, then reads DA2's 194 B info block (`00000bc3 … c1`) and **exits before any
 DA2 command**. Command as before: `Y330_WIN_FLOW=1 /data/x5/mtkclient/.venv/bin/python -I probe/mtk_oldda.py ro 0x3180000
