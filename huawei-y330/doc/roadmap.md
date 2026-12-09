@@ -30,6 +30,10 @@ Y330_READ=0x3180000:0x800000:FILE` read all of `bootimg` in 6.1 s, every 1 KiB b
 `d6 02` + addr 8 B BE + len 8 B BE → `5a`, block size `00000400`, then 1024 B + sum16 BE per block, host `5a` each.
 
 **Next:** the write path. Its DA2 command is not in any capture yet (Windows only read).
+Staged 2026-12-09 on `/shared/y330/` (`README-WRITE.txt`, `capture.ps1`, `write-bootimg-0x03180000.bin`): run 9, the
+v3.1324 GUI's hidden Write Memory tab (Ctrl+Alt+V) writes the stock `bootimg` back to physical `0x03180000`, the same
+bytes, under USBPcap. Console mode has no raw write (only scatter download), so this uses the GUI. Afterwards, read it back
+on Linux to confirm it is unchanged, then implement the write in `probe/mtk_oldda.py`.
 
 **The run (kept for reference, read-only):** `Y330_WIN_FLOW=1` in `../probe/mtk_oldda.py` replays the Windows config, the 1 s pause,
 the 3×4 B header and the 0x1000 B packets, then reads DA2's 194 B info block (`00000bc3 … c1`) and **exits before any
