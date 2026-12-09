@@ -153,16 +153,24 @@ fn supervise() {
     }
 }
 
+/// HTC's kernel switches gadget functions through a bitmask (Carbon's init.enrc2b.usb.rc:
+/// 3 = mass_storage + adb); writing android0/functions has no effect there.
+const HTC_SWITCH: &str = "/sys/devices/platform/android_usb/usb_function_switch";
+
 fn usb_adb() -> io::Result<()> {
+    if Path::new(HTC_SWITCH).exists() {
+        return fs::write(HTC_SWITCH, "3").map_err(|e| io::Error::new(e.kind(), format!("usb_function_switch: {e}")));
+    }
     let g = Path::new(GADGET);
     let w = |f: &str, v: &str| fs::write(g.join(f), v).map_err(|e| io::Error::new(e.kind(), format!("{f}: {e}")));
     w("enable", "0")?;
     w("idVendor", "18d1")?;
     w("idProduct", "4ee7")?;
-    let _ = w("iProduct", "gallery");
     w("functions", "adb")?;
     w("enable", "1")
 }
+
+static USB_RESULT: Mutex<String> = Mutex::new(String::new());
 
 // ---- boot -------------------------------------------------------------------
 fn boot() {
@@ -173,6 +181,8 @@ fn boot() {
     }
     let _ = mount("tmpfs", "/dev", "tmpfs", 0, Some("mode=0755"));
     let n = populate_dev();
+    // adbd's interactive shell needs a pty
+    let _ = mount("devpts", "/dev/pts", "devpts", 0, Some("mode=0620,ptmxmode=0666"));
     let _ = mount("tmpfs", "/data", "tmpfs", 0, Some("mode=0771"));
     let _ = mount("tmpfs", "/tmp", "tmpfs", 0, None);
     let _ = fs::create_dir_all("/data/local/tmp");
@@ -207,10 +217,12 @@ fn boot() {
     CHILDREN.lock().unwrap().iter_mut().for_each(spawn);
     std::thread::spawn(|| {
         sleep(Duration::from_millis(500));
-        match usb_adb() {
-            Ok(()) => log("usb gadget: adb"),
-            Err(e) => log(&format!("usb gadget: {e}")),
-        }
+        let r = match usb_adb() {
+            Ok(()) => "adb switch ok".to_string(),
+            Err(e) => format!("adb switch failed: {e}"),
+        };
+        log(&format!("usb gadget: {r}"));
+        *USB_RESULT.lock().unwrap() = r;
     });
     std::thread::spawn(supervise);
 }
@@ -240,7 +252,8 @@ fn status_lines() -> Vec<String> {
             read("/sys/class/power_supply/battery/capacity"),
             read("/sys/class/power_supply/battery/status"),
             read("/sys/class/power_supply/usb/online")),
-        format!("usb gadget: {} ({})", read(&format!("{GADGET}/functions")), read(&format!("{GADGET}/state"))),
+        format!("usb gadget: {} ({}), {}", read(&format!("{GADGET}/functions")), read(&format!("{GADGET}/state")),
+            USB_RESULT.lock().unwrap()),
     ]
 }
 
@@ -256,13 +269,17 @@ fn calibration(mut fb: Fb) -> ! {
         let evs = input.poll(250);
         for e in &evs {
             let raw = input.touch.raw;
+            if let Ev::Move(x, y) = *e {
+                trail.push((x, y));
+                continue;
+            }
             match *e {
                 Ev::Down(x, y) => {
                     trail.clear();
                     trail.push((x, y));
                     last = format!("down at {x},{y} (raw {},{})", raw.0, raw.1);
                 }
-                Ev::Move(x, y) => trail.push((x, y)),
+                Ev::Move(..) => unreachable!(),
                 Ev::Up(x, y) => last = format!("up at {x},{y} (raw {},{}), {} points", raw.0, raw.1, trail.len()),
                 Ev::Key(k) => last = format!("KEY {k:?} (raw x {})", raw.0),
             }

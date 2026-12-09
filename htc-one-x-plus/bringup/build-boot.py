@@ -30,6 +30,10 @@ def ramdisk(init, busybox, rebootto, extra=()):
         entries.append((dict(name=name, mode=stat.S_IFDIR | 0o755, nlink=2), b""))
     entries.append((dict(name="dev/console", mode=stat.S_IFCHR | 0o600, nlink=1,
                          rdevmajor=5, rdevminor=1), b""))
+    # HBOOT passes console=none, so PID 1 starts without fds 0-2; Rust's runtime then opens
+    # /dev/null for them and aborts if it can't (PID 1 dies, the kernel panics and reboots).
+    entries.append((dict(name="dev/null", mode=stat.S_IFCHR | 0o666, nlink=1,
+                         rdevmajor=1, rdevminor=3), b""))
     for name, data in (("init", init), ("bin/busybox", busybox), ("bin/rebootto", rebootto), *extra):
         entries.append((dict(name=name, mode=stat.S_IFREG | 0o755, nlink=1), data))
     return gzip.compress(cpio_write(entries), compresslevel=9, mtime=0)

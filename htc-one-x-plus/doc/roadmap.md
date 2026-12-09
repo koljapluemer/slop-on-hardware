@@ -165,6 +165,26 @@ our PID 1 → servicemanager + camshot (bionic, LD_PRELOAD shim) on Carbon's rea
 - **userdata (p14):** mounts as ext4, 1 MiB written, caches dropped, read back, md5 matches.
   55 GiB free. Use it for the gallery's photos (`/gallery`).
 
+## Gallery app, step 1: Rust PID 1 runs, adb works (2026-12-09, `gallery1`)
+
+`gallery/` is the app (Rust, musl static, adapted from the J2's `fcinit`); built with
+`bringup/build-boot.py STOCK OUT --init gallery/target/armv7-unknown-linux-musleabihf/release/gallery
+--add /data/enrc2b/carbon-ramdisk/sbin/adbd:sbin/adbd --add /data/enrc2b/camera/carbon-properties.bin:etc/properties.bin`.
+- **HBOOT passes `console=none`,** so PID 1 starts without fds 0–2. Rust's runtime then
+  opens `/dev/null` and aborts if it can't: PID 1 dies and the phone reboot-loops on the
+  white logo. The ramdisk now carries `dev/null`.
+- **adb:** Carbon's static `/sbin/adbd` runs under our PID 1 with the properties snapshot
+  (`ro.secure=0`, `ro.adb.secure=0`): root shell, push/pull, no keys. HTC's kernel switches
+  the gadget only through `/sys/devices/platform/android_usb/usb_function_switch`
+  (bitmask, `3` = mass_storage + adb); writing `android0/functions` has no effect.
+  `adb shell` needs `devpts` on `/dev/pts`.
+- **Redeploy without touching the phone:** `adb exec-out /init reboot bootloader` →
+  `fastboot flash boot` → `fastboot reboot`.
+- fb0: 2 pages, red at bit 0 (R, G, B bars confirmed by eye). Touch maps to screen pixels;
+  the key bar reads back, home, recents in thirds, left to right (confirmed by eye).
+- **Clock:** the RTC (`rtc_tps80031`) read 2011-01-05. `date -u -s …; hwclock -u -w` was
+  accepted, and the time survived a reboot. Survival across a power-off is untested.
+
 ## Next
 
 Test loop (`bringup/`): `build-boot.py STOCK OUT` → `fastboot flash boot OUT` →
