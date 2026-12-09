@@ -29,7 +29,19 @@ Y330_READ=0x3180000:0x800000:FILE` read all of `bootimg` in 6.1 s, every 1 KiB b
 **byte-identical to the Windows backup.** Windows is no longer needed. Readback protocol: `f0`→4 B, `60`→`5a`, `00`→`5a`,
 `d6 02` + addr 8 B BE + len 8 B BE → `5a`, block size `00000400`, then 1024 B + sum16 BE per block, host `5a` each.
 
-**Next:** the write path. Its DA2 command is not in any capture yet (Windows only read).
+**Write command captured (run 9b, 2026-12-09 14:48, Windows, `../probe/20261209/win-run9b/timeline.txt`).** The real
+B133 scatter loads fine. The GUI's Write Memory (EMMC, physical `0x3180000`) wrote the stock `bootimg` in about 4 s, logged as
+`CMD_SDMMC_WriteData`, and `CMD_Finish` returned OK. The full 8 MiB is in `/shared/y330/result/run9b.pcap` (sha256 `97705e97…`). Wire format, after the same
+DA2 info block as the readback:
+`62` · `01` · `08` · addr 8 B BE · len 8 B BE · packet size 4 B BE (`00100000`) → DA `5a` → host `5a`; then per packet:
+1 MiB data · sum16 BE of the packet's bytes (verified for all 8 packets: `3119 99ba 137f c296 9ea6 0000 0000 0000`)
+→ DA `69` → host `5a` before the next packet. End: host `d9` → `5a`, host `00000000` → `5a`.
+An earlier attempt (14:44) with Memory Setting left on **Nand Flash** went to the NAND writer, sent no data and hung at 0%.
+Its logs are in `result/run9-attempt2-nand-…`.
+**Next:** on Linux, read `bootimg` and require SHA-256 `1a60576a…` (the write was the phone's own bytes). Then implement
+this write in `probe/mtk_oldda.py` and do the same write-back from Linux before writing anything new.
+
+*(Before run 9b:)* the write path. Its DA2 command was not in any capture yet (Windows only read).
 Staged 2026-12-09 on `/shared/y330/` (`README-WRITE.txt`, `capture.ps1`, `write-bootimg-0x03180000.bin`): run 9, the
 v3.1324 GUI's hidden Write Memory tab (Ctrl+Alt+V) writes the stock `bootimg` back to physical `0x03180000`, the same
 bytes, under USBPcap. Console mode has no raw write (only scatter download), so this uses the GUI. Afterwards, read it back
