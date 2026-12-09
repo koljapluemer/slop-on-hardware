@@ -19,7 +19,14 @@ extclock and msdc** (Windows: `… 7007ffff 00000000 02 00`, 15 B). The probe fl
 address 0x01020080, length 0, packet 0x02174200. That fits every result in the table below: header `5a`, one USB packet
 taken, then nothing.
 
-**Next (read-only, one run):** `Y330_WIN_FLOW=1` in `../probe/mtk_oldda.py` replays the Windows config, the 1 s pause,
+**Confirmed 2026-12-09 14:47 (`../probe/20261209/winflow/`, `mtk.out` + `usbmon0.bin`):** with the Windows config the
+reply is `00000000`, **all 34 stage-2 packets are ACKed**, the DA sends the extra `5a`, and after the host `5a` DA2 sends its
+194 B info block, identical in shape to Windows (`00000bc3 … ec000000 53000145 …` eMMC CID, ends `5a 00000c06 00000409 c1`).
+**DA2 runs from Linux.** The Linux stage-2 stall is solved; the run sent no DA2 command.
+
+**Next:** implement the DA2 readback from the capture and read `bootimg` on Linux, compare with the Windows backup.
+
+**The run (kept for reference, read-only):** `Y330_WIN_FLOW=1` in `../probe/mtk_oldda.py` replays the Windows config, the 1 s pause,
 the 3×4 B header and the 0x1000 B packets, then reads DA2's 194 B info block (`00000bc3 … c1`) and **exits before any
 DA2 command**. Command as before: `Y330_WIN_FLOW=1 /data/x5/mtkclient/.venv/bin/python -I probe/mtk_oldda.py ro 0x3180000
 0x800000 OUT --loader /data/y330/run-linux/MTK_AllInOne_DA_mt6590_huawei_secboot.bin --stock --noreconnect`, phone
