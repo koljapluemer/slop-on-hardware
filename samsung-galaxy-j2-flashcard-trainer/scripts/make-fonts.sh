@@ -6,7 +6,7 @@
 # it on the SD card. Here only the test fixture's CJK subset is made.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ -x .venv/bin/pyftsubset ] || { python3 -m venv .venv && .venv/bin/pip install -q fonttools; }
+[ -x .venv/bin/pyftsubset ] || { python3 -m venv .venv && .venv/bin/pip install -q fonttools pyserial; }
 OUT=init/assets/fonts
 mkdir -p "$OUT"
 NOTO=/usr/share/fonts/truetype/noto
