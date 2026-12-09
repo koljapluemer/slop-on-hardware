@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Build a One X+ boot image: the kernel from a stock boot image plus our own ramdisk.
 
-Usage: build-boot.py STOCK_BOOT.img OUT.img [--busybox PATH] [--rebootto PATH] [--add SRC:DEST ...]
+Usage: build-boot.py STOCK_BOOT.img OUT.img [--init PATH] [--busybox PATH] [--rebootto PATH] [--add SRC:DEST ...]
 
 The One X+ uses a plain Android v0 boot image (page size 2048, no second stage). Kernel,
 load addresses and the (empty) cmdline come from the stock header; HBOOT supplies the cmdline.
-The ramdisk is a gzip newc cpio with /init (this folder's `init`), busybox and rebootto.
+The ramdisk is a gzip newc cpio with /init (this folder's `init` shell script, or the gallery
+binary with --init), busybox and rebootto.
 """
 import argparse, gzip, hashlib, runpy, stat, struct
 from pathlib import Path
@@ -57,13 +58,14 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("stock", type=Path)
     ap.add_argument("out", type=Path)
+    ap.add_argument("--init", type=Path, default=here / "init", help="PID 1 (default: the witness shell script)")
     ap.add_argument("--busybox", type=Path, default=repo / "taiwan-mobile/vendor/busybox-armv7l")
     ap.add_argument("--rebootto", type=Path, default=Path("/data/enrc2b/kernel/rebootto"))
     ap.add_argument("--add", action="append", default=[], metavar="SRC:DEST",
                     help="extra file for the ramdisk, e.g. /data/enrc2b/carbon-system/bin/htcbatt:system/bin/htcbatt")
     a = ap.parse_args()
     extra = [(d, Path(s).read_bytes()) for s, d in (x.split(":", 1) for x in a.add)]
-    rd = ramdisk((here / "init").read_bytes(), a.busybox.read_bytes(), a.rebootto.read_bytes(), extra)
+    rd = ramdisk(a.init.read_bytes(), a.busybox.read_bytes(), a.rebootto.read_bytes(), extra)
     img = build(a.stock.read_bytes(), rd)
     a.out.write_bytes(img)
     print(f"wrote {a.out}: {len(img)} B, ramdisk {len(rd)} B, sha256 {hashlib.sha256(img).hexdigest()}")
