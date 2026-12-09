@@ -7,9 +7,10 @@
 The PC owns the decks (decks/*.json, edit them by hand); the phone owns its review
 log (logs/j2.jsonl). Format: ~/vault/flashcards/README.md. Steps:
   1. check the decks; give new cards an ID (rewrites that deck file)
-  2. copy the phone's logs/j2.jsonl to the PC (it only ever grows)
+  2. copy the phone's logs/j2.jsonl to the PC (it only ever grows), or the PC's copy to
+     the phone if the phone is behind (fresh SD card)
   3. subset the CJK fonts to the decks' characters
-  4. push changed decks, fonts and the other devices' logs; remove decks deleted on the PC
+  4. push changed decks, fonts and the other devices' logs; remove the ones deleted on the PC
   5. set the phone's clock; reboot it if the app is running (it reads decks at startup).
      In charger mode it stays put: the new decks load when you start the app.
 (Needs fonttools + pyserial: python3 -m venv .venv && .venv/bin/pip install fonttools pyserial)
@@ -177,27 +178,29 @@ def main():
     charger = "androidboot.mode=charger" in out
     run(s, f"mkdir -p {PHONE}/decks {PHONE}/logs {PHONE}/fonts")
 
-    # 2. pull our device's log; it must extend the PC copy
+    # 2. the phone's own log: whichever side has more of it wins; it only ever grows
     logs = os.path.join(a.vault, "logs")
     os.makedirs(logs, exist_ok=True)
     phone_log = pull(s, f"{PHONE}/logs/{DEVICE_LOG}") or b""
+    phone_log = phone_log[: phone_log.rfind(b"\n") + 1]  # complete lines only: it may be mid-append
     pc_path = os.path.join(logs, DEVICE_LOG)
     pc_log = open(pc_path, "rb").read() if os.path.exists(pc_path) else b""
     if phone_log.startswith(pc_log):
         if len(phone_log) > len(pc_log):
-            # keep complete lines only: the phone may be mid-append
-            phone_log = phone_log[: phone_log.rfind(b"\n") + 1]
-            if len(phone_log) > len(pc_log):
-                with open(pc_path + ".tmp", "wb") as f:
-                    f.write(phone_log)
-                os.replace(pc_path + ".tmp", pc_path)
+            with open(pc_path + ".tmp", "wb") as f:
+                f.write(phone_log)
+            os.replace(pc_path + ".tmp", pc_path)
         print(f"log: {phone_log[len(pc_log):].count(b'\n')} new reviews from the phone")
+    elif pc_log.startswith(phone_log):
+        # the phone is behind (fresh SD card, or restored): give it the full history
+        push(s, f"{PHONE}/logs/{DEVICE_LOG}", pc_log)
+        print(f"log: the phone had {phone_log.count(b'\n')} of {pc_log.count(b'\n')} reviews; pushed the PC's copy")
     else:
-        # SD card swapped or reset: keep both, drop nothing
+        # diverged (e.g. two SD cards in use): keep both, drop nothing
         side = os.path.join(logs, f"j2-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl")
         open(side, "wb").write(phone_log)
-        print(f"WARNING: the phone's log doesn't continue the PC's copy; saved it as {side}. "
-              "Both are replayed; delete one if they overlap.")
+        print(f"WARNING: the phone's log doesn't match the PC's copy; saved it as {side}. "
+              "Both are replayed: merge them by hand into j2.jsonl if they overlap.")
 
     # 3. fonts: CJK subset to the decks' characters
     chars = sorted({ch for d in decks.values() for t in [d["name"], d.get("native", "")]
@@ -227,12 +230,16 @@ def main():
         run(s, f"rm -f '{PHONE}/decks/{n}'")
     print(f"decks: {changed} pushed, {len(gone)} removed, {len(decks) - changed} unchanged")
     have = remote_md5s(s, run, "logs")
-    for n in sorted(os.listdir(logs)):
-        if n.endswith(".jsonl") and n != DEVICE_LOG and not n.startswith("."):
-            data = open(os.path.join(logs, n), "rb").read()
-            if have.get(n) != md5(data):
-                push(s, f"{PHONE}/logs/{n}", data)
-                print(f"logs: pushed {n}")
+    others = [n for n in sorted(os.listdir(logs)) if n.endswith(".jsonl") and n != DEVICE_LOG and not n.startswith(".")]
+    for n in others:
+        data = open(os.path.join(logs, n), "rb").read()
+        if have.get(n) != md5(data):
+            push(s, f"{PHONE}/logs/{n}", data)
+            print(f"logs: pushed {n}")
+    for n in have:
+        if n != DEVICE_LOG and n not in others:
+            run(s, f"rm -f '{PHONE}/logs/{n}'")
+            print(f"logs: removed {n} (gone from the PC)")
 
     # 5. clock, reload
     run(s, f"date -u -s @{int(time.time())} >/dev/null && hwclock -w -u && sync")
