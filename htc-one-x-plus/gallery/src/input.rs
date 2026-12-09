@@ -24,7 +24,6 @@ pub enum Key {
     Back,
     Home,
     Recents,
-    Power,
     VolUp,
     VolDown,
 }
@@ -37,6 +36,7 @@ pub enum Ev {
     Up(i32, i32),
     /// A key was pressed (capacitive bar: on release, by where the touch started).
     Key(Key),
+    Power(bool),
 }
 
 /// Touch coordinate space; the screen covers 0..xmax × 0..ymax, the key bar lies below ymax.
@@ -134,7 +134,6 @@ fn gpio_key(code: u16) -> Option<Key> {
     Some(match code {
         114 => Key::VolDown,
         115 => Key::VolUp,
-        116 => Key::Power,
         _ => return None,
     })
 }
@@ -146,6 +145,18 @@ pub struct Input {
 }
 
 impl Input {
+    /// The bootloader may hand over while the physical Power key is still held.
+    pub fn power_pressed(&self) -> bool {
+        const KEY_POWER: usize = 116;
+        const KEY_BYTES: usize = 16;
+        // EVIOCGKEY(KEY_BYTES) on the HTC's ARM Linux evdev interface.
+        const GET_KEYS: libc::c_ulong = 0x8000_4518 | ((KEY_BYTES as libc::c_ulong) << 16);
+        let Some(keys) = &self.keys_dev else { return false };
+        let mut state = [0u8; KEY_BYTES];
+        let result = unsafe { libc::ioctl(keys.as_raw_fd(), GET_KEYS as _, state.as_mut_ptr()) };
+        result >= 0 && state[KEY_POWER / 8] & (1 << (KEY_POWER % 8)) != 0
+    }
+
     pub fn open() -> Input {
         let (mut touch_dev, mut keys_dev) = (None, None);
         for n in 0..32 {
@@ -186,8 +197,12 @@ impl Input {
             for (ty, code, val) in decode(&buf[..len]) {
                 if is_touch {
                     out.extend(self.touch.feed(ty, code, val));
-                } else if ty == EV_KEY && val == 1 {
-                    out.extend(gpio_key(code).map(Ev::Key));
+                } else if ty == EV_KEY {
+                    if code == 116 && matches!(val, 0 | 1) {
+                        out.push(Ev::Power(val == 1));
+                    } else if val == 1 {
+                        out.extend(gpio_key(code).map(Ev::Key));
+                    }
                 }
             }
         }

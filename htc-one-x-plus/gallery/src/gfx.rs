@@ -1,6 +1,7 @@
 //! Framebuffer, software canvas (anti-aliased shapes) and text via fontdue.
 //! Adapted from the J2's `fcinit` (Latin faces only).
 
+use crate::photos::Image;
 use fontdue::{Font, FontSettings, Metrics};
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
@@ -10,6 +11,7 @@ use std::os::unix::io::AsRawFd;
 pub const W: i32 = 720;
 pub const H: i32 = 1280;
 
+#[repr(C)]
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Rgb(pub u8, pub u8, pub u8);
 
@@ -154,10 +156,26 @@ impl Fonts {
         let mut line = String::new();
         for word in s.split_whitespace() {
             let cand = if line.is_empty() { word.to_string() } else { format!("{line} {word}") };
-            if !line.is_empty() && self.width(&cand, w, px) > max_w {
-                lines.push(std::mem::replace(&mut line, word.to_string()));
-            } else {
+            if self.width(&cand, w, px) <= max_w {
                 line = cand;
+                continue;
+            }
+            if !line.is_empty() {
+                lines.push(std::mem::take(&mut line));
+            }
+            if self.width(word, w, px) <= max_w {
+                line.push_str(word);
+                continue;
+            }
+            let mut width = 0.0;
+            for c in word.chars() {
+                let advance = self.glyph(c, w, px).0.advance_width;
+                if width + advance > max_w && !line.is_empty() {
+                    lines.push(std::mem::take(&mut line));
+                    width = 0.0;
+                }
+                line.push(c);
+                width += advance;
             }
         }
         if !line.is_empty() {
@@ -230,14 +248,47 @@ impl Fb {
 
     /// Draw into the page that isn't shown, then pan to it (no tearing).
     pub fn blit(&mut self, cv: &Canvas) {
+        self.blit_with_viewfinder(cv, None);
+    }
+
+    pub fn blit_with_viewfinder(&mut self, cv: &Canvas, frame: Option<&Image>) {
         let next = (self.page + 1) % self.pages;
         let base = next * self.h * self.stride;
         let (s0, s1, s2) = self.shift;
-        for y in 0..self.h {
+        let pixel = |c: &Rgb| (c.0 as u32) << s0 | (c.1 as u32) << s1 | (c.2 as u32) << s2;
+        let mut first_canvas_row = 0;
+        if let Some(frame) = frame {
+            const VIEWFINDER_HEIGHT: usize = 1010;
+            let (src_w, src_h) = (frame.w as usize, frame.h as usize);
+            let width = self.w.min(VIEWFINDER_HEIGHT * src_w / src_h);
+            let height = width * src_h / src_w;
+            let (left, top) = ((self.w - width) / 2, (VIEWFINDER_HEIGHT - height) / 2);
+            let source_x: Vec<_> = (0..width).map(|x| x * src_w / width).collect();
+            let mut row = vec![0; self.w];
+            let mut last_src_y = src_h;
+            for y in 0..VIEWFINDER_HEIGHT {
+                if (top..top + height).contains(&y) {
+                    let src_y = (y - top) * src_h / height;
+                    if src_y != last_src_y {
+                        let src = &frame.px[src_y * src_w..(src_y + 1) * src_w];
+                        for (dst, &x) in row[left..left + width].iter_mut().zip(&source_x) {
+                            *dst = pixel(&src[x]);
+                        }
+                        last_src_y = src_y;
+                    }
+                } else if y == top + height {
+                    row.fill(0);
+                }
+                let dst = base + y * self.stride;
+                self.mem[dst..dst + self.w].copy_from_slice(&row);
+            }
+            first_canvas_row = VIEWFINDER_HEIGHT;
+        }
+        for y in first_canvas_row..self.h {
             let src = &cv.px[y * self.w..(y + 1) * self.w];
             let row = base + y * self.stride;
             for (d, c) in self.mem[row..row + self.w].iter_mut().zip(src) {
-                *d = (c.0 as u32) << s0 | (c.1 as u32) << s1 | (c.2 as u32) << s2;
+                *d = pixel(c);
             }
         }
         self.page = next;

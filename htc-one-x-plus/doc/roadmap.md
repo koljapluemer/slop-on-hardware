@@ -185,6 +185,33 @@ our PID 1 → servicemanager + camshot (bionic, LD_PRELOAD shim) on Carbon's rea
 - **Clock:** the RTC (`rtc_tps80031`) read 2011-01-05. `date -u -s …; hwclock -u -w` was
   accepted, and the time survived a reboot. Survival across a power-off is untested.
 
+## Makerspace gallery
+
+The phone starts in a shuffled 15-second slideshow. The top-right controls toggle the interval
+between 15 and 4 seconds, skip to the next photo, and open the rear-camera viewfinder. Home also
+opens the viewfinder. Review the shot, optionally add a caption of up to
+80 characters, and save it to show it immediately in the gallery. Tap a photo for deletion
+and to advance through the other photos. Deletion is immediate for the first 10 minutes
+from capture, then requires PIN `4321`. Deleted photos and captions are recoverable from
+`/mnt/userdata/gallery/deleted/`. The slideshow resumes after two idle minutes in capture,
+caption, review or PIN entry. Unsaved drafts are discarded on return to the slideshow.
+Hold Power for two seconds and release at the prompt to shut down. Power starts the phone
+again, and the boot image opens the slideshow directly.
+
+Build a wall image with `sh gallery/build-image.sh gallery/target/gallery-wall.img`.
+Append `--debug-adb` to build an image with root ADB for local setup and loading photos.
+The wall image disables USB data. The build uses the Carbon assets under `/data/enrc2b`
+(`ENRC2B_ASSETS` overrides that path) and leaves the installed Carbon system and userdata
+partitions in place when flashed to `boot`.
+The caption editor uses LVGL's keyboard and text-area widgets. Its first build needs CMake,
+Ninja, and access to the pinned source archives. Cross-compiling also needs Clang and Make.
+
+To load past projects from a debug boot, push JPEGs with distinct filenames into
+`/mnt/userdata/gallery/` and reboot. The gallery adopts them at startup. Use JPEGs
+already rotated upright. Use `adb exec-out /init reboot bootloader`, then
+`fastboot flash boot gallery/target/gallery-wall.img` and `fastboot reboot` to switch
+to the wall image after setup.
+
 ## Next
 
 Test loop (`bringup/`): `build-boot.py STOCK OUT` → `fastboot flash boot OUT` →
@@ -195,10 +222,7 @@ refuses kernels older than 3.2.
 1. **Charging, long run:** a wall charger (AC detection, current), charge-full behaviour,
    and htcbatt over hours. Unplug/replug handling.
 2. **Keys:** confirm volume/power on event2 (witness11 saw none).
-3. **Camera, product level:** `auto_focus` before the shot; live preview on fb0 (or none);
-   EXIF orientation; why the HAL reports 3 cameras (all orientation 0) under our PID 1;
-   front camera (id 1); a long-running capture server instead of one process per photo.
-4. Port the PID 1 app (Rust, musl static, like the J2's `init/`) to 720×1280 at 32 bpp.
+3. **Camera:** check orientation and rear-lens clearance in the final mount.
 
 ## Kernel drivers (from the embedded config, `/data/enrc2b/kernel/config-carbon-3.1.10`)
 

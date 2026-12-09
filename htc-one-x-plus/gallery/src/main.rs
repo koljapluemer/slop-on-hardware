@@ -12,11 +12,18 @@
 #[global_allocator]
 static ALLOC: dlmalloc::GlobalDlmalloc = dlmalloc::GlobalDlmalloc;
 
+mod camera;
+mod caption;
 mod gfx;
 mod input;
+mod photos;
+mod store;
+mod ui;
 
-use gfx::{Canvas, Fb, Fonts, Rgb, Wt, H, W};
+use gfx::{Fb, Rgb};
 use input::{Ev, Input};
+use store::Store;
+use ui::App;
 use std::ffi::CString;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
@@ -30,6 +37,7 @@ use std::time::{Duration, Instant};
 const USERDATA: &str = "/mnt/userdata";
 const GADGET: &str = "/sys/class/android_usb/android0";
 const PATH: &str = "/sbin:/bin:/system/bin:/system/xbin";
+const POWER_HOLD: Duration = Duration::from_secs(2);
 
 pub(crate) fn log(msg: &str) {
     if let Ok(mut f) = OpenOptions::new().write(true).open("/dev/kmsg") {
@@ -96,6 +104,59 @@ pub(crate) fn reboot(arg: &str) -> ! {
     std::process::exit(1)
 }
 
+fn power_off() -> io::Error {
+    camera::cancel();
+    unsafe { libc::sync() };
+
+    let userdata = cstr(USERDATA);
+    for attempt in 0..10 {
+        if unsafe { libc::umount(userdata.as_ptr()) } == 0 {
+            log("userdata unmounted for power-off");
+            break;
+        }
+        let error = io::Error::last_os_error();
+        match error.raw_os_error() {
+            Some(libc::ENOENT | libc::EINVAL) => break,
+            Some(libc::EBUSY) if attempt < 9 => sleep(Duration::from_millis(50)),
+            _ => {
+                log(&format!("unmount userdata: {error}"));
+                if let Err(e) = mount("none", USERDATA, "", libc::MS_REMOUNT | libc::MS_RDONLY | libc::MS_NOATIME, None) {
+                    log(&format!("remount userdata read-only: {e}"));
+                }
+                break;
+            }
+        }
+    }
+
+    log("powering off");
+    unsafe { libc::reboot(libc::LINUX_REBOOT_CMD_POWER_OFF) };
+    io::Error::last_os_error()
+}
+
+struct PowerButton {
+    held_at_boot: bool,
+    started: Option<Instant>,
+}
+
+impl PowerButton {
+    fn armed(&self, now: Instant) -> bool {
+        self.started.is_some_and(|start| now.duration_since(start) >= POWER_HOLD)
+    }
+
+    fn event(&mut self, pressed: bool, now: Instant) -> bool {
+        if pressed {
+            if !self.held_at_boot {
+                self.started.get_or_insert(now);
+            }
+            return false;
+        }
+        self.held_at_boot = false;
+        let armed = self.armed(now);
+        self.started = None;
+        armed
+    }
+}
+
 // ---- children -----------------------------------------------------------------
 struct Child {
     name: &'static str,
@@ -134,8 +195,7 @@ fn spawn(c: &mut Child) {
 fn supervise() {
     let mut last_try = Instant::now();
     loop {
-        let mut status = 0;
-        let pid = unsafe { libc::waitpid(-1, &mut status, libc::WNOHANG) };
+        let (pid, status) = camera::reap();
         let mut kids = CHILDREN.lock().unwrap();
         if pid > 0 {
             if let Some(c) = kids.iter_mut().find(|c| c.pid == Some(pid)) {
@@ -170,8 +230,6 @@ fn usb_adb() -> io::Result<()> {
     w("enable", "1")
 }
 
-static USB_RESULT: Mutex<String> = Mutex::new(String::new());
-
 // ---- boot -------------------------------------------------------------------
 fn boot() {
     for (src, dst, fs_) in [("proc", "/proc", "proc"), ("sysfs", "/sys", "sysfs")] {
@@ -200,6 +258,11 @@ fn boot() {
     }
     let _ = fs::create_dir_all("/lib");
     let _ = std::os::unix::fs::symlink("/system/etc/firmware", "/lib/firmware");
+    let _ = fs::write("/sys/class/firmware/timeout", "20");
+    let _ = fs::create_dir_all("/dev/log");
+    for name in ["main", "radio", "events", "system"] {
+        let _ = std::os::unix::fs::symlink(format!("/dev/log_{name}"), format!("/dev/log/{name}"));
+    }
     match mount("/dev/mmcblk0p14", USERDATA, "ext4", libc::MS_NOATIME, None) {
         Ok(()) => log("userdata mounted"),
         Err(e) => log(&format!("mount userdata: {e}")),
@@ -210,109 +273,110 @@ fn boot() {
     let _ = fs::write("/sys/class/backlight/tegra-pwm-bl/brightness", "120");
     let _ = Command::new("/bin/busybox").args(["--install", "-s", "/bin"]).status();
 
-    *CHILDREN.lock().unwrap() = vec![
+    let mut children = vec![
         Child { name: "htcbatt", argv: &["/system/bin/htcbatt"], pid: None, starts: 0 },
-        Child { name: "adbd", argv: &["/sbin/adbd"], pid: None, starts: 0 },
+        Child { name: "servicemanager", argv: &["/system/bin/servicemanager"], pid: None, starts: 0 },
     ];
+    let debug = Path::new("/sbin/adbd").exists();
+    if debug {
+        children.push(Child { name: "adbd", argv: &["/sbin/adbd"], pid: None, starts: 0 });
+    } else {
+        let _ = fs::write(HTC_SWITCH, "0");
+    }
+    *CHILDREN.lock().unwrap() = children;
     CHILDREN.lock().unwrap().iter_mut().for_each(spawn);
-    std::thread::spawn(|| {
-        sleep(Duration::from_millis(500));
-        let r = match usb_adb() {
-            Ok(()) => "adb switch ok".to_string(),
-            Err(e) => format!("adb switch failed: {e}"),
-        };
-        log(&format!("usb gadget: {r}"));
-        *USB_RESULT.lock().unwrap() = r;
-    });
+    if debug {
+        std::thread::spawn(|| {
+            sleep(Duration::from_millis(500));
+            let r = match usb_adb() {
+                Ok(()) => "adb switch ok".to_string(),
+                Err(e) => format!("adb switch failed: {e}"),
+            };
+            log(&format!("usb gadget: {r}"));
+        });
+    }
     std::thread::spawn(supervise);
 }
 
-// ---- step 1: calibration screen ---------------------------------------------
-fn read(path: &str) -> String {
-    fs::read_to_string(path).map(|s| s.trim().to_string()).unwrap_or_else(|_| "?".into())
+// ---- app loop -------------------------------------------------------------
+fn unix_now() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
-fn status_lines() -> Vec<String> {
-    let mut st: libc::statvfs = unsafe { std::mem::zeroed() };
-    let ud = cstr(USERDATA);
-    let free = if unsafe { libc::statvfs(ud.as_ptr(), &mut st) } == 0 {
-        format!("{:.1} GiB free", st.f_bavail as f64 * st.f_frsize as f64 / (1u64 << 30) as f64)
-    } else {
-        "not mounted".into()
-    };
-    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-    let kids: Vec<String> = CHILDREN.lock().unwrap().iter()
-        .map(|c| format!("{} {}", c.name, c.pid.map_or("down".into(), |p| format!("pid {p}"))))
-        .collect();
-    vec![
-        format!("uptime {} s, unix time {now}", read("/proc/uptime").split('.').next().unwrap_or("?")),
-        format!("userdata: {free}"),
-        kids.join(", "),
-        format!("battery {} %, {}, usb {}",
-            read("/sys/class/power_supply/battery/capacity"),
-            read("/sys/class/power_supply/battery/status"),
-            read("/sys/class/power_supply/usb/online")),
-        format!("usb gadget: {} ({}), {}", read(&format!("{GADGET}/functions")), read(&format!("{GADGET}/state")),
-            USB_RESULT.lock().unwrap()),
-    ]
-}
-
-fn calibration(mut fb: Fb) -> ! {
-    let mut fonts = Fonts::load();
-    let mut cv = Canvas::new();
+fn run(mut fb: Fb) -> ! {
+    let mut app = App::new(Store::open(format!("{USERDATA}/gallery")), unix_now() as u64 ^ 0x9e37_79b9_7f4a_7c15);
     let mut input = Input::open();
-    let mut trail: Vec<(i32, i32)> = Vec::new();
-    let mut last = String::from("touch the screen or the key bar");
-    let mut last_draw = Instant::now() - Duration::from_secs(10);
-    let white = Rgb(240, 240, 240);
+    let mut power = PowerButton { held_at_boot: input.power_pressed(), started: None };
+    let mut release_prompt = false;
     loop {
-        let evs = input.poll(250);
-        for e in &evs {
-            let raw = input.touch.raw;
-            if let Ev::Move(x, y) = *e {
-                trail.push((x, y));
+        let evs = input.poll(app.input_timeout_ms());
+        let (now, unix) = (Instant::now(), unix_now());
+        for e in evs {
+            if !matches!(e, Ev::Move(..)) {
+                log(&format!("{e:?}"));
+            }
+            if let Ev::Power(pressed) = e {
+                if power.event(pressed, now) {
+                    app.power_message("Shutting down…");
+                    fb.blit(&app.cv);
+                    let error = power_off();
+                    log(&format!("power-off failed: {error}"));
+                    app.power_message("Could not turn off");
+                    fb.blit(&app.cv);
+                    loop {
+                        sleep(Duration::from_secs(60));
+                    }
+                }
                 continue;
             }
-            match *e {
-                Ev::Down(x, y) => {
-                    trail.clear();
-                    trail.push((x, y));
-                    last = format!("down at {x},{y} (raw {},{})", raw.0, raw.1);
-                }
-                Ev::Move(..) => unreachable!(),
-                Ev::Up(x, y) => last = format!("up at {x},{y} (raw {},{}), {} points", raw.0, raw.1, trail.len()),
-                Ev::Key(k) => last = format!("KEY {k:?} (raw x {})", raw.0),
+            if power.armed(now) {
+                continue;
             }
-            log(&last);
+            app.event(e, now, unix);
+            if app.dirty {
+                app.render(unix, now);
+                fb.blit_with_viewfinder(&app.cv, app.viewfinder());
+            }
         }
-        if evs.is_empty() && last_draw.elapsed() < Duration::from_secs(1) {
+        if power.armed(now) {
+            if !release_prompt {
+                app.power_message("Release Power to turn off");
+                fb.blit(&app.cv);
+                release_prompt = true;
+            }
             continue;
         }
-        last_draw = Instant::now();
-        cv.clear(Rgb(20, 22, 28));
-        // colour order check: the three bars must read red, green, blue
-        for (i, (c, name)) in [(Rgb(255, 0, 0), "red"), (Rgb(0, 255, 0), "green"), (Rgb(0, 0, 255), "blue")].iter().enumerate() {
-            cv.rect(i as i32 * W / 3, 0, W / 3, 90, *c);
-            fonts.draw_c(&mut cv, (i as i32 * W / 3 + W / 6) as f32, 60.0, name, Wt::Bold, 34.0, Rgb(0, 0, 0));
+        app.tick(now);
+        let redraw = app.dirty;
+        let preview_changed = app.preview_changed();
+        if redraw {
+            app.render(unix, now);
         }
-        fonts.draw(&mut cv, 30.0, 160.0, "HTC gallery — step 1", Wt::Bold, 44.0, white);
-        for (i, l) in status_lines().iter().enumerate() {
-            fonts.draw(&mut cv, 30.0, 220.0 + i as f32 * 40.0, l, Wt::Regular, 28.0, white);
+        if redraw || preview_changed {
+            fb.blit_with_viewfinder(&app.cv, app.viewfinder());
         }
-        fonts.draw(&mut cv, 30.0, 460.0, &last, Wt::SemiBold, 32.0, Rgb::hex(0xffd166));
-        for w in trail.windows(2) {
-            let (a, b) = (w[0], w[1]);
-            let steps = ((b.0 - a.0).abs().max((b.1 - a.1).abs()) / 3).max(1);
-            for s in 0..=steps {
-                let t = s as f32 / steps as f32;
-                cv.circle(a.0 as f32 + (b.0 - a.0) as f32 * t, a.1 as f32 + (b.1 - a.1) as f32 * t, 5.0, Rgb::hex(0x4cc9f0));
-            }
-        }
-        if let Some(&(x, y)) = trail.last() {
-            cv.circle(x as f32, y as f32, 24.0, Rgb::hex(0xf72585));
-        }
-        fonts.draw_c(&mut cv, W as f32 / 2.0, H as f32 - 30.0, "back · home · recents below →", Wt::Regular, 26.0, Rgb(150, 150, 160));
-        fb.blit(&cv);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn power_off_requires_a_fresh_two_second_hold_and_release() {
+        let time = Instant::now();
+        let mut power = PowerButton { held_at_boot: true, started: None };
+        assert!(!power.event(true, time));
+        assert!(!power.event(false, time + Duration::from_secs(5)));
+
+        assert!(!power.event(true, time));
+        assert!(!power.event(false, time + Duration::from_millis(1999)));
+        assert!(!power.armed(time + Duration::from_secs(3)));
+
+        assert!(!power.event(true, time));
+        assert!(power.armed(time + POWER_HOLD));
+        assert!(power.event(false, time + POWER_HOLD));
+        assert!(!power.event(false, time + POWER_HOLD));
     }
 }
 
@@ -335,7 +399,7 @@ fn main() {
     match Fb::open() {
         Ok(mut fb) => {
             fb.stage(Rgb(0, 0, 200));
-            calibration(fb)
+            run(fb)
         }
         Err(e) => {
             log(&format!("framebuffer: {e}"));
