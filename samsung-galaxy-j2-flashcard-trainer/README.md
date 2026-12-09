@@ -5,8 +5,9 @@ Samsung's stock Linux 3.10 kernel, no Android — one static Rust binary draws s
 framebuffer and reads touch/keys from evdev.
 
 - `init/` — the Rust PID 1 + app (FSRS-5 scheduler, software renderer with minimal Arabic shaping)
-- Decks and review logs live in `~/vault/flashcards/` on the PC (format: its `README.md`);
-  `scripts/sync.py` copies them to the SD card and the phone's reviews back
+- Cards and reviews live in `~/vault` on the PC as theadoc-core records (`cards/`, `progress/cards/`,
+  theadoc's plain-file copy); `scripts/sync.py` turns them into the phone's decks (one per tag) and
+  its reviews back into records. Tests: `uv run --no-project --with pytest pytest scripts/tests`
 - `scripts/` — boot image tool, build, deploy/shell over USB serial, backups, font subsetting
 - `NOTES.md` — verified hardware facts, partition safety rules, workflow
 - `doc/roadmap.md` — open work

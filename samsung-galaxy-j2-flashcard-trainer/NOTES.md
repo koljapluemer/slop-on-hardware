@@ -68,8 +68,8 @@ scripts/build-recovery.sh                     # cargo build + pack build/recover
 scripts/deploy.py build/recovery-fcinit.img   # over serial: push, verify, dd to KERNEL, reboot
 scripts/deploy.py --part RECOVERY build/...   # refresh the fallback slot once a build is known good
 scripts/fcsh.py 'dmesg | tail'                # run a command in the phone's root shell (/dev/ttyACM0)
-.venv/bin/python scripts/sync.py             # ~/vault/flashcards <-> SD card, sets the clock, reboots the app
-.venv/bin/python scripts/sync.py --check     # only check the decks
+.venv/bin/python scripts/sync.py             # ~/vault cards/progress <-> SD card, sets the clock, reboots the app
+.venv/bin/python scripts/sync.py --check     # only check the cards and fonts
 scripts/backup.py                             # partition backup
 ```
 
@@ -83,10 +83,14 @@ Set the clock from the PC: `scripts/fcsh.py "date -u -s @$(date +%s) && hwclock 
 
 ## Data on the SD card
 
-`/mnt/sd/flashcards/`: `decks/*.json` and `logs/*.jsonl` mirror `~/vault/flashcards/` (format in its
-`README.md`); the app appends only to `logs/j2.jsonl` and rebuilds card state from all logs at startup.
-`fonts/NotoSansSC-*.otf` are CJK subsets made by `sync.py` for the decks' characters (only Latin and
-Arabic are embedded). `language` = deck last shown. The USB shell also works in charger mode, which is
+`/mnt/sd/flashcards/`: `decks/*.json` (one per tag of the vault's `cards/`, looks from
+`~/vault/flashcards/j2.json`) and `logs/*.jsonl`. The app appends only to `logs/j2.jsonl` (the PC keeps
+a copy as `~/vault/flashcards/j2.jsonl` and turns each review into `progress/cards/<uuid>.json`);
+`logs/theadoc.jsonl` holds every other device's reviews, and the app rebuilds card state from all logs
+at startup. `fonts/NotoSansSC-*.otf` are CJK subsets made by `sync.py` for the decks' characters (only
+Latin and Arabic are embedded); `fonts/Fallback-NN.font` are subsets of system fonts for any other
+character, tried in order before a box is drawn. Old 8-character-id decks were converted once by
+`scripts/migrate-cards.py` (2026-12). `language` = deck last shown. The USB shell also works in charger mode, which is
 the safe time to sync (nothing is studying). The TSV state from before 2026-12-09 was ported once and
 is kept in `~/vault/flashcards/.port-backup-20261209/`.
 UI previews on the PC (no phone needed): see `preview` test in `init/src/app.rs`.

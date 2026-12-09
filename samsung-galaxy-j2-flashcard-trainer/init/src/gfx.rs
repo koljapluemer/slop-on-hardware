@@ -108,12 +108,17 @@ const ARABIC_FACE: u8 = 3;
 /// CJK Regular, Bold: file names in the fonts dir, and their face numbers.
 const CJK_FILES: [&str; 2] = ["NotoSansSC-Regular.otf", "NotoSansSC-Bold.otf"];
 const CJK_FACE: u8 = 4;
+/// Extra faces in the fonts dir (`scripts/sync.py` subsets system fonts to the characters
+/// the other faces lack), tried in name order before a character is drawn as a box.
+const FALLBACK_PREFIX: &str = "Fallback-";
 
 /// A run of text in one weight; a row of them is drawn left to right.
 pub type Run = (String, Wt);
 
 pub struct Fonts {
     fonts: Vec<Font>,
+    /// fonts[fallback..] are the fallback faces; before them, the embedded and CJK faces
+    fallback: usize,
     cache: HashMap<(u8, char, u16), (Metrics, Vec<u8>)>,
 }
 
@@ -132,7 +137,7 @@ impl Fonts {
     /// fontdue parses every outline up front: ~200 ms for all faces at boot
     /// with dlmalloc (twice that with musl's malloc, whose lock also makes
     /// parsing the faces on parallel threads slower, not faster).
-    /// `cjk_dir` holds the CJK faces; without them CJK text draws as boxes.
+    /// `cjk_dir` holds the CJK and fallback faces; without them that text draws as boxes.
     pub fn load(cjk_dir: &Path) -> Fonts {
         let mut fonts: Vec<Font> =
             SRCS.iter().map(|b| Font::from_bytes(*b, FontSettings::default()).expect("embedded font")).collect();
@@ -146,24 +151,48 @@ impl Fonts {
                 }
             }
         }
-        Fonts { fonts, cache: HashMap::new() }
+        let fallback = fonts.len();
+        let mut extra: Vec<_> = std::fs::read_dir(cjk_dir)
+            .map(|rd| rd.flatten().map(|e| e.path())
+                .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(FALLBACK_PREFIX)))
+                .collect())
+            .unwrap_or_default();
+        extra.sort();
+        for p in extra.into_iter().take(usize::from(u8::MAX) - fallback) {
+            match std::fs::read(&p).map_err(|e| e.to_string())
+                .and_then(|b| Font::from_bytes(b, FontSettings::default()).map_err(str::to_string)) {
+                Ok(font) => fonts.push(font),
+                Err(e) => crate::log(&format!("font {}: {e}", p.display())),
+            }
+        }
+        Fonts { fonts, fallback, cache: HashMap::new() }
     }
 
     fn font(&self, face: usize) -> &Font {
         &self.fonts[face]
     }
 
-    /// Latin/Cyrillic face for the weight, falling back to the CJK face;
-    /// Arabic has a single (regular) face.
+    /// Latin/Cyrillic face for the weight, then the CJK face, then the fallback faces;
+    /// Arabic has a single (regular) face. With no face for `c`, the CJK face's box if
+    /// it's there, else the Latin one's.
     fn face(&self, c: char, w: Wt) -> u8 {
         let i = w as usize;
-        let cjk = CJK_FACE + u8::from(w != Wt::Regular);
+        let cjk = (CJK_FACE + u8::from(w != Wt::Regular)) as usize;
+        let has_cjk = cjk < self.fallback;
+        let has = |f: usize| self.font(f).lookup_glyph_index(c) != 0;
         if arabic::is_arabic(c) {
-            ARABIC_FACE
-        } else if c == ' ' || self.font(i).lookup_glyph_index(c) != 0 || cjk as usize >= self.fonts.len() {
-            i as u8
-        } else {
-            cjk
+            return ARABIC_FACE;
+        }
+        if c == ' ' || has(i) {
+            return i as u8;
+        }
+        if has_cjk && has(cjk) {
+            return cjk as u8;
+        }
+        match (self.fallback..self.fonts.len()).find(|&f| has(f)) {
+            Some(f) => f as u8,
+            None if has_cjk => cjk as u8,
+            None => i as u8,
         }
     }
 
@@ -425,6 +454,20 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A character only a fallback face has is drawn from it; one no face has from Latin.
+    #[test]
+    fn fallback_faces() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata/fallback-fonts");
+        let f = Fonts::load(&dir);
+        assert_eq!(f.fonts.len(), f.fallback + 1, "fallback face not loaded");
+        let star = f.face('★', Wt::Bold) as usize;
+        assert_eq!(star, f.fallback);
+        assert!(f.font(star).lookup_glyph_index('★') != 0);
+        assert_eq!(f.face('a', Wt::Bold), Wt::Bold as u8);
+        assert_eq!(f.face('\u{10FFFD}', Wt::Regular), Wt::Regular as u8);
+        assert_eq!(Fonts::load(Path::new("/nonexistent")).face('★', Wt::Regular), Wt::Regular as u8);
     }
 
     #[test]
