@@ -3,7 +3,7 @@
 //! writes records of a type in the vault (records.rs). It has no network and no files outside
 //! the vault. A view that traps or runs out of fuel is stopped until its `view.wasm` changes.
 //!
-//! Host API version 3 (2 added the type `notes`, 3 ids and read), module "notes" (strings are (ptr, len) UTF-8 in the view's memory;
+//! Host API version 4 (2 added the type `notes`, 3 ids and read, 4 made notes theadoc-core note JSON), module "notes" (strings are (ptr, len) UTF-8 in the view's memory;
 //! x and y are relative to the text column, whose top left is (0, 0)):
 //!
 //!   text(x, base, ptr, len, maxw) -> end_x     Literata, cut with … past maxw
@@ -33,7 +33,7 @@ use super::*;
 use serde_json::Value;
 use wasmi::{Caller, Config, Engine, Instance, Linker, Module, Store, StoreLimits, StoreLimitsBuilder, TrapCode, TypedFunc};
 
-pub(super) const API: u64 = 3; // 2: the type `notes` (records.rs); 3: ids, read
+pub(super) const API: u64 = 4; // 2: the type `notes` (records.rs); 3: ids, read; 4: notes are core-note JSON
 const FUEL: u64 = 50_000_000; // per call into the view: plenty for a frame, stops a runaway loop
 const MEMORY: usize = 16 << 20;
 

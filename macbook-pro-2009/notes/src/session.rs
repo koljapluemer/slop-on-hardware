@@ -516,12 +516,17 @@ fn demo_notes() -> io::Result<tempfile::TempDir> {
     let (notes, todos) = (dir.path().join("notes"), dir.path().join("todos"));
     fs::create_dir(&notes)?;
     fs::create_dir(&todos)?;
-    for (name, body) in [
-        ("03-welcome.md", "Welcome to Notes\n\nEdit this page or press Ctrl+P to find another note.\n"),
-        ("02-weekend.md", "Weekend plans\n\nPick up coffee and take the long way home.\n"),
-        ("01-ideas.md", "Ideas\n\nStart a note with Ctrl+N. To delete a note, select it in search and press Ctrl+D.\n"),
+    let now = SystemTime::now();
+    for (age, body) in [
+        (0, "Welcome to Notes\n\nEdit this page or press Ctrl+P to find another note.\n"),
+        (1, "Weekend plans\n\nPick up coffee and take the long way home.\n"),
+        (2, "Ideas\n\nStart a note with Ctrl+N. To delete a note, select it in search and press Ctrl+D.\n"),
     ] {
-        fs::write(notes.join(name), body)?;
+        let id = note::new_id();
+        let path = notes.join(format!("{id}.json"));
+        fs::write(&path, note::encode(&note::fresh(&id), body.as_bytes()))?;
+        // newest first in the list: the welcome note on top
+        File::options().write(true).open(&path)?.set_modified(now - std::time::Duration::from_secs(age))?;
     }
     fs::write(todos.join("schema.json"), records::TODOS_SCHEMA)?;
     for (name, body) in [
@@ -539,7 +544,7 @@ mod tests {
 
     fn setup() -> (tempfile::TempDir, Session) {
         let dir = tempfile::tempdir().unwrap();
-        fs::write(dir.path().join("private.md"), "private").unwrap();
+        fs::write(dir.path().join("private.json"), r#"{"kind":"note","id":"p","text":"private"}"#).unwrap();
         let session = Session::new(1280, 800, Some(dir.path().to_owned()), None);
         (dir, session)
     }
@@ -589,8 +594,9 @@ mod tests {
         let (dir, mut session) = setup();
         session.handle(b"0007\r");
         session.handle(b"0007\r");
-        let private = dir.path().join("private.md");
-        let obstruction = dir.path().join(".private.md.tmp");
+        let private = dir.path().join("private.json");
+        let obstruction = dir.path().join(".private.json.tmp");
+        let text = |p: &Path| note::read(p).unwrap().0;
         fs::create_dir(&obstruction).unwrap();
         session.handle(b"pending \x07");
         assert!(session.demo.is_none());
@@ -599,10 +605,10 @@ mod tests {
         session.handle(b"\x07");
         let demo = session.demo.as_ref().unwrap().path().join("notes");
         assert_eq!(session.ed.list.len(), 3);
-        assert_eq!(fs::read(&private).unwrap(), OWNER_TEXT);
+        assert_eq!(text(&private), OWNER_TEXT);
         let sample = session.ed.path.clone().unwrap();
         session.handle(b"guest \x13");
-        let edited = fs::read(&sample).unwrap();
+        let edited = text(&sample);
         assert!(edited.ends_with(b"guest "));
         session.handle(b"\x07");
         session.handle(b"\x1b");
@@ -623,7 +629,7 @@ mod tests {
             .unwrap()
             .windows(5)
             .any(|word| word == b"guest")));
-        assert_eq!(fs::read(private).unwrap(), OWNER_TEXT);
+        assert_eq!(text(&private), OWNER_TEXT);
     }
 
     const OWNER_TEXT: &[u8] = b"privatepending ";
@@ -821,7 +827,11 @@ mod tests {
                 .unwrap()
                 .map(|e| e.unwrap().path())
                 .filter(|p| p.extension().is_some_and(|e| e == ext) && p.file_name().unwrap() != "schema.json")
-                .map(|p| fs::read_to_string(p).unwrap())
+                .map(|p| {
+                    let raw = fs::read_to_string(&p).unwrap();
+                    let value: serde_json::Value = serde_json::from_str(&raw).unwrap();
+                    value["text"].as_str().map(String::from).unwrap_or(raw)
+                })
                 .collect();
             v.sort();
             v
@@ -830,9 +840,9 @@ mod tests {
         session.handle(b"\x1b[42~"); // Ctrl+2
         session.render(false);
         session.handle("fir\x7f\x7f\x7fone".as_bytes()); // saved as it's typed
-        assert_eq!(texts(&notes, "md"), vec!["one"]);
+        assert_eq!(texts(&notes, "json"), vec!["one"]);
         session.handle(b"\x0etwo\rlines"); // Ctrl+N: another note from the same item
-        assert_eq!(texts(&notes, "md"), vec!["one", "two\nlines"]);
+        assert_eq!(texts(&notes, "json"), vec!["one", "two\nlines"]);
         if let Ok(out) = std::env::var("SHOT") {
             session.handle(b" and a long line that has to wrap at least once or twice in this narrow pane\x1b[A\x1b[A");
             session.render(true);
@@ -841,14 +851,14 @@ mod tests {
         }
         session.handle(b"\x10"); // Ctrl+P: postpone "older", "newer" comes
         session.handle(b"x\x7f"); // a note, emptied again: gone again
-        assert_eq!(texts(&notes, "md").len(), 2);
+        assert_eq!(texts(&notes, "json").len(), 2);
         session.handle(b"\x13"); // Ctrl+S: done with "newer"
         assert_eq!(texts(&inbox, "json"), vec![r#"{"content":"older"}"#]);
         session.handle(b"\x04x"); // Ctrl+D, not Enter: kept
         assert_eq!(inbox_left(), 1);
         session.handle(b"\x04\r");
         assert_eq!(inbox_left(), 0);
-        assert_eq!(texts(&notes, "md"), vec!["one", "two\nlines"]);
+        assert_eq!(texts(&notes, "json"), vec!["one", "two\nlines"]);
         session.render(true);
         assert_eq!(session.current, 1, "never stopped");
     }

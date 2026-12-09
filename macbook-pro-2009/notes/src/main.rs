@@ -15,6 +15,7 @@
 //! open note reloads when it changes on disk. If it changed while you had unsaved typing, the
 //! other version is kept as a `.sync-conflict-` copy before yours is saved.
 
+mod note;
 mod records;
 mod schema;
 mod search;
@@ -417,9 +418,8 @@ fn stamp(p: &Path) -> Option<Stamp> {
     fs::metadata(p).ok().map(|m| (m.ino(), m.mtime(), m.mtime_nsec(), m.size()))
 }
 
-/// notes are visible *.md / *.txt; dotfiles are temp files (ours and Syncthing's)
 fn is_note(name: &str) -> bool {
-    !name.starts_with('.') && (name.ends_with(".md") || name.ends_with(".txt"))
+    note::is_note(name)
 }
 
 /// (year, month, day, hour, minute, second) in UTC
@@ -441,9 +441,10 @@ fn now_secs() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
 }
 
-/// DIR/YYYYMMDDHHMM.md (zettelkasten id, UTC), with -2, -3, .. if taken
-fn new_note_path(dir: &Path) -> PathBuf {
-    new_id_path(dir, "md")
+/// DIR/UUID.json and the new note's fields
+fn new_note_path(dir: &Path) -> (PathBuf, note::Fields) {
+    let id = note::new_id();
+    (dir.join(format!("{id}.json")), note::fresh(&id))
 }
 
 /// DIR/YYYYMMDDHHMM.EXT, with -2, -3, .. if taken: notes and records alike
@@ -488,6 +489,7 @@ struct Ed {
     dirty: bool,
     goalx: Option<f32>, // x the cursor aims for when moving up and down
     path: Option<PathBuf>, // the open note; None: nothing to save to
+    fields: note::Fields,  // the open note's other fields, written back untouched
     stamp: Option<Stamp>,  // the open note's file as we last read or wrote it
     notice: Option<String>, // shown muted at the top, e.g. when not saving
     ls: Vec<usize>, // ls[k] = byte offset where visual line k starts
@@ -517,6 +519,7 @@ impl Ed {
             dirty: false,
             goalx: None,
             path: None,
+            fields: note::Fields::new(),
             stamp: None,
             notice: None,
             ls: Vec::new(),
@@ -831,7 +834,7 @@ impl Ed {
             self.notice = Some(SAVE_FAILED.into());
             return;
         }
-        match write_atomic(&path, &self.t) {
+        match write_atomic(&path, &note::encode(&self.fields, &self.t)) {
             Ok(()) => {
                 self.saved = true;
                 self.dirty = false;
@@ -860,8 +863,9 @@ impl Ed {
         if now.is_none() || now == self.stamp {
             return false; // unchanged, or deleted elsewhere: keep what is on screen
         }
-        let Ok(t) = fs::read(path) else { return false };
+        let Ok((t, fields)) = note::read(path) else { return false };
         self.t = t;
+        self.fields = fields;
         self.stamp = now;
         self.cur = self.cur.min(self.t.len());
         while self.cur > 0 && self.cur < self.t.len() && self.t[self.cur] & 0xC0 == 0x80 {
@@ -909,7 +913,7 @@ impl Ed {
                     continue;
                 }
             }
-            let data = fs::read(&path).ok();
+            let data = fs::read(&path).ok().and_then(|b| note::parse(&b)).map(|(t, f)| note::display(&t, &f));
             let words = search::words(data.as_deref().unwrap_or_default());
             self.list.push(Entry {
                 conflict: name.contains(".sync-conflict-"),
@@ -948,8 +952,8 @@ impl Ed {
             return;
         }
         let version = stamp(&path);
-        match fs::read(&path) {
-            Ok(t) => {
+        match note::read(&path) {
+            Ok((t, fields)) => {
                 let passage = if find_passage {
                     let Some(hit) = search::best(&search::words(&self.query), &search::words(&t)) else {
                         self.rescan(None);
@@ -967,6 +971,7 @@ impl Ed {
                     self.cur -= 1;
                 }
                 self.t = t;
+                self.fields = fields;
                 self.path = Some(path);
                 self.saved = false;
                 self.goalx = None;
@@ -987,9 +992,10 @@ impl Ed {
         if self.dir.is_none() || !self.flush_note() {
             return;
         }
-        let path = new_note_path(self.dir.as_ref().unwrap());
+        let (path, fields) = new_note_path(self.dir.as_ref().unwrap());
         self.remember_position();
         self.path = Some(path);
+        self.fields = fields;
         self.stamp = None;
         self.t.clear();
         self.cur = 0;
@@ -1246,7 +1252,7 @@ fn shot(out: &str, input: &str, query: Option<&str>) -> io::Result<()> {
         if query.is_some() {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "a search query requires a notes directory"));
         }
-        ed.t = fs::read(input)?;
+        ed.t = note::read(Path::new(input))?.0;
         ed.dir = Path::new(input).parent().map(Path::to_path_buf);
         ed.cur = ed.t.len();
     }
@@ -1666,13 +1672,21 @@ mod tests {
     fn folder(name: &str, files: &[(&str, &str)]) -> T {
         let d = tmpdir(name);
         for (n, t) in files {
-            fs::write(d.join(n), t).unwrap();
+            fs::write(d.join(n), if n.ends_with(".json") { nj(t) } else { t.to_string() }).unwrap();
         }
         let mut e = T::new();
         e.dir = Some(d);
         e.rescan(None);
         e.in_list = true;
         e
+    }
+    /// a note file's bytes with this text
+    fn nj(text: &str) -> String {
+        serde_json::json!({"kind": "note", "id": "x", "text": text}).to_string()
+    }
+    /// a note file's text
+    fn text_of(p: &Path) -> String {
+        String::from_utf8(note::read(p).unwrap().0).unwrap()
     }
     fn names(e: &Ed) -> Vec<String> {
         let mut v: Vec<String> = fs::read_dir(e.dir.as_ref().unwrap())
@@ -1772,13 +1786,13 @@ mod tests {
     fn list_shows_notes_only_newest_first() {
         let e = folder(
             "list",
-            &[("a.md", "\n  # Alpha\nbody"), ("b.txt", "beta"), (".x.md.tmp", "temp"), ("pic.png", "")],
+            &[("a.json", "\n  # Alpha\nbody"), ("b.json", "beta"), ("old.md", "not a note any more"), (".x.json.tmp", "temp"), ("pic.png", "")],
         );
         // same-second mtimes fall back to name order, newest name first
         let bodies: Vec<&[u8]> = e.list.iter().map(|x| x.data.as_deref().unwrap()).collect();
         assert_eq!(bodies.len(), 2);
         assert!(bodies.contains(&b"\n  # Alpha\nbody".as_slice()) && bodies.contains(&b"beta".as_slice()));
-        let c = folder("conflict", &[("n.sync-conflict-20261208-101010-ABCDEFG.md", "x")]);
+        let c = folder("conflict", &[("n.sync-conflict-20261208-101010-ABCDEFG.json", "x")]);
         assert!(c.list[0].conflict);
     }
 
@@ -1791,8 +1805,8 @@ mod tests {
         e.save();
         let n = names(&e);
         assert_eq!(n.len(), 1);
-        assert!(n[0].ends_with(".md") && n[0].len() == "YYYYMMDDHHMM.md".len(), "{n:?}");
-        assert_eq!(fs::read(e.path.as_ref().unwrap()).unwrap(), b"Hello");
+        assert!(n[0].ends_with(".json") && n[0].len() == 36 + ".json".len(), "{n:?}");
+        assert_eq!(text_of(e.path.as_ref().unwrap()), "Hello");
         e.handle(b"\x1b");
         assert!(e.in_list);
         assert_eq!(e.list[0].data.as_deref(), Some(b"Hello".as_slice()));
@@ -1800,40 +1814,40 @@ mod tests {
 
     #[test]
     fn reloads_when_changed_elsewhere() {
-        let mut e = folder("reload", &[("n.md", "mine")]);
+        let mut e = folder("reload", &[("n.json", "mine")]);
         e.handle(b"\r"); // open
         assert_eq!(s(&e), "mine");
-        fs::write(e.dir.as_ref().unwrap().join("n.md"), "theirs, longer").unwrap();
+        fs::write(e.dir.as_ref().unwrap().join("n.json"), nj("theirs, longer")).unwrap();
         assert!(e.on_disk_change());
         assert_eq!(s(&e), "theirs, longer");
         assert!(!e.on_disk_change(), "a second look finds nothing new");
         e.handle(b"!"); // our own save must not count as a change elsewhere
         e.save();
         assert!(!e.on_disk_change());
-        assert_eq!(names(&e), vec!["n.md"]);
+        assert_eq!(names(&e), vec!["n.json"]);
     }
 
     #[test]
     fn unsaved_typing_plus_change_elsewhere_keeps_both() {
-        let mut e = folder("both", &[("n.md", "base")]);
+        let mut e = folder("both", &[("n.json", "base")]);
         e.handle(b"\r\x1b[F ours");
-        let p = e.dir.as_ref().unwrap().join("n.md");
-        fs::write(&p, "base theirs").unwrap();
+        let p = e.dir.as_ref().unwrap().join("n.json");
+        fs::write(&p, nj("base theirs")).unwrap();
         assert!(!e.on_disk_change(), "no reload over unsaved typing");
         e.save();
-        assert_eq!(fs::read_to_string(&p).unwrap(), "base ours");
+        assert_eq!(text_of(&p), "base ours");
         let n = names(&e);
         assert_eq!(n.len(), 2, "{n:?}");
-        let other = n.iter().find(|x| x.contains(".sync-conflict-") && x.ends_with("-mac.md")).unwrap();
-        assert_eq!(fs::read_to_string(e.dir.as_ref().unwrap().join(other)).unwrap(), "base theirs");
+        let other = n.iter().find(|x| x.contains(".sync-conflict-") && x.ends_with("-mac.json")).unwrap();
+        assert_eq!(text_of(&e.dir.as_ref().unwrap().join(other)), "base theirs");
         assert!(e.notice.is_some());
     }
 
     #[test]
     fn delete_needs_enter() {
-        let mut e = folder("delete", &[("n.md", "x")]);
+        let mut e = folder("delete", &[("n.json", "x")]);
         e.handle(b"\x04x");
-        assert_eq!(names(&e), vec!["n.md"]);
+        assert_eq!(names(&e), vec!["n.json"]);
         e.handle(b"\x04\r");
         assert!(names(&e).is_empty());
         assert!(e.list.is_empty());
@@ -1842,9 +1856,9 @@ mod tests {
     #[test]
     fn search_ranks_body_matches_and_opens_at_utf8_offset() {
         let body = "行頭\n\nEarlier text. Café battery replacement instructions.";
-        let mut e = folder("search", &[("exact.md", body), ("prefix.md", "Cafe battery replacements"), ("loose.md", "Café battx repxl")]);
+        let mut e = folder("search", &[("exact.json", body), ("prefix.json", "Cafe battery replacements"), ("loose.json", "Café battx repxl")]);
         e.handle(b"cafe battery replacement");
-        assert_eq!(e.selected().unwrap().path.file_name().unwrap(), "exact.md");
+        assert_eq!(e.selected().unwrap().path.file_name().unwrap(), "exact.json");
         e.handle(b"\r");
         assert_eq!(e.cur, body.find("Café").unwrap());
         e.handle(b"\x10batt repl");
@@ -1857,14 +1871,14 @@ mod tests {
 
     #[test]
     fn search_refresh_preserves_selection_and_rechecks_stale_hit() {
-        let mut e = folder("refresh-search", &[("a.md", "battery"), ("b.md", "battery")]);
+        let mut e = folder("refresh-search", &[("a.json", "battery"), ("b.json", "battery")]);
         e.handle(b"battery\x1b[B");
         let selected = e.selected().unwrap().path.clone();
-        let other = e.dir.as_ref().unwrap().join("c.md");
-        fs::write(other, "battery").unwrap();
+        let other = e.dir.as_ref().unwrap().join("c.json");
+        fs::write(other, nj("battery")).unwrap();
         assert!(e.on_disk_change());
         assert_eq!(e.selected().unwrap().path, selected);
-        fs::write(&selected, "changed").unwrap();
+        fs::write(&selected, nj("changed")).unwrap();
         e.handle(b"\r");
         assert!(e.in_list);
         assert!(e.notice.is_some());
@@ -1873,7 +1887,7 @@ mod tests {
 
     #[test]
     fn failed_save_keeps_draft_when_switching_or_creating() {
-        let mut e = folder("failed-switch", &[("a.md", "a"), ("b.md", "b")]);
+        let mut e = folder("failed-switch", &[("a.json", "a"), ("b.json", "b")]);
         e.handle(b"\r draft");
         let path = e.path.clone().unwrap();
         let temp = path.with_file_name(format!(".{}.tmp", path.file_name().unwrap().to_string_lossy()));
@@ -1889,7 +1903,7 @@ mod tests {
 
     #[test]
     fn disappeared_note_keeps_current_draft() {
-        let mut e = folder("stale-open", &[("a.md", "a"), ("b.md", "b")]);
+        let mut e = folder("stale-open", &[("a.json", "a"), ("b.json", "b")]);
         e.handle(b"\r\x10");
         let current = e.path.clone();
         fs::remove_file(&e.selected().unwrap().path).unwrap();

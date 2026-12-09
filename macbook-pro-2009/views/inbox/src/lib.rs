@@ -2,7 +2,7 @@
 //!
 //! The inbox is vault/inbox, one record per item, `{"content": "..."}` (anything imported from
 //! elsewhere). The oldest item is shown on the left, read-only; on the right you write a note
-//! from it. The note is a real note (vault/notes/ID.md) and is saved on every edit: there's
+//! from it. The note is a real note (vault/notes/UUID.json, a theadoc-core note) and is saved on every edit: there's
 //! never anything unsaved, so every action below is safe at any moment.
 //!
 //!   Ctrl+N       another note from the same item (the one written so far stays)
@@ -16,7 +16,7 @@
 //! State: the queue is the inbox's ids (oldest first) with this session's postponed ids moved
 //! to the back; only the item shown is read (inboxes hold thousands), kept by id across
 //! re-lists. The draft is the text being written plus the id of the note it is saved as (None
-//! until it has text). Needs host API 3 (notes as records, ids, read).
+//! until it has text). Needs host API 4 (notes as core-note JSON, ids, read).
 
 #![no_std]
 extern crate alloc;
@@ -206,7 +206,13 @@ impl Inbox {
             }
         } else {
             let id = self.draft.note.clone().unwrap_or_default();
-            sdk::write(NOTES, &id, &json!({"content": text})).map(|id| {
+            // a note is a theadoc-core note: keep whatever else it has gained (the host sets kind, id)
+            let mut note = if id.is_empty() { json!({}) } else { sdk::read(NOTES, &id).unwrap_or(json!({})) };
+            if !note.is_object() {
+                note = json!({});
+            }
+            note["text"] = json!(text);
+            sdk::write(NOTES, &id, &note).map(|id| {
                 if !self.made.contains(&id) {
                     self.made.push(id.clone());
                 }

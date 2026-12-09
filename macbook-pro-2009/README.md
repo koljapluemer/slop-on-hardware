@@ -49,7 +49,7 @@ The live system copies itself to RAM and unmounts the stick, so on the Mac:
 on an amber page straight to `/dev/fb0` (Literata Regular 30 px, Bytesized labels,
 Pixelarticons, fontdue for glyphs,
 GPOS kerning via ttf-parser). Notes are one file each in `vault/notes/` on the internal SSD's ext4
-partition labelled `notes` (`YYYYMMDDHHMM.md`, UTC), and only there: without that partition
+partition labelled `notes` (`<uuid>.json`, theadoc-core notes of which the editor only changes `text`), and only there: without that partition
 the app starts with no folder. It saves about 1 s after you
 stop typing (fsync, then rename) and never writes an empty new note. It follows changes other
 programs make to the folder (inotify): the list updates, the open note reloads, and if the note
@@ -59,7 +59,7 @@ over. `cargo test` covers keys, the folder and the conflict handling;
 `notes --shot out.ppm PATH [QUERY]` renders a note or the full-screen search view without a framebuffer.
 Use a directory as PATH to preview search results.
 
-`vault/` is the synced folder, with one subfolder per type of record: `notes/` (Markdown)
+`vault/` is the synced folder, with one subfolder per type of record: `notes/` (theadoc-core note JSON)
 and `todos/` (JSON, one record per file, checked against `todos/schema.json` on every write).
 
 ## The installed system
@@ -131,8 +131,8 @@ back to the editor and says so. Every write goes through the type's `schema.json
 JSON Schema subset, `notes/src/schema.rs`), so a buggy view can't corrupt records. The
 first one is **todos** (`views/todos`): Ctrl+N adds, Space ticks off, Enter edits the title,
 Ctrl+D or fn+Backspace then Enter deletes; overdue ones and conflict copies are marked.
-Notes themselves are a type too (`notes`, each record `{"content": ...}` = one `.md` file, host
-API 2), so views can read and write them like the editor does. For big types, API 3 adds
+Notes themselves are a type too (`notes`, host API 2; since API 4 each record is a
+theadoc-core note `{"kind":"note","id","text",…}`, and a view that writes one keeps the fields it doesn't know), so views can read and write them like the editor does. For big types, API 3 adds
 `ids` (just the ids) and `read` (one record) next to `list` (everything at once). **inbox** (`views/inbox`) uses
 that to port imported text (`vault/inbox/*.json`, `{"content": ...}`) into notes: the item on
 the left, the note you write from it on the right, saved on every keystroke; Ctrl+N another

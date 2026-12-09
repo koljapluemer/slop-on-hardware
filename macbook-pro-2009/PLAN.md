@@ -25,14 +25,17 @@ the target.
 
 ## Notes as a folder (done, see README)
 
-- One note per file, `YYYYMMDDHHMM.md` (UTC zettelkasten id, `-2` if taken), title = first line.
-  No slug in the name and no renames: names never change, so links and sync stay simple.
+- One note per file, `<uuid>.json`, a theadoc-core note `{"kind":"note","id","text",…}` (since
+  2026-12-09; before that `YYYYMMDDHHMM.md`, converted once by `tools/migrate-notes.py`). Title =
+  `title` if present, else the first line of `text`. The editor changes only `text` and keeps
+  every other field, so the file can also live in theadoc's plain-file copy of the Olymp base.
+  No renames: names never change, so links and sync stay simple.
 - Esc toggles the list (newest first), Ctrl+N new note, list Enter opens, fn+Backspace + Enter
   deletes (also how merged conflict copies go away).
 - Temp file is `.NAME.tmp`; the list ignores dotfiles (Syncthing uses `.syncthing.*`).
 - inotify on the folder; no polling: the loop sleeps until a key, a folder change, or a due
   autosave. Open note reloads on change when saved; with unsaved typing, the disk version is
-  renamed to `NAME.sync-conflict-<utc>-mac.md` before ours is written. Without that, Syncthing
+  renamed to `NAME.sync-conflict-<utc>-mac.json` before ours is written. Without that, Syncthing
   would treat our write as a newer version of theirs and silently drop their edit.
 - Conflict copies (ours and Syncthing's) are marked in the list; merging is by hand.
 
@@ -42,7 +45,7 @@ Decided 2026-12-08. The synced folder is `/data/vault` (Syncthing folder id `vau
 subfolder per type of record:
 
     vault/.stignore                  .notes-pin and .*.tmp, at any depth
-    vault/notes/YYYYMMDDHHMM.md      text: the one type without a schema
+    vault/notes/<uuid>.json          theadoc-core notes; the schema only checks kind and id
     vault/todos/schema.json          one schema per folder: a small JSON Schema subset
     vault/todos/YYYYMMDDHHMM.json    (types, required, enum, date) the host can check itself
                                      one record per file, same id and conflict rules as notes
