@@ -1,0 +1,86 @@
+#!/bin/busybox sh
+# First-boot witness for the HTC One X+: our own PID 1 on the Carbon 3.1.10 kernel.
+# Visible proof: alternating static and black on the screen for about 60 s.
+# Trace: /cache/witness/ on the cache partition (p13, ext4), readable from TWRP afterwards.
+# Then it reboots into recovery by itself (rebootto recovery).
+bb=/bin/busybox
+$bb mount -t proc proc /proc
+$bb mount -t sysfs sysfs /sys
+$bb mount -t tmpfs -o mode=0755 tmpfs /dev
+echo /bin/busybox mdev > /proc/sys/kernel/hotplug 2>/dev/null
+$bb mdev -s
+$bb mkdir -p /dev/graphics /cache
+[ -e /dev/fb0 ] && $bb ln -sf /dev/fb0 /dev/graphics/fb0
+
+log=/dev/null
+if $bb mount -t ext4 /dev/mmcblk0p13 /cache; then
+    $bb mkdir -p /cache/witness
+    log=/cache/witness/log.txt
+fi
+trace() { echo "$($bb cut -d' ' -f1 /proc/uptime) $*" >> $log; $bb sync; }
+trace "init started, pid $$"
+
+inventory() {
+    out=/cache/witness/inventory.txt
+    {
+        echo "== cmdline"; $bb cat /proc/cmdline
+        echo "== uname"; $bb uname -a
+        echo "== meminfo"; $bb head -5 /proc/meminfo
+        echo "== cpuinfo"; $bb cat /proc/cpuinfo
+        for c in graphics backlight leds input video4linux android_usb power_supply \
+                 switch misc i2c-dev rtc thermal; do
+            echo "== /sys/class/$c"; $bb ls /sys/class/$c 2>&1
+        done
+        echo "== fb0"
+        for a in name modes mode virtual_size bits_per_pixel stride pan blank; do
+            echo "$a: $($bb cat /sys/class/graphics/fb0/$a 2>&1)"
+        done
+        echo "== backlight / leds brightness"
+        for f in /sys/class/backlight/*/brightness /sys/class/backlight/*/max_brightness \
+                 /sys/class/leds/*/brightness; do
+            echo "$f: $($bb cat $f 2>&1)"
+        done
+        echo "== power_supply"
+        for d in /sys/class/power_supply/*; do
+            echo "-- $d"
+            for f in $d/*; do [ -f $f ] && echo "$($bb basename $f): $($bb cat $f 2>/dev/null)"; done
+        done
+        echo "== android_usb"
+        for f in /sys/class/android_usb/android0/*; do
+            [ -f $f ] && echo "$($bb basename $f): $($bb cat $f 2>/dev/null)"
+        done
+        echo "== input devices"; $bb cat /proc/bus/input/devices
+        echo "== /dev"; $bb ls -l /dev
+        echo "== cpufreq"
+        for f in /sys/devices/system/cpu/cpu0/cpufreq/*; do
+            [ -f $f ] && echo "$($bb basename $f): $($bb cat $f 2>/dev/null)"
+        done
+    } > $out 2>&1
+}
+inventory
+trace "inventory written"
+
+n=0
+while [ ! -e /dev/fb0 ] && [ $n -lt 20 ]; do
+    $bb sleep 1; n=$((n + 1)); $bb mdev -s
+done
+for f in /sys/class/backlight/*/brightness /sys/class/leds/lcd-backlight/brightness; do
+    [ -w $f ] && echo 150 > $f && trace "backlight on via $f"
+done
+echo 0 > /sys/class/graphics/fb0/blank 2>/dev/null
+trace "fb0 present: $([ -e /dev/fb0 ] && echo yes || echo no) after $n s; drawing"
+
+i=0
+while [ $i -lt 15 ]; do
+    $bb cat /dev/urandom > /dev/fb0 2>/dev/null
+    $bb sleep 2
+    $bb cat /dev/zero > /dev/fb0 2>/dev/null
+    $bb sleep 2
+    i=$((i + 1))
+done
+trace "drawing done"
+$bb dmesg > /cache/witness/dmesg.txt
+trace "rebooting to recovery"
+$bb umount /cache
+/bin/rebootto recovery
+$bb reboot -f

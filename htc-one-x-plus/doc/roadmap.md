@@ -19,10 +19,10 @@ the same pattern as the Galaxy J2 and Y330. There is no Android userspace.
 
 ## Findings (2026-12-09)
 
-- **`fastboot boot` accepts images, but TWRP 3.0.2 and 2.5.0.0 both hung on the white
-  HTC logo** and never brought up USB. TWRP 2.5.0.0 boots fine when flashed to
-  recovery. Whether `fastboot boot` can start *any* kernel on HBOOT 1.35 is still open.
-  Test it with the backed-up `boot` image before relying on it.
+- **`fastboot boot` does not work on HBOOT 1.35.** It accepts the image ("Booting OKAY"),
+  then hangs on the white HTC logo with no USB. This happened with TWRP 3.0.2, TWRP 2.5.0.0
+  and the backed-up Carbon `boot`, which boots fine from flash. Every test build has to be
+  flashed with `fastboot flash boot`; restore from `mmcblk0p4.bin`.
 - **USB:** the HBOOT menu does not enumerate reliably (`error -71/-110`). Select
   **FASTBOOT** first; it enumerates as `0bb4:0fff`. If nothing appears, reseat the plug.
 - **Leaving the bootloader:** hold power and volume-down until the menu appears. The
@@ -46,10 +46,20 @@ DUM 15, MSC 16, RFS 17, DLG 18, PDT 19, LKM 20.
 
 ## Next
 
-1. Use the backed-up `boot` to test `fastboot boot`: does Carbon get past the logo? If
-   it does, test builds can run from RAM; if not, flash `boot` for each test.
-2. Extract the kernel config (`IKCFG`) to see what the framebuffer (`tegrafb`), touch,
-   backlight, USB gadget and camera (`nvhost`/V4L2?) drivers expose.
-3. First boot of our own image: Carbon kernel plus a test ramdisk with a static PID 1,
-   reusing `taiwan-mobile/scripts/bootimg.py` and the Y330 ramdisk builder.
-4. Framebuffer drawing, touch input, backlight and blanking, then the app.
+1. **First boot of our own PID 1** (`bringup/`): `build-boot.py` puts the Carbon kernel and
+   a ramdisk with `init` (busybox script), busybox and `rebootto` into an image. The init
+   draws alternating static and black for about 60 s, logs to `/cache/witness/` (`log.txt`,
+   `inventory.txt`, `dmesg.txt`), then reboots to recovery so TWRP can read the log.
+   `rebootto` is freestanding (no libc), because static glibc refuses kernels older than 3.2.
+2. Framebuffer drawing, touch input, backlight and blanking, then the app.
+
+## Kernel drivers (from the embedded config, `/data/enrc2b/kernel/config-carbon-3.1.10`)
+
+Screen `FB_TEGRA`/`TEGRA_DC` (fb0); touch Synaptics 3k (evdev); backlight `BACKLIGHT_TEGRA_PWM`;
+battery and charger TPS80032 plus `HTC_BATT_CORE`; cpufreq with all governors (default
+`performance`); suspend and wakelocks; light sensors ISL29028/LTR558; accelerometer, compass
+and gyro (MPU3050). Camera: `TEGRA_CAMERA` with OV8838 (rear), S5K6A1GX03 (front), AD5823
+focus and rawchip. These are NVIDIA control interfaces for the closed camera HAL, not V4L2
+capture. **A USB webcam would work: `USB_VIDEO_CLASS=y` with `USB_TEGRA_OTG`/`USB_OTG_HOST`.**
+USB gadget: Android composite (adb, serial, RNDIS, ECM, mass storage). No `DEVTMPFS`: PID 1
+runs `mdev -s`.
