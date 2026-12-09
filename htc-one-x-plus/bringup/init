@@ -1,15 +1,31 @@
 #!/bin/busybox sh
-# Witness 2 for the HTC One X+: does charging work without Android if we run HTC's htcbatt?
-# Logs battery state every 10 s: 30 s baseline without htcbatt, then about 4 min with it.
-# Screen: dim backlight, black, with a thin bar per sample so progress is visible.
-# Trace: /cache/witness/ (ext4 cache partition); then reboots into recovery.
+# Witness 6 for the HTC One X+: camera check 2. Can NVIDIA's camera HAL load and open the
+# rear camera under our own PID 1, with Carbon's system partition mounted read-only?
+# Witness 3: the CM wrapper reports 0 cameras without Android properties.
+# Witness 4: with Carbon's /dev/__properties__ snapshot the HAL loads, but nvavp firmware
+#   requests time out under mdev, and the HAL aborts (SensorManager, no sensorservice).
+# Witness 5: own firmware loader works; with servicemanager the HAL waits forever for
+#   "sensorservice" (ASDSensorListener), and strace hung uninterruptibly.
+# Witness 6: LD_PRELOAD libsensorshim.so fixes the sensor wait; the HAL then waits for
+#   another binder service ("transaction failed 29189" every second).
+# Witness 7: the shim's binder log shows only PING to handle 0, i.e. defaultServiceManager()
+#   waiting for a servicemanager.
+# Witness 8: with servicemanager the HAL waits for "SurfaceFlinger" (libposteffect asks
+#   for the display size via SurfaceComposerClient).
+# Now (witness 9): servicemanager + shim, which also answers getBuiltInDisplay/getDisplayInfo.
+# htcbatt runs throughout so the phone charges. Trace: /cache/witness/; then reboots into recovery.
 bb=/bin/busybox
 $bb mount -t proc proc /proc
 $bb mount -t sysfs sysfs /sys
 $bb mount -t tmpfs -o mode=0755 tmpfs /dev
 $bb mount -t tmpfs -o mode=0755 tmpfs /data
+$bb mkdir -p /system /lib /cache /dev/log /data/local/tmp
+$bb mount -t ext4 -o ro /dev/block/mmcblk0p12 /system 2>/dev/null || {
+    $bb mdev -s; $bb mount -t ext4 -o ro /dev/mmcblk0p12 /system; }
+$bb ln -sf /system/etc/firmware /lib/firmware
+echo 30 > /sys/class/firmware/timeout 2>/dev/null
 $bb mdev -s
-$bb mkdir -p /dev/log /cache
+$bb cp /etc/properties.bin /dev/__properties__ && $bb chmod 444 /dev/__properties__
 for l in main radio events system; do [ -e /dev/log_$l ] && $bb ln -sf /dev/log_$l /dev/log/$l; done
 
 log=/dev/null
@@ -19,59 +35,55 @@ if $bb mount -t ext4 /dev/mmcblk0p13 /cache; then
 fi
 w=/cache/witness
 trace() { echo "$($bb cut -d' ' -f1 /proc/uptime) $*" >> $log; $bb sync; }
-trace "witness2 init started"
+trace "witness9 init started; system mounted: $($bb ls /system/lib/hw/camera.tegra.so 2>&1)"
 
 for c in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do echo ondemand > $c 2>/dev/null; done
-trace "governor $($bb cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)"
 echo 40 > /sys/class/backlight/tegra-pwm-bl/brightness
 $bb cat /dev/zero > /dev/fb0 2>/dev/null
-
-hb=/sys/devices/platform/htc_battery
-{
-    echo "== /dev"; $bb ls -l /dev /dev/log
-    echo "== $hb"; for f in $hb/*; do [ -f $f ] && echo "$($bb basename $f): $($bb cat $f 2>&1)"; done
-    echo "== power_supply/battery"
-    for f in /sys/class/power_supply/battery/*; do [ -f $f ] && echo "$($bb basename $f): $($bb cat $f 2>&1)"; done
-} > $w/before.txt 2>&1
-
-sample() {
-    b=/sys/class/power_supply/battery
-    echo "$($bb cut -d' ' -f1 /proc/uptime) $1 cap=$($bb cat $b/capacity) status=$($bb cat $b/status) \
-usb=$($bb cat /sys/class/power_supply/usb/online) ac=$($bb cat /sys/class/power_supply/ac/online) \
-v=$($bb cat $b/batt_vol 2>/dev/null) i=$($bb cat $b/batt_current 2>/dev/null) \
-t=$($bb cat $b/batt_temp 2>/dev/null) en=$($bb cat $hb/charge_enabled 2>/dev/null) \
-done=$($bb cat $hb/charge_done 2>/dev/null) attr=[$($bb cat $b/batt_attr_text 2>/dev/null | $bb tr '\n' ' ' | $bb head -c 300)]" >> $w/samples.txt
-    $bb sync
-}
-row=0
-bar() { row=$((row + 1)); $bb dd if=/dev/urandom of=/dev/fb0 bs=2880 seek=$((row * 20)) count=8 2>/dev/null; }
-
-i=0
-while [ $i -lt 3 ]; do sample base; bar; $bb sleep 10; i=$((i + 1)); done
-
-trace "starting htcbatt"
 ( cd /; exec /system/bin/htcbatt > $w/htcbatt.out 2>&1 ) &
-bpid=$!
+# Firmware loader: the kernel exposes a request as /sys/class/firmware/<dev>/ with
+# loading + data; the file name is in its uevent (FIRMWARE=...).
+fwload() {
+    while :; do
+        for d in /sys/class/firmware/*/; do
+            [ -e "$d/loading" ] || continue
+            name=$($bb sed -n 's/^FIRMWARE=//p' "$d/uevent")
+            f=/system/etc/firmware/$name
+            if [ -n "$name" ] && [ -r "$f" ]; then
+                echo 1 > "$d/loading"; $bb cat "$f" > "$d/data"; echo 0 > "$d/loading"
+                trace "fwload: $name ($($bb stat -c %s "$f") B) for $d"
+            else
+                echo -1 > "$d/loading"; trace "fwload: missing '$name' for $d"
+            fi
+        done
+        $bb usleep 100000
+    done
+}
+fwload &
+trace "htcbatt started"
+$bb ls -l /dev > $w/dev.txt 2>&1
+
+export LD_LIBRARY_PATH=/system/lib ANDROID_ROOT=/system ANDROID_DATA=/data PATH=/system/bin:/bin
 for l in main system; do
     [ -e /dev/log/$l ] && { $bb cat /dev/log/$l > $w/logger-$l.bin 2>/dev/null & }
 done
 
-i=0
-while [ $i -lt 24 ]; do
-    alive=$([ -d /proc/$bpid ] && echo alive || echo dead)
-    sample "htcbatt-$alive"; bar; $bb sleep 10; i=$((i + 1))
-done
-trace "htcbatt $([ -d /proc/$bpid ] && echo still running || echo exited)"
+probe() {
+    trace "run $1: camprobe $2 starting"
+    CAMSHIM_BINDER_LOG=1 LD_PRELOAD=/bin/libsensorshim.so $bb timeout -s KILL 30 /bin/camprobe $2 > $w/camprobe-$1.txt 2>&1
+    rc=$?
+    trace "run $1: camprobe rc=$rc"
+    $bb dmesg > $w/dmesg-$1.txt
+    return $rc
+}
+( exec /system/bin/servicemanager > $w/servicemanager.out 2>&1 ) &
+$bb sleep 1
+trace "servicemanager: $([ -d /proc/$! ] && echo alive || echo dead)"
+probe A /system/lib/hw/camera.tegra.so
 
-{
-    echo "== $hb"; for f in $hb/*; do [ -f $f ] && echo "$($bb basename $f): $($bb cat $f 2>&1)"; done
-    echo "== power_supply/battery"
-    for f in /sys/class/power_supply/battery/*; do [ -f $f ] && echo "$($bb basename $f): $($bb cat $f 2>&1)"; done
-    echo "== processes"; $bb ps
-} > $w/after.txt 2>&1
-$bb dmesg > $w/dmesg.txt
-trace "rebooting to recovery"
+$bb sleep 2
 $bb sync
+trace "rebooting to recovery"
 $bb umount /cache
 /bin/rebootto recovery
 $bb reboot -f

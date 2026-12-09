@@ -104,6 +104,30 @@ While the camera is open, mediaserver holds `/dev/ov8838`, `ad5823`, `rawchip0`,
 `__properties__`. It maps 136 libraries (35 MiB, list in `camera-mediaserver-libs.txt`),
 many of them for media playback. The camera-only set will be smaller.
 
+## Camera check 2 passed: the HAL opens the camera under our PID 1 (2026-12-09 19:20)
+
+`witness9`: `camprobe` (`camera/`, NDK, runs on Carbon's bionic from the mounted `system`)
+loaded `camera.tegra.so`, listed the cameras, opened camera 0, read its parameters
+(6435 bytes vs 6442 under Android), and released and closed it. rc=0, **1.8 s** from
+dlopen to close. Needed, found one blocker per run (witness 3–9):
+
+| Need | Why | Solution |
+|---|---|---|
+| Carbon `system` | HAL, NVIDIA libraries, bionic, firmware | `mount -o ro /dev/mmcblk0p12 /system` |
+| Android properties | the CM wrapper finds `camera.vendor.tegra.so` via `ro.hardware`/`ro.board.platform`; the HAL reads `ro.product.*` | 128 KiB snapshot of Carbon's `/dev/__properties__` (`carbon-properties.bin`), copied to our `/dev` |
+| AVP firmware | nvmm boots the AVP coprocessor: `nvavp_os_0ff00000.bin`, `nvavp_vid_ucode.bin` | busybox mdev did not deliver it (timeouts, then a crash); own loader in `init` (`fwload`, reads `FIRMWARE=` from the request's `uevent`) |
+| servicemanager | libbinder's `defaultServiceManager()` pings handle 0 forever without one | start `/system/bin/servicemanager` (standalone) |
+| no `sensorservice` | `ASDSensorListener` (scene detection) uses `SensorManager`, which waits for `sensorservice` (in system_server) | `libsensorshim.so` via `LD_PRELOAD`: constructor no-op, `getDefaultSensor`/`createEventQueue` → NULL; the HAL logs and skips ASD |
+| no SurfaceFlinger | HTC's `libposteffect.so` asks `SurfaceComposerClient` for the display size | the shim answers `getBuiltInDisplay` (NULL) and `getDisplayInfo` (720×1280) |
+
+Still open: the HAL then asks for `nvcpl` (NVIDIA control panel) 7 times; the lookup fails
+quickly and is harmless. Under our PID 1 the HAL reports **3 cameras** with
+orientation 0 and odd `device_version` values, while Android showed 2 (90°/270°).
+That's probably from a missing property or a config file; look at it in check 3.
+Diagnostic: `CAMSHIM_BINDER_LOG=1` makes the shim log every binder transaction
+(target, code, strings), which is how SurfaceFlinger and `nvcpl` were found. Also: strace of
+the HAL hung uninterruptibly once (witness 5); timeouts use SIGKILL now.
+
 ## Next
 
 Test loop (`bringup/`): `build-boot.py STOCK OUT` → `fastboot flash boot OUT` →
@@ -114,11 +138,9 @@ refuses kernels older than 3.2.
 1. **Charging, long run:** a wall charger (AC detection, current), charge-full behaviour,
    and htcbatt over hours. Unplug/replug handling.
 2. **Touch:** read event3 and log the coordinates.
-3. **Camera check 2:** under our PID 1 with Carbon's `system` mounted read-only, an NDK
-   helper loads `camera.tegra.so` via `hw_get_module`, lists the cameras and opens the back
-   one. Find out whether binder, servicemanager or properties are needed.
-4. **Camera check 3:** preview with our own buffers, then `take_picture`, then a JPEG in
-   `/cache`.
+3. **Camera check 3:** preview with our own `preview_stream_ops` (gralloc buffers, or
+   none if the HAL allows it), then `take_picture`, then a JPEG in `/cache`. Explain the
+   3-camera count.
 5. Port the PID 1 app (Rust, musl static, like the J2's `init/`) to 720×1280 at 32 bpp.
 
 ## Kernel drivers (from the embedded config, `/data/enrc2b/kernel/config-carbon-3.1.10`)
