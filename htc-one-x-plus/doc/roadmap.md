@@ -44,14 +44,37 @@ Partitions (name → p#): WLN 1, WDM 2, RCA 3, **LNX (boot) 4**, **SOS (recovery
 PG1–3 6–8, SIF 9, SP1 10, RV1 11, APP (system) 12, CAC (cache) 13, UDA (userdata) 14,
 DUM 15, MSC 16, RFS 17, DLG 18, PDT 19, LKM 20.
 
+## First boot of our own PID 1: it works (2026-12-09 18:18, `witness1`)
+
+`witness1.img` (sha256 `6a1bd51d…`) flashed to `boot`. The full cycle ran: PID 1 started
+**4.23 s after kernel start**, wrote the inventory, drew to fb0 and rebooted into TWRP by
+itself after 112 s. The trace is in `/data/enrc2b/witness1/witness/`.
+
+- **Display:** `tegra_fb` 720×1280, 32 bpp, stride 2880, virtual 720×2560 (2 pages). fb1
+  exists (HDMI/MHL). Backlight `/sys/class/backlight/tegra-pwm-bl`, 0–255.
+- **Input:** `synaptics-rmi-touchscreen` = event3, `gpio-keys` (power and volume) = event2,
+  light sensor = event4, proximity = event5. dmesg shows `Failed to obtain touchpad IRQ 169
+  (-16)` and a periodic "touch watchdog". Whether touch delivers events is untested.
+- **LEDs:** amber, green, button-backlight, flashlight. Good for status signals.
+- **Battery:** TPS80032, 66 %, health Good, temp 28.5 °C. The kernel sees the USB cable
+  (`[BATT] cable USB`), but `usb_bat_chg regulator not registered: USB charging will not
+  be enabled`, and power_supply reported `Not charging`. **Charging without Android is open**
+  and decides whether the phone can hang on the wall.
+- **CPU:** 51 MHz – 1.7 GHz, default governor `performance`; reached 64 °C under the
+  drawing loop. PID 1 should pick `ondemand`/`powersave`.
+- Drawing full-screen noise with busybox `cat` is slow: one 15-cycle loop took 108 s, not 60.
+
 ## Next
 
-1. **First boot of our own PID 1** (`bringup/`): `build-boot.py` puts the Carbon kernel and
-   a ramdisk with `init` (busybox script), busybox and `rebootto` into an image. The init
-   draws alternating static and black for about 60 s, logs to `/cache/witness/` (`log.txt`,
-   `inventory.txt`, `dmesg.txt`), then reboots to recovery so TWRP can read the log.
-   `rebootto` is freestanding (no libc), because static glibc refuses kernels older than 3.2.
-2. Framebuffer drawing, touch input, backlight and blanking, then the app.
+Test loop (`bringup/`): `build-boot.py STOCK OUT` → `fastboot flash boot OUT` →
+`fastboot reboot` → the init logs to `/cache/witness/` and reboots to recovery itself →
+`adb pull /cache/witness`. `rebootto` is freestanding (no libc), because static glibc
+refuses kernels older than 3.2.
+
+1. **Charging** without Android: HTC battery sysfs controls (`charger_control`?), cable
+   events and the `usb_bat_chg` regulator message.
+2. **Touch:** read event3 and log the coordinates.
+3. Port the PID 1 app (Rust, musl static, like the J2's `init/`) to 720×1280 at 32 bpp.
 
 ## Kernel drivers (from the embedded config, `/data/enrc2b/kernel/config-carbon-3.1.10`)
 
