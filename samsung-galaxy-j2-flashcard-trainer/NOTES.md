@@ -68,6 +68,8 @@ scripts/build-recovery.sh                     # cargo build + pack build/recover
 scripts/deploy.py build/recovery-fcinit.img   # over serial: push, verify, dd to KERNEL, reboot
 scripts/deploy.py --part RECOVERY build/...   # refresh the fallback slot once a build is known good
 scripts/fcsh.py 'dmesg | tail'                # run a command in the phone's root shell (/dev/ttyACM0)
+.venv/bin/python scripts/sync.py             # ~/vault cards/progress <-> SD card, sets the clock, reboots the app
+.venv/bin/python scripts/sync.py --check     # only check the cards and fonts
 scripts/backup.py                             # partition backup
 ```
 
@@ -77,7 +79,20 @@ Vol Up), then `heimdall flash --KERNEL <img> --no-reboot` (or `--RECOVERY`), pul
 Restore Android: `heimdall flash --KERNEL firmware/backup/KERNEL.img` (or stock `boot.img`).
 
 Inside the phone shell: `/init reboot download|recovery`, busybox applets in `/bin`.
-Set the clock from the PC: `scripts/fcsh.py "date -u -s @$(date +%s) && hwclock -w -u"`.
+Set the clock from the PC: `scripts/fcsh.py "date -u -s @$(date +%s) && hwclock -w -u"` (sync does this too).
+
+## Data on the SD card
+
+`/mnt/sd/flashcards/`: `decks/*.json` (one per tag of the vault's `cards/`, looks from
+`~/vault/flashcards/j2.json`) and `logs/*.jsonl`. The app appends only to `logs/j2.jsonl` (the PC keeps
+a copy as `~/vault/flashcards/j2.jsonl` and turns each review into `progress/cards/<uuid>.json`);
+`logs/theadoc.jsonl` holds every other device's reviews, and the app rebuilds card state from all logs
+at startup. `fonts/NotoSansSC-*.otf` are CJK subsets made by `sync.py` for the decks' characters (only
+Latin and Arabic are embedded); `fonts/Fallback-NN.font` are subsets of system fonts for any other
+character, tried in order before a box is drawn. Old 8-character-id decks were converted once by
+`scripts/migrate-cards.py` (2026-12). `language` = deck last shown. The USB shell also works in charger mode, which is
+the safe time to sync (nothing is studying). The TSV state from before 2026-12-09 was ported once and
+is kept in `~/vault/flashcards/.port-backup-20261209/`.
 UI previews on the PC (no phone needed): see `preview` test in `init/src/app.rs`.
 
 Host: ModemManager must ignore `04e8:6860` (`/etc/udev/rules.d/99-fcinit-mm-ignore.rules`).
@@ -93,7 +108,7 @@ blue = framebuffer ok. USB gadget setup runs in the background; its result is on
 | Power → kernel start (SBOOT) | ~2–2.5 s | wall clock vs. uptime, ±1 s. Off limits (never flash SBOOT). |
 | Kernel init → PID 1 | 1.97 s | Stock drivers (USB core ~220 ms, SM5701/touchkey ~310 ms, SD/eMMC/Wi-Fi SDIO, audio …). |
 | PID 1 → framebuffer | ~130 ms | Mostly the panel driver on FBIOBLANK unblank. |
-| App build (fonts, decks, SD) | ~280 ms | Runs on a thread during fb bring-up; fontdue parsing the 6 fonts (~200 ms) dominates. |
+| App build (fonts, decks, SD) | ~240 ms | Runs on a thread during fb bring-up; fontdue parsing the 6 fonts dominates. Measured 2026-12-09 with 1,949 reviews replayed. |
 | First frame | 2.29 s after kernel start | Was ~2.8 s with serial USB/app setup and musl malloc. |
 
 - The bootloader **replaces** the boot.img cmdline (`/proc/cmdline` has `console=null loglevel=0 …`,

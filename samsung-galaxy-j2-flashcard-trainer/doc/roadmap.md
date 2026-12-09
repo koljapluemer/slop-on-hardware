@@ -35,15 +35,18 @@ unplugging powers off.
 - [ ] Undo last answer (Back key is free).
 - [ ] Haptic tick on button press (`/sys/class/timed_output/vibrator/enable` — check it exists).
 - [ ] Verify the guest-mode touch-key LED actually lights (EV_LED write); otherwise drop it.
-- [ ] Load extra decks from SD (`flashcards/decks/*.tsv`). Needs a CJK font with full coverage
-      on the SD card (the embedded one is subset to the built-in decks' characters).
-- [ ] Pinyin tone colouring; per-deck statistics / review history view from `reviews.log`.
+- [x] Decks from SD, edited on the PC (`~/vault/flashcards`, `scripts/sync.py`, 2026-12-09); CJK
+      fonts subset by sync. Card text is a Markdown subset (`init/src/md.rs`).
+- [x] Cards are theadoc-core cards in `~/vault/cards`, reviews theadoc progress records; decks are
+      tags; fallback faces for any character (2026-12-09).
+- [ ] Flag a card for editing from the phone (a `flag` event in the log; the PC lists them).
+- [ ] Pinyin tone colouring; per-deck statistics / review history view from `logs/*.jsonl`.
 - [ ] Brightness setting; dim instead of off before the idle timeout.
 - [ ] Better error UX: show a crash screen instead of freezing (panic hook currently just logs).
 
 ## 4. Scheduler
 
-- [ ] Optimise FSRS parameters from `reviews.log` (offline, e.g. with the `fsrs` Python package) and
+- [ ] Optimise FSRS parameters from `logs/*.jsonl` (offline, e.g. with the `fsrs` Python package) and
       ship them in a config file on SD.
 - [ ] Interval fuzz, configurable desired retention, a proper learning-step phase for new cards.
 
@@ -51,7 +54,8 @@ unplugging powers off.
 
 - [ ] The SD slot is flaky. Fallback store on internal eMMC (`userdata`, p27 — reformat as ext4 once
       Android is gone) and/or mirror state to both.
-- [ ] Recover from a corrupt/partial state file (keep the previous file as `.bak`).
+- [x] No state file to corrupt: state is replayed from append-only logs (a torn last line is
+      skipped), and every sync copies the phone's log to the PC, so the vault is the backup.
 
 ## 6. Going deeper (optional, for fun)
 

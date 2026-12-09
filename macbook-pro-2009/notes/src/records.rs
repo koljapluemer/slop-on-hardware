@@ -3,9 +3,10 @@
 //! ids, temp files are dotfiles, and a record changed on disk since the view last listed it is
 //! kept as a `.sync-conflict-` copy before ours is written.
 //!
-//! The editor's notes are a type too, `notes`: there each record is a `NOTE.md` file, seen by a
-//! view as `{"content": "the text"}` and checked against a built-in schema (NOTES_SCHEMA) —
-//! a note is plain text, so there's nothing for a schema.json in the folder to add. Views get
+//! The editor's notes are a type too, `notes`: theadoc-core notes, `notes/UUID.json` with
+//! `{"kind": "note", "id": "UUID", "text": "...", ...}` (see note.rs), checked against a built-in
+//! schema (NOTES_SCHEMA) that lets theadoc's other note fields through. The host sets `kind` and
+//! `id` from the file name, and a new note gets a UUID instead of a zettelkasten id. Views get
 //! the same access as the editor: they can read, write and delete any note. That is deliberate:
 //! a view is code the user put on the Mac to work on their vault, and the safeguards that
 //! protect the editor (stamps, conflict copies, delete only what was seen) protect views' writes
@@ -19,12 +20,12 @@ pub(super) const TODOS_SCHEMA: &str = include_str!("../assets/todos.schema.json"
 
 /// the editor's own notes, as records
 const NOTES: &str = "notes";
-const NOTES_SCHEMA: &str = r#"{"type": "object", "properties": {"content": {"type": "string"}},
-    "required": ["content"], "additionalProperties": false}"#;
+const NOTES_SCHEMA: &str = r#"{"type": "object", "properties": {"kind": {"enum": ["note"]},
+    "id": {"type": "string"}, "text": {"type": "string"}, "title": {"type": "string"}}}"#;
 
-/// a type's file extension: notes are text, everything else JSON
-fn ext(ty: &str) -> &'static str {
-    if ty == NOTES { "md" } else { "json" }
+/// every record is a JSON file
+fn ext(_ty: &str) -> &'static str {
+    "json"
 }
 
 /// what a write or delete says back to the view (the numbers are part of the host API)
@@ -68,8 +69,8 @@ impl Records {
         id_ok(id).then(|| dir.join(format!("{id}.{}", ext(ty)))).ok_or(Status::BadName)
     }
 
-    /// `[{"id", "conflict", "record"}]`, newest first; a file that isn't JSON has record null
-    pub(super) fn list(&mut self, ty: &str) -> Result<Vec<u8>, Status> {
+    /// the type's record files, newest first: (id, path)
+    fn files(&self, ty: &str) -> Result<Vec<(String, PathBuf)>, Status> {
         let dir = self.dir(ty)?;
         let mut files: Vec<(SystemTime, String, PathBuf)> = Vec::new();
         for e in fs::read_dir(&dir).into_iter().flatten().flatten() {
@@ -82,25 +83,50 @@ impl Records {
             files.push((mtime, id.to_owned(), e.path()));
         }
         files.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
+        Ok(files.into_iter().map(|(_, id, path)| (id, path)).collect())
+    }
+
+    /// one record file as the view sees it (null if unreadable); from now on it counts as seen
+    fn record(&mut self, _ty: &str, path: &Path) -> Value {
+        let version = stamp(path);
+        let bytes = fs::read(path).ok();
+        self.seen.insert(path.to_owned(), version);
+        bytes.and_then(|b| serde_json::from_slice::<Value>(&b).ok()).unwrap_or(Value::Null)
+    }
+
+    /// `[{"id", "conflict", "record"}]`, newest first; a file that isn't JSON has record null
+    pub(super) fn list(&mut self, ty: &str) -> Result<Vec<u8>, Status> {
         let mut out = Vec::new();
-        for (_, id, path) in files {
-            let version = stamp(&path);
-            let bytes = fs::read(&path).ok();
-            let record = if ty == NOTES {
-                bytes.map(|b| json!({"content": String::from_utf8_lossy(&b)})).unwrap_or(Value::Null)
-            } else {
-                bytes.and_then(|b| serde_json::from_slice::<Value>(&b).ok()).unwrap_or(Value::Null)
-            };
-            self.seen.insert(path, version);
+        for (id, path) in self.files(ty)? {
+            let record = self.record(ty, &path);
             out.push(json!({"id": id, "conflict": id.contains(".sync-conflict-"), "record": record}));
         }
         Ok(serde_json::to_vec(&out).unwrap())
     }
 
+    /// just the ids, newest first, one per line: for types too big to list whole
+    pub(super) fn ids(&self, ty: &str) -> Result<Vec<u8>, Status> {
+        let ids: Vec<String> = self.files(ty)?.into_iter().map(|(id, _)| id).collect();
+        Ok(ids.join("\n").into_bytes())
+    }
+
+    /// one record as JSON (null if unreadable); Changed if it's gone
+    pub(super) fn read(&mut self, ty: &str, id: &str) -> Result<Vec<u8>, Status> {
+        let path = self.path(ty, id)?;
+        if !path.is_file() {
+            return Err(Status::Changed);
+        }
+        Ok(serde_json::to_vec(&self.record(ty, &path)).unwrap())
+    }
+
     /// write a record; an empty id makes a new one. Returns the id.
     pub(super) fn write(&mut self, ty: &str, id: &str, json: &[u8]) -> Result<String, Status> {
         let dir = self.dir(ty)?;
-        let path = if id.is_empty() { new_id_path(&dir, ext(ty)) } else { self.path(ty, id)? };
+        let path = match (id.is_empty(), ty == NOTES) {
+            (true, true) => dir.join(format!("{}.json", note::new_id())),
+            (true, false) => new_id_path(&dir, ext(ty)),
+            (false, _) => self.path(ty, id)?,
+        };
         let schema: Value = if ty == NOTES {
             serde_json::from_str(NOTES_SCHEMA).unwrap()
         } else {
@@ -110,20 +136,21 @@ impl Records {
                 .ok_or(Status::Refused)?
         };
         schema::check_schema(&schema).map_err(|_| Status::Refused)?;
-        let value: Value = serde_json::from_slice(json).map_err(|_| Status::Refused)?;
+        let mut value: Value = serde_json::from_slice(json).map_err(|_| Status::Refused)?;
+        if ty == NOTES {
+            let Value::Object(fields) = &mut value else { return Err(Status::Refused) };
+            let id = path.file_stem().unwrap().to_string_lossy().into_owned();
+            fields.insert("kind".into(), "note".into());
+            fields.insert("id".into(), id.into());
+        }
         schema::validate(&schema, &value).map_err(|_| Status::Refused)?;
         let disk = stamp(&path);
         if disk.is_some() && self.seen.get(&path) != Some(&disk) {
             // someone else's version we never showed: keep it beside ours
             fs::rename(&path, conflict_path(&path)).map_err(|_| Status::Io)?;
         }
-        let data = if ty == NOTES {
-            value["content"].as_str().unwrap_or_default().as_bytes().to_vec()
-        } else {
-            let mut data = serde_json::to_vec_pretty(&value).unwrap();
-            data.push(b'\n');
-            data
-        };
+        let mut data = serde_json::to_vec_pretty(&value).unwrap();
+        data.push(b'\n');
         write_atomic(&path, &data).map_err(|_| Status::Io)?;
         self.seen.insert(path.clone(), stamp(&path));
         Ok(path.file_stem().unwrap().to_string_lossy().into_owned())
@@ -177,7 +204,7 @@ mod tests {
         assert_eq!(list.as_array().unwrap().len(), 1, "schema.json is not a record");
         assert_eq!(r.write("todos", &id, br#"{"done":false}"#), Err(Status::Refused));
         assert_eq!(r.write("todos", &id, b"not json"), Err(Status::Refused));
-        assert_eq!(r.write("notes", "", b"{}"), Err(Status::Refused), "notes need content");
+        assert_eq!(r.write("notes", "", b"[]"), Err(Status::Refused), "a note is an object");
         assert_eq!(r.write("../x", "", b"{}"), Err(Status::BadName));
         assert_eq!(r.write("todos", "../x", b"{}"), Err(Status::BadName));
         assert_eq!(r.write("todos", "schema", b"{}"), Err(Status::BadName));
@@ -201,19 +228,33 @@ mod tests {
     }
 
     #[test]
-    fn notes_are_text_files() {
+    fn notes_are_core_notes() {
         let (d, mut r) = vault();
         fs::create_dir(d.path().join("notes")).unwrap();
-        fs::write(d.path().join("notes/old.md"), "hello\nworld").unwrap();
-        let id = r.write("notes", "", br#"{"content":"new note\n"}"#).unwrap();
-        assert_eq!(fs::read_to_string(d.path().join(format!("notes/{id}.md"))).unwrap(), "new note\n");
+        let old = "5c1e8a0e-3f4b-4d2a-9b7c-2e6f8a9d0b13";
+        fs::write(d.path().join(format!("notes/{old}.json")),
+            format!(r#"{{"kind":"note","id":"{old}","text":"hello\nworld","tags":["x"]}}"#)).unwrap();
+        let id = r.write("notes", "", br#"{"text":"new note\n"}"#).unwrap();
+        assert_eq!(id.len(), 36);
+        let new: Value = serde_json::from_slice(&fs::read(d.path().join(format!("notes/{id}.json"))).unwrap()).unwrap();
+        assert_eq!(new, json!({"kind": "note", "id": id, "text": "new note\n"}));
         let list: Value = serde_json::from_slice(&r.list("notes").unwrap()).unwrap();
-        let old = list.as_array().unwrap().iter().find(|e| e["id"] == "old").unwrap();
-        assert_eq!(old["record"], json!({"content": "hello\nworld"}));
-        assert_eq!(r.write("notes", &id, br#"{"content":"x","title":"no"}"#), Err(Status::Refused));
+        let listed = list.as_array().unwrap().iter().find(|e| e["id"] == old).unwrap();
+        assert_eq!(listed["record"]["tags"], json!(["x"]));
+        // a view's read-merge-write keeps fields it doesn't know; the host owns kind and id
+        let mut record: Value = serde_json::from_slice(&r.read("notes", old).unwrap()).unwrap();
+        record["text"] = "edited".into();
+        record["id"] = "forged".into();
+        r.write("notes", old, &serde_json::to_vec(&record).unwrap()).unwrap();
+        let back: Value = serde_json::from_slice(&r.read("notes", old).unwrap()).unwrap();
+        assert_eq!((back["id"].as_str(), back["text"].as_str(), &back["tags"]), (Some(old), Some("edited"), &json!(["x"])));
+        assert_eq!(r.write("notes", &id, br#"{"text":3}"#), Err(Status::Refused));
+        assert_eq!(r.write("notes", &id, br#"{"kind":"card","text":"x"}"#.as_slice()).map(|_| ()), Ok(()));
         assert!(!d.path().join("notes/schema.json").exists());
-        r.delete("notes", "old").unwrap();
-        assert!(!d.path().join("notes/old.md").exists());
+        assert_eq!(r.ids("notes").unwrap().split(|&b| b == b'\n').count(), 2);
+        assert_eq!(r.read("notes", "gone"), Err(Status::Changed));
+        r.delete("notes", old).unwrap();
+        assert!(!d.path().join(format!("notes/{old}.json")).exists());
     }
 
     #[test]

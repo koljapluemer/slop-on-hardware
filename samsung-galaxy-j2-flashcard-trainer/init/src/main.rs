@@ -22,6 +22,7 @@ mod deck;
 mod fsrs;
 mod gfx;
 mod input;
+mod md;
 mod power;
 mod store;
 

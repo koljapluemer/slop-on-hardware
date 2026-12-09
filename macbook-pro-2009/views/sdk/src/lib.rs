@@ -1,4 +1,4 @@
-//! Write a view for notes (host API 2; 2 lets views use the type `notes`) in Rust: implement `View`, then `export_view!(MyView)`.
+//! Write a view for notes (host API 3; 2 lets views use the type `notes`, 3 adds `ids` and `read`) in Rust: implement `View`, then `export_view!(MyView)`.
 //! Build with `cargo build --release --target wasm32-unknown-unknown`; see ../build.sh.
 //!
 //! Coordinates are relative to the text column: (0, 0) is its top left, `column_width()` its
@@ -40,6 +40,8 @@ mod sys {
         pub fn input_len() -> i32;
         pub fn input_read(p: *mut u8);
         pub fn list(tp: *const u8, tn: usize) -> i32;
+        pub fn ids(tp: *const u8, tn: usize) -> i32;
+        pub fn read(tp: *const u8, tn: usize, ip: *const u8, il: usize) -> i32;
         pub fn write(tp: *const u8, tn: usize, ip: *const u8, il: usize, jp: *const u8, jn: usize) -> i32;
         pub fn delete(tp: *const u8, tn: usize, ip: *const u8, il: usize) -> i32;
         pub fn take_len() -> i32;
@@ -226,6 +228,31 @@ pub fn list(ty: &str) -> Result<Vec<Record>, Status> {
             record: e["record"].take(),
         })
         .collect())
+}
+
+/// just the ids of a type's records, newest first: for types too big to `list` whole
+/// (host API 3)
+pub fn ids(ty: &str) -> Result<Vec<String>, Status> {
+    let n = unsafe { sys::ids(ty.as_ptr(), ty.len()) };
+    if n < 0 {
+        status(-n)?;
+    }
+    let ids = String::from_utf8(take()).unwrap_or_default();
+    Ok(ids.split('\n').filter(|i| !i.is_empty()).map(String::from).collect())
+}
+
+/// one record (Null if the file isn't JSON); `Changed` if it's gone (host API 3)
+pub fn read(ty: &str, id: &str) -> Result<Value, Status> {
+    let n = unsafe { sys::read(ty.as_ptr(), ty.len(), id.as_ptr(), id.len()) };
+    if n < 0 {
+        status(-n)?;
+    }
+    Ok(serde_json::from_slice(&take()).unwrap_or(Value::Null))
+}
+
+/// a record is a conflict copy if its id says so
+pub fn is_conflict(id: &str) -> bool {
+    id.contains(".sync-conflict-")
 }
 
 /// write a record, checked against the type's schema.json; `id` "" makes a new one.

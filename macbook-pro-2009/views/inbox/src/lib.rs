@@ -2,7 +2,7 @@
 //!
 //! The inbox is vault/inbox, one record per item, `{"content": "..."}` (anything imported from
 //! elsewhere). The oldest item is shown on the left, read-only; on the right you write a note
-//! from it. The note is a real note (vault/notes/ID.md) and is saved on every edit: there's
+//! from it. The note is a real note (vault/notes/UUID.json, a theadoc-core note) and is saved on every edit: there's
 //! never anything unsaved, so every action below is safe at any moment.
 //!
 //!   Ctrl+N       another note from the same item (the one written so far stays)
@@ -13,9 +13,10 @@
 //!
 //! Clearing a note's text deletes that note again, so no empty notes are left behind.
 //!
-//! State: the queue is the inbox as listed (oldest first) with this session's postponed ids
-//! moved to the back; `current` is the item shown, kept by id across re-lists. The draft is
-//! the text being written plus the id of the note it is saved as (None until it has text).
+//! State: the queue is the inbox's ids (oldest first) with this session's postponed ids moved
+//! to the back; only the item shown is read (inboxes hold thousands), kept by id across
+//! re-lists. The draft is the text being written plus the id of the note it is saved as (None
+//! until it has text). Needs host API 4 (notes as core-note JSON, ids, read).
 
 #![no_std]
 extern crate alloc;
@@ -31,10 +32,12 @@ const NOTES: &str = "notes";
 const TOP: i32 = 24; // baseline of the pane headers
 const GAP: i32 = 28; // between the panes
 
-struct Item {
+/// the item shown
+struct Shown {
     id: String,
-    conflict: bool,
-    content: Option<String>, // None: the file isn't a readable inbox record
+    content: Option<String>,      // None: the file isn't a readable inbox record
+    rows: Vec<(usize, usize)>, // its visual rows, wrapped at `wrapped_at`
+    wrapped_at: i32,
 }
 
 /// the note being written: text as lines of UTF-8 (typed a byte at a time), and the note it
@@ -75,9 +78,9 @@ enum Mode {
 }
 
 struct Inbox {
-    items: Vec<Item>, // the queue: oldest first, postponed ones last
+    queue: Vec<String>, // inbox ids: oldest first, postponed ones last
     postponed: Vec<String>,
-    current: Option<String>,
+    shown: Option<Shown>,
     made: Vec<String>, // ids of the notes made from the current item
     draft: Draft,
     src_top: usize, // first visual row of the item shown
@@ -87,9 +90,9 @@ struct Inbox {
 
 fn why(s: Status) -> String {
     match s {
-        Status::Refused => "not saved: refused (does this notes have host API 2?)".into(),
+        Status::Refused => "not saved: the schema refused it".into(),
         Status::Changed => "changed elsewhere meanwhile; look again".into(),
-        Status::BadName => "not allowed by this notes (host API 2 needed)".into(),
+        Status::BadName => "not allowed: a type or id the host refuses".into(),
         _ => "could not save".into(),
     }
 }
@@ -110,62 +113,77 @@ fn width(s: &[u8]) -> i32 {
     sdk::width(&String::from_utf8_lossy(s))
 }
 
-/// soft-wrap one line to `w`: byte ranges, breaking after spaces where it can
+/// soft-wrap one line to `w`: byte ranges, breaking after spaces; measured a word at a time,
+/// a character at a time only for a word wider than `w`
 fn wrap(s: &[u8], w: i32) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     let mut start = 0;
     loop {
-        if width(&s[start..]) <= w {
-            out.push((start, s.len()));
-            return out;
-        }
-        let (mut fit, mut space) = (next_char(s, start), None);
-        let mut end = fit;
+        let mut end = start;
         while end < s.len() {
-            end = next_char(s, end);
-            if width(&s[start..end]) > w {
+            let mut j = end;
+            while j < s.len() && s[j] != b' ' {
+                j += 1;
+            }
+            while j < s.len() && s[j] == b' ' {
+                j += 1;
+            }
+            if width(&s[start..j]) > w {
                 break;
             }
-            fit = end;
-            if s[end - 1] == b' ' {
-                space = Some(end);
+            end = j;
+        }
+        if end == s.len() {
+            out.push((start, end));
+            return out;
+        }
+        if end == start {
+            end = next_char(s, start);
+            while end < s.len() {
+                let n = next_char(s, end);
+                if width(&s[start..n]) > w {
+                    break;
+                }
+                end = n;
             }
         }
-        let cut = space.unwrap_or(fit);
-        out.push((start, cut));
-        start = cut;
+        out.push((start, end));
+        start = end;
     }
 }
 
 impl Inbox {
-    fn current_item(&self) -> Option<&Item> {
-        let id = self.current.as_deref()?;
-        self.items.iter().find(|i| i.id == id)
+    fn current(&self) -> Option<&str> {
+        self.shown.as_ref().map(|s| s.id.as_str())
     }
 
     fn reload(&mut self) {
-        let mut items: Vec<Item> = sdk::list(INBOX)
-            .unwrap_or_default()
-            .into_iter()
-            .rev() // listed newest first; port the oldest first
-            .map(|r| Item {
-                content: r.record["content"].as_str().map(String::from),
-                id: r.id,
-                conflict: r.conflict,
-            })
-            .collect();
-        self.postponed.retain(|id| items.iter().any(|i| &i.id == id));
-        let pos = |id: &str| self.postponed.iter().position(|p| p == id);
-        items.sort_by_key(|i| pos(&i.id).map_or(0, |k| k + 1)); // stable
-        self.items = items;
-        if self.current_item().is_none() {
-            self.open_first();
+        let mut queue = sdk::ids(INBOX).unwrap_or_default();
+        queue.reverse(); // listed newest first; port the oldest first
+        self.postponed.retain(|id| queue.contains(id));
+        if !self.postponed.is_empty() {
+            let pos = |id: &String| self.postponed.iter().position(|p| p == id);
+            queue.sort_by_key(|id| pos(id).map_or(0, |k| k + 1)); // stable
         }
+        self.queue = queue;
+        let keep = self.current().filter(|id| self.queue.iter().any(|q| q == id)).map(String::from);
+        match keep {
+            Some(id) => self.read(id), // it may have changed: read it again, keep the draft
+            None => self.open_first(),
+        }
+    }
+
+    fn read(&mut self, id: String) {
+        let content = sdk::read(INBOX, &id).ok().and_then(|r| r["content"].as_str().map(String::from));
+        self.shown = Some(Shown { id, content, rows: Vec::new(), wrapped_at: -1 });
     }
 
     /// show the head of the queue with a fresh draft; whatever was written is already saved
     fn open_first(&mut self) {
-        self.current = self.items.first().map(|i| i.id.clone());
+        self.shown = None;
+        if let Some(id) = self.queue.first().cloned() {
+            self.read(id);
+        }
         self.made.clear();
         self.draft = Draft::new();
         self.src_top = 0;
@@ -188,7 +206,13 @@ impl Inbox {
             }
         } else {
             let id = self.draft.note.clone().unwrap_or_default();
-            sdk::write(NOTES, &id, &json!({"content": text})).map(|id| {
+            // a note is a theadoc-core note: keep whatever else it has gained (the host sets kind, id)
+            let mut note = if id.is_empty() { json!({}) } else { sdk::read(NOTES, &id).unwrap_or(json!({})) };
+            if !note.is_object() {
+                note = json!({});
+            }
+            note["text"] = json!(text);
+            sdk::write(NOTES, &id, &note).map(|id| {
                 if !self.made.contains(&id) {
                     self.made.push(id.clone());
                 }
@@ -214,12 +238,12 @@ impl Inbox {
         if !self.save() {
             return;
         }
-        let Some(id) = self.current.clone() else { return };
+        let Some(id) = self.current().map(String::from) else { return };
         if let Err(s) = sdk::delete(INBOX, &id) {
             self.notice = Some(why(s));
             return self.reload();
         }
-        self.current = None;
+        self.shown = None;
         self.reload();
     }
 
@@ -227,10 +251,10 @@ impl Inbox {
         if !self.save() {
             return;
         }
-        let Some(id) = self.current.clone() else { return };
+        let Some(id) = self.current().map(String::from) else { return };
         self.postponed.retain(|p| *p != id);
         self.postponed.push(id);
-        self.current = None;
+        self.shown = None;
         self.reload();
     }
 
@@ -384,31 +408,34 @@ impl Inbox {
     fn draw_item(&mut self, w: i32) {
         let lh = sdk::line_height();
         let h = sdk::column_height();
-        let Some(item) = self.current_item() else { return };
-        let head = format!("{}{}", if item.conflict { "CONFLICT COPY · " } else { "" }, item.id);
+        let Some(shown) = &mut self.shown else { return };
+        let head = format!("{}{}", if sdk::is_conflict(&shown.id) { "CONFLICT COPY · " } else { "" }, shown.id);
         sdk::label(0, TOP, &head, w);
-        let Some(content) = item.content.clone() else {
+        let Some(content) = &shown.content else {
             sdk::label(0, TOP + lh, "UNREADABLE: NOT AN INBOX RECORD", w);
             sdk::label(0, TOP + lh + 24, "CTRL+P SKIPS IT, CTRL+D DELETES IT", w);
             return;
         };
-        let mut rows: Vec<&[u8]> = Vec::new();
-        for line in content.split('\n') {
-            let b = line.as_bytes();
-            for (s, e) in wrap(b, w) {
-                rows.push(&b[s..e]);
+        let b = content.as_bytes();
+        if shown.wrapped_at != w {
+            // wrapped once per item: offsets into the whole text, newlines between rows
+            shown.rows.clear();
+            let mut at = 0;
+            for line in content.split('\n') {
+                for (s, e) in wrap(line.as_bytes(), w) {
+                    shown.rows.push((at + s, at + e));
+                }
+                at += line.len() + 1;
             }
+            shown.wrapped_at = w;
         }
+        let rows = &shown.rows;
         let fit = ((h - TOP) / lh).max(1) as usize;
         self.src_top = self.src_top.min(rows.len().saturating_sub(fit));
         let mut base = TOP + lh;
-        for r in rows.iter().skip(self.src_top).take(fit) {
-            sdk::text(0, base, &String::from_utf8_lossy(r), w);
+        for &(s, e) in rows.iter().skip(self.src_top).take(fit) {
+            sdk::text(0, base, &String::from_utf8_lossy(&b[s..e]), w);
             base += lh;
-        }
-        if rows.len() > fit {
-            let last = (self.src_top + fit).min(rows.len());
-            sdk::label(0, h + 2, &format!("ROWS {}-{last} OF {} · PGUP/PGDN", self.src_top + 1, rows.len()), w);
         }
     }
 
@@ -442,9 +469,9 @@ impl Inbox {
 impl sdk::View for Inbox {
     fn new() -> Self {
         let mut v = Inbox {
-            items: Vec::new(),
+            queue: Vec::new(),
             postponed: Vec::new(),
-            current: None,
+            shown: None,
             made: Vec::new(),
             draft: Draft::new(),
             src_top: 0,
@@ -467,21 +494,30 @@ impl sdk::View for Inbox {
         let w = sdk::column_width();
         let left = (w - GAP) * 9 / 20;
         let right = left + GAP;
-        let n = self.items.len();
+        let n = self.queue.len();
+        if self.shown.is_some() {
+            self.draw_item(left); // first: it wraps the item, which the status line counts
+        }
         if let Some(msg) = &self.notice {
             sdk::label(0, -20, &msg.to_uppercase(), w);
         } else if let Mode::ConfirmDelete = self.mode {
             sdk::label(0, -20, "ENTER DELETES THIS ITEM FROM THE INBOX   ANY OTHER KEY KEEPS IT", w);
         } else if n > 0 {
             let later = if self.postponed.is_empty() { String::new() } else { format!(" · {} POSTPONED", self.postponed.len()) };
-            sdk::label(0, -20, &format!("INBOX · {n} LEFT{later}"), w);
+            let fit = ((sdk::column_height() - TOP) / sdk::line_height()).max(1) as usize;
+            let rows = self.shown.as_ref().map_or(0, |s| s.rows.len());
+            let scroll = if rows > fit {
+                format!(" · ROWS {}-{} OF {rows}, PGUP/PGDN", self.src_top + 1, (self.src_top + fit).min(rows))
+            } else {
+                String::new()
+            };
+            sdk::label(0, -20, &format!("INBOX · {n} LEFT{later}{scroll}"), w);
         }
-        if self.current.is_none() {
+        if self.shown.is_none() {
             sdk::label(0, TOP, "THE INBOX IS EMPTY", w);
             sdk::label(0, TOP + 24, "IMPORT TEXT AS VAULT/INBOX/ID.JSON WITH ONE FIELD, CONTENT", w);
             return;
         }
-        self.draw_item(left);
         sdk::rect(left + GAP / 2, 0, 1, sdk::column_height());
         self.draw_draft(right, w - right);
         if shortcuts {
@@ -497,7 +533,7 @@ impl sdk::View for Inbox {
             }
             return;
         }
-        if self.current.is_none() {
+        if self.shown.is_none() {
             return;
         }
         self.notice = None;

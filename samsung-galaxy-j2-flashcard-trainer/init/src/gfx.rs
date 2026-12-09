@@ -96,24 +96,34 @@ pub enum Wt {
     Bold = 2,
 }
 
-const SRCS: [&[u8]; 6] = [
+/// Embedded faces: Latin/Cyrillic/Vietnamese in three weights, and Arabic.
+/// The CJK faces come from the SD card (the PC subsets them to the decks).
+const SRCS: [&[u8]; 4] = [
     include_bytes!("../assets/fonts/NotoSans-Regular.ttf"),
     include_bytes!("../assets/fonts/NotoSans-SemiBold.ttf"),
     include_bytes!("../assets/fonts/NotoSans-Bold.ttf"),
-    include_bytes!("../assets/fonts/NotoSansSC-Regular.otf"),
-    include_bytes!("../assets/fonts/NotoSansSC-Bold.otf"),
     include_bytes!("../assets/fonts/NotoNaskhArabic-Regular.ttf"),
 ];
+const ARABIC_FACE: u8 = 3;
+/// CJK Regular, Bold: file names in the fonts dir, and their face numbers.
+const CJK_FILES: [&str; 2] = ["NotoSansSC-Regular.otf", "NotoSansSC-Bold.otf"];
+const CJK_FACE: u8 = 4;
+/// Extra faces in the fonts dir (`scripts/sync.py` subsets system fonts to the characters
+/// the other faces lack), tried in name order before a character is drawn as a box.
+const FALLBACK_PREFIX: &str = "Fallback-";
+
+/// A run of text in one weight; a row of them is drawn left to right.
+pub type Run = (String, Wt);
 
 pub struct Fonts {
     fonts: Vec<Font>,
+    /// fonts[fallback..] are the fallback faces; before them, the embedded and CJK faces
+    fallback: usize,
     cache: HashMap<(u8, char, u16), (Metrics, Vec<u8>)>,
 }
 
-const ARABIC_FACE: u8 = 5;
-
 impl Fonts {
-    /// Per-face parse times (for `/init bench`).
+    /// Per-face parse times of the embedded faces (for `/init bench`).
     pub fn bench() -> Vec<std::time::Duration> {
         SRCS.iter()
             .map(|b| {
@@ -127,27 +137,62 @@ impl Fonts {
     /// fontdue parses every outline up front: ~200 ms for all faces at boot
     /// with dlmalloc (twice that with musl's malloc, whose lock also makes
     /// parsing the faces on parallel threads slower, not faster).
-    pub fn load() -> Fonts {
-        let fonts = SRCS.iter().map(|b| Font::from_bytes(*b, FontSettings::default()).expect("embedded font")).collect();
-        Fonts { fonts, cache: HashMap::new() }
+    /// `cjk_dir` holds the CJK and fallback faces; without them that text draws as boxes.
+    pub fn load(cjk_dir: &Path) -> Fonts {
+        let mut fonts: Vec<Font> =
+            SRCS.iter().map(|b| Font::from_bytes(*b, FontSettings::default()).expect("embedded font")).collect();
+        for f in CJK_FILES {
+            match std::fs::read(cjk_dir.join(f)).map_err(|e| e.to_string())
+                .and_then(|b| Font::from_bytes(b, FontSettings::default()).map_err(str::to_string)) {
+                Ok(font) => fonts.push(font),
+                Err(e) => {
+                    crate::log(&format!("font {f}: {e}"));
+                    break;
+                }
+            }
+        }
+        let fallback = fonts.len();
+        let mut extra: Vec<_> = std::fs::read_dir(cjk_dir)
+            .map(|rd| rd.flatten().map(|e| e.path())
+                .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(FALLBACK_PREFIX)))
+                .collect())
+            .unwrap_or_default();
+        extra.sort();
+        for p in extra.into_iter().take(usize::from(u8::MAX) - fallback) {
+            match std::fs::read(&p).map_err(|e| e.to_string())
+                .and_then(|b| Font::from_bytes(b, FontSettings::default()).map_err(str::to_string)) {
+                Ok(font) => fonts.push(font),
+                Err(e) => crate::log(&format!("font {}: {e}", p.display())),
+            }
+        }
+        Fonts { fonts, fallback, cache: HashMap::new() }
     }
 
     fn font(&self, face: usize) -> &Font {
         &self.fonts[face]
     }
 
-    /// Latin/Cyrillic face for the weight, falling back to the CJK face;
-    /// Arabic has a single (regular) face.
+    /// Latin/Cyrillic face for the weight, then the CJK face, then the fallback faces;
+    /// Arabic has a single (regular) face. With no face for `c`, the CJK face's box if
+    /// it's there, else the Latin one's.
     fn face(&self, c: char, w: Wt) -> u8 {
         let i = w as usize;
+        let cjk = (CJK_FACE + u8::from(w != Wt::Regular)) as usize;
+        let has_cjk = cjk < self.fallback;
+        let has = |f: usize| self.font(f).lookup_glyph_index(c) != 0;
         if arabic::is_arabic(c) {
-            ARABIC_FACE
-        } else if c == ' ' || self.font(i).lookup_glyph_index(c) != 0 {
-            i as u8
-        } else if w == Wt::Regular {
-            3
-        } else {
-            4
+            return ARABIC_FACE;
+        }
+        if c == ' ' || has(i) {
+            return i as u8;
+        }
+        if has_cjk && has(cjk) {
+            return cjk as u8;
+        }
+        match (self.fallback..self.fonts.len()).find(|&f| has(f)) {
+            Some(f) => f as u8,
+            None if has_cjk => cjk as u8,
+            None => i as u8,
         }
     }
 
@@ -212,38 +257,79 @@ impl Fonts {
         pen - x
     }
 
-    /// Largest size in [min_px, max_px] at which `s` fits in `max_w`, wrapping
-    /// onto at most `max_lines` lines if needed. Returns (px, lines).
-    pub fn fit(&mut self, s: &str, w: Wt, max_px: f32, min_px: f32, max_w: f32, max_lines: usize) -> (f32, Vec<String>) {
+    pub fn row_width(&mut self, row: &[Run], px: f32) -> f32 {
+        row.iter().map(|(t, w)| self.width(t, *w, px)).sum()
+    }
+
+    /// Draw a row of runs with its centre at `cx`.
+    pub fn draw_row_c(&mut self, cv: &mut Canvas, cx: f32, base: f32, row: &[Run], px: f32, col: Rgb) {
+        let mut x = (cx - self.row_width(row, px) / 2.0).round();
+        for (t, w) in row {
+            x += self.draw(cv, x, base, t, *w, px, col);
+        }
+    }
+
+    /// Largest size in [min_px, max_px] at which `runs` fit in `max_w`, wrapping
+    /// onto at most `max_lines` rows if needed. Returns (px, rows).
+    pub fn fit(&mut self, runs: &[Run], max_px: f32, min_px: f32, max_w: f32, max_lines: usize) -> (f32, Vec<Vec<Run>>) {
         let mut px = max_px;
         loop {
-            if self.width(s, w, px) <= max_w {
-                return (px, vec![s.to_string()]);
-            }
-            let lines = self.wrap(s, w, px, max_w);
-            if lines.len() <= max_lines && lines.iter().all(|l| self.width(l, w, px) <= max_w) {
-                return (px, lines);
-            }
-            if px <= min_px {
-                return (px, lines);
+            let rows = self.wrap(runs, px, max_w);
+            if px <= min_px
+                || (rows.len() <= max_lines && rows.iter().all(|r| self.row_width(r, px) <= max_w))
+            {
+                return (px, rows);
             }
             px = (px * 0.92).max(min_px);
         }
     }
 
-    fn wrap(&mut self, s: &str, w: Wt, px: f32, max_w: f32) -> Vec<String> {
-        let mut lines: Vec<String> = Vec::new();
-        let mut cur = String::new();
-        for word in s.split(' ') {
-            let cand = if cur.is_empty() { word.to_string() } else { format!("{cur} {word}") };
-            if !cur.is_empty() && self.width(&cand, w, px) > max_w {
-                lines.push(std::mem::replace(&mut cur, word.to_string()));
-            } else {
-                cur = cand;
+    /// Greedy word wrap; a word may consist of runs in several weights.
+    fn wrap(&mut self, runs: &[Run], px: f32, max_w: f32) -> Vec<Vec<Run>> {
+        fn push(row: &mut Vec<Run>, t: &str, w: Wt) {
+            match row.last_mut() {
+                Some(last) if last.1 == w => last.0.push_str(t),
+                _ => row.push((t.to_string(), w)),
             }
         }
-        lines.push(cur);
-        lines
+        let mut words: Vec<Vec<Run>> = vec![Vec::new()];
+        for (t, w) in runs {
+            for (k, part) in t.split(' ').enumerate() {
+                if k > 0 {
+                    words.push(Vec::new());
+                }
+                if !part.is_empty() {
+                    push(words.last_mut().unwrap(), part, *w);
+                }
+            }
+        }
+        words.retain(|w| !w.is_empty());
+        let mut rows = Vec::new();
+        let mut row: Vec<Run> = Vec::new();
+        let mut row_w = 0.0;
+        for word in words {
+            let ww = self.row_width(&word, px);
+            if !row.is_empty() {
+                // the space takes the weight of the text before it, so runs merge
+                let sw = row.last().unwrap().1;
+                let space = self.width(" ", sw, px);
+                if row_w + space + ww > max_w {
+                    rows.push(std::mem::take(&mut row));
+                    row_w = 0.0;
+                } else {
+                    push(&mut row, " ", sw);
+                    row_w += space;
+                }
+            }
+            for (t, w) in word {
+                push(&mut row, &t, w);
+            }
+            row_w += ww;
+        }
+        if !row.is_empty() || rows.is_empty() {
+            rows.push(row);
+        }
+        rows
     }
 }
 
@@ -347,24 +433,54 @@ impl Fb {
 mod tests {
     use super::*;
 
-    /// The embedded fonts are subsets: every glyph a deck needs must be in them
-    /// (rerun scripts/make-fonts.sh after editing decks).
+    /// Every glyph the fixture decks need is in the embedded faces or the
+    /// fixture's CJK subset (`scripts/sync.py` checks real decks the same way).
     #[test]
-    fn fonts_cover_decks() {
-        let f = Fonts::load();
-        for d in crate::deck::all() {
+    fn fonts_cover_fixture() {
+        let dir = crate::store::fixture();
+        let f = Fonts::load(&dir.join("fonts"));
+        assert_eq!(f.fonts.len(), 6, "fixture CJK fonts missing");
+        for d in crate::deck::load(&dir.join("decks")) {
             for c in &d.cards {
-                for s in [c.target, c.trans, c.english, d.native] {
+                for s in [c.front.as_str(), c.back.as_str(), &d.native] {
                     let glyphs: Vec<char> = match arabic::shape(s) {
                         Some(cl) => cl.into_iter().flat_map(|(b, m)| std::iter::once(b).chain(m)).collect(),
                         None => s.chars().collect(),
                     };
-                    for g in glyphs.into_iter().filter(|&g| g != ' ') {
+                    for g in glyphs.into_iter().filter(|&g| !g.is_whitespace() && g != '#' && g != '*') {
                         let face = f.face(g, Wt::Regular) as usize;
-                        assert!(f.font(face as usize).lookup_glyph_index(g) != 0, "{}: {s:?} needs U+{:04X}", d.key, g as u32);
+                        assert!(f.font(face).lookup_glyph_index(g) != 0, "{}: {s:?} needs U+{:04X}", d.key, g as u32);
                     }
                 }
             }
         }
+    }
+
+    /// A character only a fallback face has is drawn from it; one no face has from Latin.
+    #[test]
+    fn fallback_faces() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata/fallback-fonts");
+        let f = Fonts::load(&dir);
+        assert_eq!(f.fonts.len(), f.fallback + 1, "fallback face not loaded");
+        let star = f.face('★', Wt::Bold) as usize;
+        assert_eq!(star, f.fallback);
+        assert!(f.font(star).lookup_glyph_index('★') != 0);
+        assert_eq!(f.face('a', Wt::Bold), Wt::Bold as u8);
+        assert_eq!(f.face('\u{10FFFD}', Wt::Regular), Wt::Regular as u8);
+        assert_eq!(Fonts::load(Path::new("/nonexistent")).face('★', Wt::Regular), Wt::Regular as u8);
+    }
+
+    #[test]
+    fn wrap_runs() {
+        let mut f = Fonts::load(Path::new("/nonexistent"));
+        let runs = vec![("new".to_string(), Wt::Bold), (" word and more".to_string(), Wt::Regular)];
+        let rows = f.wrap(&runs, 30.0, 10_000.0);
+        // the space takes the weight of the text before it
+        assert_eq!(rows, vec![vec![("new ".to_string(), Wt::Bold), ("word and more".to_string(), Wt::Regular)]]);
+        let w = f.row_width(&runs, 30.0);
+        let rows = f.wrap(&runs, 30.0, w * 0.6);
+        assert!(rows.len() == 2 && rows[0][0].1 == Wt::Bold, "{rows:?}");
+        assert_eq!(rows.concat().iter().map(|r| r.0.as_str()).collect::<String>().replace(' ', ""), "newwordandmore");
+        assert_eq!(f.wrap(&[], 30.0, 100.0), vec![Vec::<Run>::new()]);
     }
 }

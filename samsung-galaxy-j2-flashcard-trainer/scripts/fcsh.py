@@ -36,17 +36,40 @@ def run(s, cmd, timeout=30):
     raise TimeoutError(buf.decode(errors="replace")[-2000:])
 
 
-def put(s, remote, data: bytes):
-    """Write a small file on the phone (chunked base64 through the shell)."""
-    import base64
-    b = base64.b64encode(data).decode()
-    run(s, f": > {remote}.b64")
-    for i in range(0, len(b), 600):
-        run(s, f"echo {b[i:i + 600]} >> {remote}.b64")
-    st, out = run(s, f"base64 -d {remote}.b64 > {remote} && rm {remote}.b64 && md5sum {remote}")
+def push(s, remote, data: bytes, timeout=300):
+    """Write a file on the phone: raw transfer to REMOTE.tmp, md5 check, then mv into place."""
     import hashlib
-    if hashlib.md5(data).hexdigest() not in out:
-        raise IOError(f"put {remote} failed: {out}")
+    tmp = f"{remote}.tmp"
+    s.reset_input_buffer()
+    # Send nothing else until the phone says the transfer is done: switching the
+    # tty back out of raw mode discards pending input.
+    s.write(f"stty raw -echo; head -c {len(data)} > {tmp}; stty -raw; echo __FC\"\"XFER__\n".encode())
+    time.sleep(1.0)
+    t0 = time.time()
+    for i in range(0, len(data), 16384):
+        s.write(data[i:i + 16384])
+    buf = b""
+    while b"__FCXFER__" not in buf:
+        if time.time() - t0 > timeout:
+            raise TimeoutError(f"push {remote}: transfer timed out")
+        buf += s.read(4096)
+    md5 = hashlib.md5(data).hexdigest()
+    st, out = run(s, f"md5sum {tmp}", timeout=120)
+    if out.split()[:1] != [md5]:
+        raise IOError(f"push {remote}: checksum mismatch, local {md5}, phone {out.strip()!r}")
+    st, out = run(s, f"mv {tmp} {remote} && sync")
+    if st:
+        raise IOError(f"push {remote}: mv failed: {out}")
+    return time.time() - t0
+
+
+def pull(s, remote, timeout=120):
+    """Read a file from the phone (base64 through the shell). None if it doesn't exist."""
+    import base64
+    st, out = run(s, f"[ -f {remote} ] && base64 {remote}", timeout)
+    if st:
+        return None
+    return base64.b64decode("".join(out.split()))
 
 
 if __name__ == "__main__":
