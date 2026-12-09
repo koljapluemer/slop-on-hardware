@@ -77,6 +77,33 @@ with usb=1**, real gauge values: 89→90 %, 4161→4228 mV, **+275 mA** from the
 temperature 36→33 °C. Kernel: `chg_src=1, chg_en=1`. htcbatt stayed alive for the whole
 4 min. The ondemand governor works.
 
+## Carbon boots again, and the camera works (2026-12-09 18:46)
+
+**Why Carbon hung on its boot animation:** `RFS` (p17, 6 MiB, the modem's file area, `/rfs`
+in `fstab.enrc2b`) was all zeros, so it had no filesystem. `fs_mgr_mount_all` returned 255,
+and Lollipop init then never starts class `main` (zygote, mediaserver). This was not
+caused by our wipe; the phone hung the same way before. **Fix:** `make_ext4fs
+/dev/block/mmcblk0p17`. Carbon then reached `sys.boot_completed=1` in about 3.5 min, which
+includes the first-boot dexopt.
+
+**Debug boot image** (`/data/enrc2b/kernel/carbon-adb2.img`, currently flashed): Carbon's
+kernel and ramdisk with `default.prop` changed to `ro.adb.secure=0`, `ro.secure=0` and
+`persist.sys.usb.config=mtp,adb`. That gives root adb with no keys and no setup. **Lesson:
+never put a cmdline in the boot image header.** HBOOT then uses it *instead of* its own
+(mem=, tegra_fbmem=, …), and the kernel hangs on the white logo (`carbon-adb.img` with
+`androidboot.selinux=permissive`).
+
+**Camera check 1 passed.** The camera service sees 2 cameras (back at 90°, front at 270°).
+Camera2 took 8 MP JPEGs (2448×3264). A covered-lens photo came out black; the owner then took
+two photos that "work very well". So the sensor, rawchip, NVIDIA blobs and JPEG encoder are
+fine.
+
+While the camera is open, mediaserver holds `/dev/ov8838`, `ad5823`, `rawchip0`,
+`tegra_camera`, `nvhost-vi`, `nvhost-ctrl`, `nvhost-gr2d/gr3d`, `nvmap`,
+`tegra_avpchannel`, `tegra_rpc` (4) and `tegra_sema` (53), plus `binder`, `ashmem` and
+`__properties__`. It maps 136 libraries (35 MiB, list in `camera-mediaserver-libs.txt`),
+many of them for media playback. The camera-only set will be smaller.
+
 ## Next
 
 Test loop (`bringup/`): `build-boot.py STOCK OUT` → `fastboot flash boot OUT` →
@@ -87,7 +114,12 @@ refuses kernels older than 3.2.
 1. **Charging, long run:** a wall charger (AC detection, current), charge-full behaviour,
    and htcbatt over hours. Unplug/replug handling.
 2. **Touch:** read event3 and log the coordinates.
-3. Port the PID 1 app (Rust, musl static, like the J2's `init/`) to 720×1280 at 32 bpp.
+3. **Camera check 2:** under our PID 1 with Carbon's `system` mounted read-only, an NDK
+   helper loads `camera.tegra.so` via `hw_get_module`, lists the cameras and opens the back
+   one. Find out whether binder, servicemanager or properties are needed.
+4. **Camera check 3:** preview with our own buffers, then `take_picture`, then a JPEG in
+   `/cache`.
+5. Port the PID 1 app (Rust, musl static, like the J2's `init/`) to 720×1280 at 32 bpp.
 
 ## Kernel drivers (from the embedded config, `/data/enrc2b/kernel/config-carbon-3.1.10`)
 
