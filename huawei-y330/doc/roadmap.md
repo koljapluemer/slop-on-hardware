@@ -38,8 +38,12 @@ DA2 info block as the readback:
 → DA `69` → host `5a` before the next packet. End: host `d9` → `5a`, host `00000000` → `5a`.
 An earlier attempt (14:44) with Memory Setting left on **Nand Flash** went to the NAND writer, sent no data and hung at 0%.
 Its logs are in `result/run9-attempt2-nand-…`.
-**Next:** on Linux, read `bootimg` and require SHA-256 `1a60576a…` (the write was the phone's own bytes). Then implement
-this write in `probe/mtk_oldda.py` and do the same write-back from Linux before writing anything new.
+**Linux write works (2026-12-09 ~16:20, `../probe/20261209/{read-after-9b,write-stock,read-after-linux-write}/`).**
+Read after run 9b: SHA-256 `1a60576a…`, unchanged. `Y330_WRITE=0x3180000:FILE` (in `probe/mtk_oldda.py`, guarded to
+`Y330_WRITE_ALLOW`, default bootimg/recovery) wrote the stock `bootimg` in 3.6 s: 8 packets answered `69`, finish `5a 5a`.
+Readback in a fresh session: `1a60576a…` again. **Linux can now read and write eMMC; Windows is not needed.**
+**Next:** "From readback to a first boot" — build a modified boot image and write it to `bootimg` (recovery stays stock
+as fallback).
 
 *(Before run 9b:)* the write path. Its DA2 command was not in any capture yet (Windows only read).
 Staged 2026-12-09 on `/shared/y330/` (`README-WRITE.txt`, `capture.ps1`, `write-bootimg-0x03180000.bin`): run 9, the

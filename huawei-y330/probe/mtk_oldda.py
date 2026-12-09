@@ -142,6 +142,8 @@ if os.environ.get('Y330_WIN_FLOW') == '1':
         sys.stdout.flush()
         if ok and READ:
             ok = win_read(self, *READ)
+        elif ok and WRITE:
+            ok = win_write(self, *WRITE)
         os._exit(0 if ok else 3)
     m.DALegacy.brom_send = brom_send
 
@@ -176,6 +178,48 @@ if os.environ.get('Y330_WIN_FLOW') == '1':
         self.info(f'read {length:#x} B from {addr:#x} in {time.time() - t0:.1f}s -> {path} '
                   f'sha256 {hashlib.sha256(out[:length]).hexdigest()}')
         return True
+
+    def win_write(self, addr, path):
+        """eMMC write as SP Flash Tool v3.1324 Write Memory does it (run 9b, probe/20261209/win-run9b/).
+        Sent directly after the DA2 info block: 62 01 08, addr 8 B BE, len 8 B BE, packet 4 B BE -> 5a, host 5a;
+        per packet: data + sum16 BE -> 69, host 5a before the next one; end: d9 -> 5a, 00000000 -> 5a."""
+        import hashlib
+        data = open(path, 'rb').read()
+        pkt = 0x100000
+        self.info(f'WRITE {len(data):#x} B from {path} (sha256 {hashlib.sha256(data).hexdigest()}) to {addr:#x}')
+        for f in (b'\x62', b'\x01', b'\x08', pack('>Q', addr), pack('>Q', len(data)), pack('>I', pkt)):
+            self.usbwrite(f)
+        r = self.usbread(1)
+        if r != b'\x5a':
+            self.error(f'write command not ACKed: {r.hex()}'); return False
+        self.usbwrite(b'\x5a')
+        t0 = time.time()
+        for pos in range(0, len(data), pkt):
+            if pos:
+                self.usbwrite(b'\x5a')
+            chunk = data[pos:pos + pkt]
+            self.usbwrite(chunk)
+            self.usbwrite(pack('>H', sum(chunk) & 0xffff))
+            r = self.usbread(1)
+            if r != b'\x69':
+                self.error(f'packet at +{pos:#x} answered {r.hex()} (expected 69)'); return False
+            self.info(f'packet +{pos:#x} written')
+        self.usbwrite(b'\xd9')
+        r1 = self.usbread(1)
+        self.usbwrite(pack('>I', 0))
+        r2 = self.usbread(1)
+        self.info(f'finish: d9 -> {r1.hex()}, 00000000 -> {r2.hex()} ({time.time() - t0:.1f}s)')
+        return r1 == r2 == b'\x5a'
+
+    # Y330_WRITE=ADDR:FILE writes FILE at a physical eMMC address. Guard: only addresses in Y330_WRITE_ALLOW
+    # (default: bootimg 0x3180000, recovery 0x3980000), so a typo cannot hit preloader, nvram or partition tables.
+    WRITE = os.environ.get('Y330_WRITE')
+    if WRITE:
+        a, p = WRITE.split(':', 1)
+        allow = [int(x, 0) for x in os.environ.get('Y330_WRITE_ALLOW', '0x3180000,0x3980000').split(',')]
+        assert int(a, 0) in allow, f'write address {a} not in Y330_WRITE_ALLOW'
+        WRITE = (int(a, 0), p)
+        assert not os.environ.get('Y330_READ'), 'Y330_READ and Y330_WRITE are separate runs'
 
     # Y330_READ=ADDR:LEN:FILE reads one range after DA2 starts (physical address = dumchar_info start + 0x01400000).
     READ = os.environ.get('Y330_READ')
