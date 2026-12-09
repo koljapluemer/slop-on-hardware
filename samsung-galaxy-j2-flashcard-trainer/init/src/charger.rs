@@ -5,7 +5,6 @@
 //! (a normal reboot), other keys wake the screen, unplugging powers off.
 
 use crate::app::{battery, clock_valid, local_hm, shut_down, unix_now, BG, FAINT, GREEN, MUTED, SURFACE, TEXT};
-use crate::deck;
 use crate::gfx::{Canvas, Fb, Fonts, Rgb, Wt, W};
 use crate::input::*;
 use crate::power::{self, Screen};
@@ -23,7 +22,7 @@ struct View {
     fonts: Fonts,
     cv: Canvas,
     /// (deck name, accent, cards due) — loaded once; due counts use the current time
-    decks: Vec<(&'static str, Rgb, Vec<i64>)>,
+    decks: Vec<(String, Rgb, Vec<i64>)>,
     sd_ok: bool,
 }
 
@@ -59,15 +58,16 @@ impl View {
         if self.sd_ok {
             let n = self.decks.len() as i32;
             for k in 0..self.decks.len() {
-                let (name, accent, ref dues) = self.decks[k];
+                let (name, accent, dues) = &self.decks[k];
+                let (name, accent) = (name.clone(), *accent);
                 let due = dues.iter().filter(|&&d| d <= now).count();
                 let cx = (20 + (W - 40) * (2 * k as i32 + 1) / (2 * n)) as f32;
                 let v = due.to_string();
                 let vw = self.fonts.width(&v, Wt::Bold, 34.0);
                 self.fonts.draw(&mut self.cv, (cx - vw / 2.0).round(), top as f32 + 66.0, &v, Wt::Bold, 34.0,
                                 if due > 0 { accent } else { TEXT });
-                let nw = self.fonts.width(name, Wt::SemiBold, 15.0);
-                self.fonts.draw(&mut self.cv, (cx - nw / 2.0).round(), top as f32 + 96.0, name, Wt::SemiBold, 15.0, MUTED);
+                let nw = self.fonts.width(&name, Wt::SemiBold, 15.0);
+                self.fonts.draw(&mut self.cv, (cx - nw / 2.0).round(), top as f32 + 96.0, &name, Wt::SemiBold, 15.0, MUTED);
             }
             self.text_c(top as f32 + 132.0, "cards due", Wt::Regular, 16.0, FAINT);
         } else {
@@ -81,12 +81,13 @@ pub fn run(mut fb: Option<Fb>) -> ! {
     crate::log("charger mode");
     let mut input = Input::open();
     let mut screen = Screen::new();
-    let store = Store::open();
-    let decks = deck::all()
-        .iter()
-        .map(|d| (d.name, d.accent, store.load(d.key).values().map(|s| s.due).collect()))
+    let mut store = Store::open();
+    let st = store.replay();
+    let decks = store.decks()
+        .into_iter()
+        .map(|d| (d.name, d.accent, d.cards.iter().filter_map(|c| st.get(&c.id)).map(|s| s.due).collect()))
         .collect();
-    let mut v = View { fonts: Fonts::load(), cv: Canvas::new(), decks, sd_ok: store.ok };
+    let mut v = View { fonts: Fonts::load(&store.fonts_dir()), cv: Canvas::new(), decks, sd_ok: store.ok };
     drop(store);
     let mut last_key = Instant::now();
     let mut drawn: Option<Instant> = None; // redraw every 20 s: clock and battery move
@@ -138,9 +139,11 @@ mod preview {
     #[ignore]
     fn charger_preview() {
         let now = 1_796_070_116;
-        let decks = deck::all().iter().zip([vec![now - 5; 12], vec![], vec![now - 1; 3], vec![now + 99; 7], vec![now - 9; 40]])
+        let dir = crate::store::fixture();
+        let decks = crate::deck::load(&dir.join("decks")).into_iter()
+            .zip([vec![now - 5; 12], vec![], vec![now - 1; 3], vec![now + 99; 7], vec![now - 9; 40], vec![]])
             .map(|(d, due)| (d.name, d.accent, due)).collect();
-        let mut v = View { fonts: Fonts::load(), cv: Canvas::new(), decks, sd_ok: true };
+        let mut v = View { fonts: Fonts::load(&dir.join("fonts")), cv: Canvas::new(), decks, sd_ok: true };
         v.render(now, (Some(73), true));
         let dir = std::env::var("PREVIEW_DIR").unwrap();
         let raw: Vec<u8> = v.cv.px.iter().flat_map(|p| [p.0, p.1, p.2]).collect();

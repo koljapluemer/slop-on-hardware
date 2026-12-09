@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Subset Noto fonts into init/assets/fonts (embedded into the binary).
-# Latin font: Latin incl. Vietnamese, Cyrillic, punctuation. CJK font: only the
-# Han characters that appear in the decks (plus fullwidth punctuation). Arabic
-# font: base letters, harakat and the presentation forms gfx.rs shapes into.
+# Latin font: Latin incl. Vietnamese, Cyrillic, punctuation. Arabic font: base
+# letters, harakat and the presentation forms gfx.rs shapes into.
+# CJK isn't embedded: scripts/sync.py subsets it to the decks' characters and puts
+# it on the SD card. Here only the test fixture's CJK subset is made.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -x .venv/bin/pyftsubset ] || { python3 -m venv .venv && .venv/bin/pip install -q fonttools; }
@@ -15,15 +16,17 @@ for w in Regular SemiBold Bold; do
   .venv/bin/pyftsubset "$NOTO/NotoSans-$w.ttf" --unicodes="$LATIN" \
     --layout-features='kern' --output-file="$OUT/NotoSans-$w.ttf"
 done
-HAN=$(cat init/decks/*.tsv | .venv/bin/python -I -c '
+FIX=init/testdata/flashcards
+mkdir -p "$FIX/fonts"
+HAN=$(cat "$FIX"/decks/*.json | .venv/bin/python -I -c '
 import sys
 s = sys.stdin.read()
 print("".join(sorted({c for c in s if ord(c) >= 0x2E80})))')
 for w in Regular Bold; do
   .venv/bin/pyftsubset "$CJK/NotoSansCJK-$w.ttc" --font-number=2 --text="$HAN" \
-    --output-file="$OUT/NotoSansSC-$w.otf"
+    --output-file="$FIX/fonts/NotoSansSC-$w.otf"
 done
 ARABIC="U+060C,U+061B,U+061F,U+0621-063A,U+0640-0652,U+0670,U+FE70-FEFC"
 .venv/bin/pyftsubset "$NOTO/NotoNaskhArabic-Regular.ttf" --unicodes="$ARABIC" \
   --layout-features='' --output-file="$OUT/NotoNaskhArabic-Regular.ttf"
-ls -l "$OUT"
+ls -l "$OUT" "$FIX/fonts"

@@ -1,0 +1,14 @@
+{
+  "name": "Levantine",
+  "native": "عربي شامي",
+  "accent": "#E54D2E",
+  "cards": [
+    {"id": "ientv9q4", "front": "# مَرْحَبا", "back": "hello"},
+    {"id": "bbd3zh9e", "front": "# كِيفِك؟", "back": "how are you? (to a woman)"},
+    {"id": "dqidi7k0", "front": "# الحَمْدُ لِلّه", "back": "thank God; fine, thanks"},
+    {"id": "qp64t6hk", "front": "# طَيِّب", "back": "okay; good; tasty"},
+    {"id": "c2dgpx73", "front": "# مَعَ السَّلامَة", "back": "goodbye"},
+    {"id": "olfykzrs", "front": "# تِصْبَح عَلى خَير", "back": "good night (to a man)"},
+    {"id": "ugp7ncqv", "front": "# مِن وَين إِنْتَ؟", "back": "where are you from? (to a man)"}
+  ]
+}

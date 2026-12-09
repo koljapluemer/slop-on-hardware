@@ -1,0 +1,10 @@
+{
+  "name": "Vietnamese",
+  "native": "Tiếng Việt",
+  "accent": "#12A594",
+  "cards": [
+    {"id": "l54pcav1", "front": "# xin chào", "back": "hello"},
+    {"id": "3e2bvbvp", "front": "# cảm ơn", "back": "thank you"},
+    {"id": "eobx5whw", "front": "# tạm biệt", "back": "goodbye"}
+  ]
+}

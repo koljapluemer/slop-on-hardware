@@ -1,0 +1,11 @@
+{
+  "name": "Italian",
+  "native": "Italiano",
+  "accent": "#3E63DD",
+  "cards": [
+    {"id": "hkmw26zw", "front": "# ciao", "back": "hi; bye"},
+    {"id": "6ctyzjvl", "front": "# buongiorno", "back": "good morning"},
+    {"id": "run7rfxp", "front": "# grazie", "back": "thank you"},
+    {"id": "o1xofdep", "front": "# prego", "back": "you're welcome"}
+  ]
+}

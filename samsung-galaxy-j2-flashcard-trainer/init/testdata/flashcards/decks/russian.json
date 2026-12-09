@@ -1,0 +1,13 @@
+{
+  "name": "Russian",
+  "native": "Русский",
+  "accent": "#8E4EC6",
+  "cards": [
+    {"id": "dq0z3vum", "front": "# привет\nprivét", "back": "hi"},
+    {"id": "j1ege1fy", "front": "# здравствуйте\nzdrávstvuyte", "back": "hello (formal)"},
+    {"id": "0bixe9jt", "front": "# спасибо\nspasíbo", "back": "thank you"},
+    {"id": "40r0adsr", "front": "# пожалуйста\npozháluysta", "back": "please; you're welcome"},
+    {"id": "yyq74ll0", "front": "# до свидания\ndo svidániya", "back": "goodbye"},
+    {"id": "favfkbit", "front": "# извините\nizviníte", "back": "excuse me; sorry"}
+  ]
+}

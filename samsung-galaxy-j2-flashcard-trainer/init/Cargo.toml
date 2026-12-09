@@ -7,6 +7,8 @@ edition = "2021"
 dlmalloc = { version = "0.2.14", features = ["global"] }
 fontdue = "0.9.5"
 libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [profile.release]
 opt-level = "s"

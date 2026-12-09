@@ -1,0 +1,10 @@
+{
+  "name": "Test",
+  "native": "Markdown",
+  "cards": [
+    {"id": "tmd00001", "front": "# 新词\nxīn cí", "back": "**new** word\n\nexample: 这是一个**新**词"},
+    {"id": "tmd00002", "front": "# precipitevolissimevolmente\n\nan *unsupported* marker and a stray ** stays", "back": "# Heading on the back\nA longer explanation with **several bold words** in the middle that has to wrap over a few lines.\n\nSecond paragraph.\n\nThird paragraph, also long enough to need shrinking when everything is on one card.", "note": "unknown fields are ignored"},
+    {"id": "tmd00003", "front": "# suspended", "back": "never shown", "suspended": true},
+    {"front": "# no id yet", "back": "the PC adds one at the next sync"}
+  ]
+}

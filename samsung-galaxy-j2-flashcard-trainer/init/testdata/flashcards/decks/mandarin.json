@@ -1,0 +1,12 @@
+{
+  "name": "Mandarin",
+  "native": "中文",
+  "accent": "#F5A524",
+  "cards": [
+    {"id": "pxbs9lhx", "front": "# 你好\nnǐ hǎo", "back": "hello"},
+    {"id": "gwhru6gb", "front": "# 谢谢\nxièxie", "back": "thank you"},
+    {"id": "lvap9eyy", "front": "# 再见\nzàijiàn", "back": "goodbye"},
+    {"id": "qs4s8ryh", "front": "# 对不起\nduìbuqǐ", "back": "sorry"},
+    {"id": "rmis6nsr", "front": "# 什么\nshénme", "back": "what"}
+  ]
+}

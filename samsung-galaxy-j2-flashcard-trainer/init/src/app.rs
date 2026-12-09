@@ -1,16 +1,16 @@
-//! The flashcard app: one screen, five decks, FSRS scheduling, guest mode.
+//! The flashcard app: one screen, decks from the SD card, FSRS scheduling, guest mode.
 //!
 //! Keys: Vol +/- switch language · Recents toggles guest mode · Home reveals ·
 //! Power toggles the screen (also turns off after IDLE_OFF without input);
 //! holding Power, or OFF_AFTER with the screen off, powers the phone off.
 
-use crate::deck::{self, Deck};
-use crate::fsrs::{self, CardState};
-use crate::gfx::{Canvas, Fb, Fonts, Rgb, Wt, W};
+use crate::deck::Deck;
+use crate::fsrs;
+use crate::gfx::{Canvas, Fb, Fonts, Rgb, Run, Wt, W};
 use crate::input::*;
+use crate::md;
 use crate::power::{self, Screen};
-use crate::store::Store;
-use std::collections::HashMap;
+use crate::store::{Event, States, Store};
 use std::fs;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -45,6 +45,8 @@ const LEARN_AHEAD: i64 = 10 * 60;
 const STATS_Y: i32 = 124;
 const CARD_Y: i32 = 232;
 const CARD_H: i32 = 468;
+/// Divider between front and back, from the card's top.
+const DIVIDER: i32 = 290;
 const BTN_Y: i32 = 724;
 const BTN_H: i32 = 140;
 const PAD: i32 = 20;
@@ -56,15 +58,13 @@ enum Act {
     Correct,
 }
 
-type States = HashMap<String, CardState>;
-
 pub struct App {
     fonts: Fonts,
     cv: Canvas,
     decks: Vec<Deck>,
     cur: usize,
-    saved: Vec<States>,
-    guest: Option<Vec<States>>,
+    saved: States,
+    guest: Option<States>,
     store: Store,
     card: Option<usize>,
     last: Option<usize>,
@@ -166,14 +166,13 @@ fn is_arabic(s: &str) -> bool {
 }
 
 impl App {
-    fn new(now: i64) -> App {
-        let store = Store::open();
-        let decks = deck::all();
+    fn new(mut store: Store, now: i64) -> App {
+        let decks = store.decks();
         let selected = store.selected_language();
-        let cur = decks.iter().position(|d| Some(d.key) == selected.as_deref()).unwrap_or(0);
-        let saved = decks.iter().map(|d| store.load(d.key)).collect();
+        let cur = decks.iter().position(|d| Some(&d.key) == selected.as_ref()).unwrap_or(0);
+        let saved = store.replay();
         let mut app = App {
-            fonts: Fonts::load(),
+            fonts: Fonts::load(&store.fonts_dir()),
             cv: Canvas::new(),
             decks,
             cur,
@@ -201,25 +200,23 @@ impl App {
     }
 
     fn states(&self) -> &States {
-        match &self.guest {
-            Some(g) => &g[self.cur],
-            None => &self.saved[self.cur],
-        }
+        self.guest.as_ref().unwrap_or(&self.saved)
     }
 
     fn states_mut(&mut self) -> &mut States {
-        match &mut self.guest {
-            Some(g) => &mut g[self.cur],
-            None => &mut self.saved[self.cur],
-        }
+        self.guest.as_mut().unwrap_or(&mut self.saved)
     }
 
     fn pick(&mut self, now: i64) {
+        if self.decks.is_empty() {
+            self.card = None;
+            return;
+        }
         let roll = self.rand() % 100;
         let st = self.states();
         let (mut due, mut new, mut soon) = (Vec::new(), Vec::new(), Vec::new());
         for (i, c) in self.decks[self.cur].cards.iter().enumerate() {
-            match st.get(c.target) {
+            match st.get(&c.id) {
                 None => new.push(i),
                 Some(s) if s.due <= now => due.push((s.due, i)),
                 Some(s) if s.due <= now + LEARN_AHEAD => soon.push((s.due, i)),
@@ -245,15 +242,12 @@ impl App {
 
     fn answer(&mut self, good: bool, now: i64) {
         let Some(i) = self.card else { return };
-        let id = self.decks[self.cur].cards[i].target;
-        let prev = self.states().get(id).copied();
-        let next = fsrs::review(prev.as_ref(), good, now);
-        self.states_mut().insert(id.to_string(), next);
+        let id = self.decks[self.cur].cards[i].id.clone();
+        let next = fsrs::review(self.states().get(&id), good, now);
         if self.guest.is_none() {
-            let key = self.decks[self.cur].key;
-            self.store.save(key, &self.saved[self.cur]);
-            self.store.log(&format!("{now}\t{key}\t{id}\t{}\t{:.3}\t{:.3}", u8::from(good), next.s, next.d));
+            self.store.append(&Event::review(now, &id, good));
         }
+        self.states_mut().insert(id, next);
         self.last = Some(i);
         self.pick(now);
     }
@@ -269,8 +263,12 @@ impl App {
 
     fn switch(&mut self, dir: i32, now: i64) {
         let n = self.decks.len() as i32;
+        if n == 0 {
+            return;
+        }
         self.cur = ((self.cur as i32 + dir).rem_euclid(n)) as usize;
-        self.store.save_language(self.decks[self.cur].key);
+        let key = self.decks[self.cur].key.clone();
+        self.store.save_language(&key);
         self.last = None;
         self.pick(now);
     }
@@ -279,7 +277,7 @@ impl App {
         if self.guest.take().is_some() {
             self.toast("Guest mode off · guest progress discarded");
         } else {
-            self.guest = Some(self.decks.iter().map(|_| States::new()).collect());
+            self.guest = Some(States::new());
             self.toast("Guest mode on · progress is temporary");
         }
         self.last = None;
@@ -313,18 +311,55 @@ impl App {
         width
     }
 
-    /// Centered, auto-sized block of up to `max_lines` lines; returns the last baseline.
-    fn block(&mut self, cy: f32, s: &str, w: Wt, max_px: f32, min_px: f32, max_lines: usize, c: Rgb) -> f32 {
-        let (px, lines) = self.fonts.fit(s, w, max_px, min_px, (W - 2 * PAD - 56) as f32, max_lines);
-        // Arabic with harakat needs room above and below the letters
-        let lh = px * if is_arabic(s) { 1.5 } else { 1.18 };
-        let n = lines.len() as f32;
-        let mut base = cy - (n - 1.0) * lh / 2.0 + px * 0.36;
-        for l in &lines {
-            self.text_c(W as f32 / 2.0, base, l, w, px, c);
-            base += lh;
+    /// Card text (see `md.rs`) centred in the band `top..bottom`: headings big
+    /// (sized by script, like the old target word), body text smaller. Everything
+    /// shrinks together until it fits the band.
+    fn md_block(&mut self, text: &str, top: f32, bottom: f32, front: bool, accent: Rgb) {
+        let lines = md::parse(text);
+        let max_w = (W - 2 * PAD - 56) as f32;
+        let body_c = if front { accent.mix(TEXT, 0.35) } else { TEXT };
+        // (runs, max_px, min_px, max_lines, colour, gap before) per line
+        let styled: Vec<(Vec<Run>, f32, f32, usize, Rgb, bool)> = lines.iter().map(|l| {
+            let plain: String = l.runs.iter().map(|r| r.0.as_str()).collect();
+            // Arabic lines are tall (harakat): shrink to one line rather than wrap
+            let (max_px, min_px, max_lines, wt) = match (l.heading, front) {
+                (true, _) if is_cjk(&plain) => (124.0, 34.0, 2, Wt::Regular),
+                (true, _) if is_arabic(&plain) => (84.0, 44.0, 1, Wt::Regular),
+                (true, _) => (78.0, 34.0, 2, Wt::SemiBold),
+                (false, true) => (30.0, 20.0, usize::MAX, Wt::Regular),
+                (false, false) => (40.0, 22.0, usize::MAX, Wt::Regular),
+            };
+            let runs = l.runs.iter().map(|(t, b)| (t.clone(), if *b { Wt::Bold } else { wt })).collect();
+            (runs, max_px, min_px, max_lines, if l.heading { TEXT } else { body_c }, l.gap)
+        }).collect();
+        // body text right under a heading (e.g. a reading) gets a little air
+        let after_heading: Vec<bool> = (0..lines.len()).map(|k| k > 0 && lines[k - 1].heading && !lines[k].heading).collect();
+        let avail = bottom - top;
+        let mut scale = 1.0f32;
+        let (placed, height) = loop {
+            let mut height = 0.0;
+            let mut placed = Vec::new();
+            for (k, (runs, max_px, min_px, max_lines, c, gap)) in styled.iter().enumerate() {
+                let (px, rows) = self.fonts.fit(runs, max_px * scale, min_px * scale, max_w, *max_lines);
+                let gap = if *gap { 16.0 * scale } else if after_heading[k] { 10.0 * scale } else { 0.0 };
+                for (k, row) in rows.into_iter().enumerate() {
+                    let ar = row.iter().any(|r| is_arabic(&r.0));
+                    let lh = px * if ar { 1.5 } else { 1.18 };
+                    height += lh + if k == 0 { gap } else { 0.0 };
+                    placed.push((row, px, lh, *c, if k == 0 { gap } else { 0.0 }));
+                }
+            }
+            if height <= avail || scale < 0.4 {
+                break (placed, height);
+            }
+            scale *= 0.9;
+        };
+        let mut y = top + ((avail - height) / 2.0).max(0.0);
+        for (row, px, lh, c, gap) in placed {
+            y += gap;
+            self.fonts.draw_row_c(&mut self.cv, W as f32 / 2.0, y + lh / 2.0 + px * 0.36, &row, px, c);
+            y += lh;
         }
-        base - lh
     }
 
     fn pill(&mut self, x: f32, cy: f32, s: &str, fg: Rgb, bg: Rgb) -> f32 {
@@ -353,16 +388,19 @@ impl App {
 
     // ---- the screen ---------------------------------------------------------
     fn render(&mut self, now: i64) {
-        let accent = self.decks[self.cur].accent;
-        let (name, native) = (self.decks[self.cur].name, self.decks[self.cur].native);
-        let total = self.decks[self.cur].cards.len();
         self.cv.clear(BG);
         self.buttons.clear();
+        if self.decks.is_empty() {
+            return self.render_no_decks(now);
+        }
+        let accent = self.decks[self.cur].accent;
+        let (name, native) = (self.decks[self.cur].name.clone(), self.decks[self.cur].native.clone());
+        let total = self.decks[self.cur].cards.len();
 
         // header: language + position dots, subtitle, guest badge
         self.cv.circle(40.0, 52.0, 9.0, accent);
-        let w = self.text(62.0, 64.0, name, Wt::Bold, 36.0, TEXT);
-        self.text(62.0 + w + 14.0, 63.0, native, Wt::Regular, 24.0, MUTED);
+        let w = self.text(62.0, 64.0, &name, Wt::Bold, 36.0, TEXT);
+        self.text(62.0 + w + 14.0, 63.0, &native, Wt::Regular, 24.0, MUTED);
         let n = self.decks.len();
         for k in 0..n {
             let cx = (W - 40 - (n - 1 - k) as i32 * 20) as f32;
@@ -374,10 +412,11 @@ impl App {
         }
         let midnight = local_midnight(now);
         let st = self.states();
-        let seen = st.len();
-        let due = st.values().filter(|s| s.due <= now).count();
-        let today = st.values().filter(|s| s.last >= midnight).count();
-        let new = total - self.decks[self.cur].cards.iter().filter(|c| st.contains_key(c.target)).count();
+        let deck: Vec<_> = self.decks[self.cur].cards.iter().filter_map(|c| st.get(&c.id)).collect();
+        let seen = deck.len();
+        let due = deck.iter().filter(|s| s.due <= now).count();
+        let today = deck.iter().filter(|s| s.last >= midnight).count();
+        let new = total - seen;
         self.text(62.0, 96.0, &format!("{seen} of {total} words seen"), Wt::Regular, 18.0, MUTED);
         if self.guest.is_some() {
             let tw = self.fonts.width("GUEST", Wt::Bold, 15.0) + 24.0;
@@ -405,7 +444,11 @@ impl App {
             None => self.render_done(now),
         }
 
-        // footer: clock · storage · battery, then hints / toast
+        self.render_footer(now);
+    }
+
+    /// Clock · storage · battery, then hints / toast.
+    fn render_footer(&mut self, now: i64) {
         let fy = 912.0;
         if clock_valid(now) {
             let (h, m) = local_hm(now);
@@ -446,11 +489,11 @@ impl App {
     }
 
     fn render_card(&mut self, i: usize, now: i64, accent: Rgb) {
-        let (target, trans, english) = {
+        let (front, back) = {
             let c = &self.decks[self.cur].cards[i];
-            (c.target, c.trans, c.english)
+            (c.front.clone(), c.back.clone())
         };
-        let prev = self.states().get(target).copied();
+        let prev = self.states().get(&self.decks[self.cur].cards[i].id).copied();
         let (tag, tag_c) = match prev {
             None => ("NEW", accent),
             Some(p) if p.due > p.last && p.due - p.last <= fsrs::RELEARN_SECS => ("AGAIN", RED),
@@ -467,25 +510,12 @@ impl App {
             self.text_r((W - PAD - 24) as f32, (CARD_Y + 42) as f32, &s, Wt::Regular, 16.0, MUTED);
         }
 
-        // target word, transcription
-        // Arabic lines are tall (harakat): shrink to one line rather than wrap
-        let (max_px, min_px, lines, wt) = if is_cjk(target) {
-            (124.0, 34.0, 2, Wt::Regular)
-        } else if is_arabic(target) {
-            (84.0, 44.0, 1, Wt::Regular)
-        } else {
-            (78.0, 34.0, 2, Wt::SemiBold)
-        };
-        let last = self.block((CARD_Y + 170) as f32, target, wt, max_px, min_px, lines, TEXT);
-        if !trans.is_empty() {
-            self.text_c(W as f32 / 2.0, last + 54.0, trans, Wt::Regular, 30.0, accent.mix(TEXT, 0.35));
-        }
-
-        // divider + answer
-        let dy = CARD_Y + 318;
+        // front, divider, back
+        let dy = CARD_Y + DIVIDER;
+        self.md_block(&front, (CARD_Y + 64) as f32, (dy - 12) as f32, true, accent);
         self.cv.rect(PAD + 60, dy, W - 2 * PAD - 120, 2, SURFACE_HI);
         if self.revealed {
-            self.block((dy + 74) as f32, english, Wt::SemiBold, 42.0, 24.0, 2, TEXT);
+            self.md_block(&back, (dy + 14) as f32, (CARD_Y + CARD_H - 16) as f32, false, accent);
         } else {
             self.text_c(W as f32 / 2.0, (dy + 82) as f32, "tap to reveal", Wt::Regular, 22.0, FAINT);
             self.buttons.push((PAD, CARD_Y, W - 2 * PAD, CARD_H, Act::Reveal));
@@ -504,7 +534,8 @@ impl App {
     }
 
     fn render_done(&mut self, now: i64) {
-        let next = self.states().values().map(|s| s.due).filter(|&d| d > now).min();
+        let st = self.states();
+        let next = self.decks[self.cur].cards.iter().filter_map(|c| st.get(&c.id)).map(|s| s.due).filter(|&d| d > now).min();
         let cy = (CARD_Y + CARD_H / 2) as f32;
         self.text_c(W as f32 / 2.0, cy - 10.0, "All done", Wt::Bold, 52.0, TEXT);
         let sub = match next {
@@ -514,6 +545,17 @@ impl App {
         self.text_c(W as f32 / 2.0, cy + 40.0, &sub, Wt::Regular, 22.0, MUTED);
         self.text_c(W as f32 / 2.0, (BTN_Y + 80) as f32, "Vol ± for another language", Wt::Regular, 20.0, FAINT);
     }
+
+    fn render_no_decks(&mut self, now: i64) {
+        self.text(40.0, 64.0, "Flashcards", Wt::Bold, 36.0, TEXT);
+        self.cv.rrect(PAD, CARD_Y, W - 2 * PAD, CARD_H, 30.0, SURFACE);
+        let cy = (CARD_Y + CARD_H / 2) as f32;
+        let (title, sub) = if self.store.ok { ("No decks", "on the SD card") } else { ("No SD card", "or it can't be read") };
+        self.text_c(W as f32 / 2.0, cy - 20.0, title, Wt::Bold, 52.0, TEXT);
+        self.text_c(W as f32 / 2.0, cy + 30.0, sub, Wt::Regular, 22.0, MUTED);
+        self.text_c(W as f32 / 2.0, cy + 90.0, "Connect to the PC and run scripts/sync.py", Wt::Regular, 20.0, FAINT);
+        self.render_footer(now);
+    }
 }
 
 /// `/init bench` (from the shell): time the startup work done before the first frame.
@@ -522,7 +564,7 @@ pub fn bench() {
         println!("per face (serial): {:?}", Fonts::bench());
     }
     let t = Instant::now();
-    let mut app = App::new(unix_now());
+    let mut app = App::new(Store::open(), unix_now());
     let a = t.elapsed();
     app.render(unix_now());
     let b = t.elapsed();
@@ -533,7 +575,7 @@ pub fn bench() {
 /// Build the app (decks, SD card; fonts parse on their own threads) on another thread while
 /// init carries on bringing up the framebuffer; `run` takes the handle.
 pub fn prepare() -> JoinHandle<App> {
-    std::thread::spawn(|| App::new(unix_now()))
+    std::thread::spawn(|| App::new(Store::open(), unix_now()))
 }
 
 pub fn run(mut fb: Option<Fb>, app: JoinHandle<App>) -> ! {
@@ -683,20 +725,24 @@ mod preview {
         std::fs::write(format!("{dir}/{name}.rgb"), raw).unwrap();
     }
 
+    fn deck(app: &App, key: &str) -> usize {
+        app.decks.iter().position(|d| d.key == key).expect(key)
+    }
+
     #[test]
     #[ignore]
     fn previews() {
         let now = 1_796_070_116;
-        let mut app = App::new(now);
-        app.store.ok = true;
-        app.cur = 0;
+        let dir = crate::store::fixture();
+        let mut app = App::new(Store::open_at(&dir), now);
+        app.cur = deck(&app, "mandarin");
         app.pick(now);
         dump(&mut app, now, "1-mandarin-new");
         app.act(Act::Reveal, now);
         dump(&mut app, now, "2-mandarin-revealed");
         // some history: answer a few cards, then look at a review card in Russian
-        app.cur = 3;
-        for k in 0..6 {
+        app.cur = deck(&app, "russian");
+        for k in 0..4 {
             app.pick(now);
             app.revealed = true;
             app.answer(k % 3 != 0, now - 5 * 86_400);
@@ -706,24 +752,33 @@ mod preview {
         app.pressed = Some(Act::Correct);
         dump(&mut app, now, "3-russian-revealed-pressed");
         app.pressed = None;
-        app.cur = 1;
+        app.cur = deck(&app, "vietnamese");
         app.toggle_guest(now);
         dump(&mut app, now, "4-vietnamese-guest");
         app.toggle_guest(now);
-        app.cur = 2;
-        for c in &app.decks[2].cards {
-            let s = fsrs::review(None, true, now);
-            app.saved[2].insert(c.target.to_string(), s);
+        app.cur = deck(&app, "italian");
+        for c in &app.decks[app.cur].cards {
+            app.saved.insert(c.id.clone(), fsrs::review(None, true, now));
         }
         app.store.ok = false;
         app.pick(now);
         dump(&mut app, now, "5-italian-done-nosd");
         app.store.ok = true;
-        app.cur = 4;
-        for (k, i) in [0, 3, 6, 22, 14, 17, 75].into_iter().enumerate() {
+        app.cur = deck(&app, "levantine");
+        for i in 0..app.decks[app.cur].cards.len() {
             app.card = Some(i);
-            app.revealed = k % 2 == 1;
-            dump(&mut app, now, &format!("7-levantine-{k}"));
+            app.revealed = i % 2 == 1;
+            dump(&mut app, now, &format!("7-levantine-{i}"));
         }
+        // Markdown: heading + reading, bold, paragraphs; a long card that has to shrink
+        app.cur = deck(&app, "test");
+        for i in 0..app.decks[app.cur].cards.len() {
+            app.card = Some(i);
+            app.revealed = true;
+            dump(&mut app, now, &format!("8-markdown-{i}"));
+        }
+        let mut empty = App::new(Store::open_at(&dir.join("nothing-here")), now);
+        dump(&mut empty, now, "9-no-decks");
+        let _ = std::fs::remove_dir_all(dir);
     }
 }
