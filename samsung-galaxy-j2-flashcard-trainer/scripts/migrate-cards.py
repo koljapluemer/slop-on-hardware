@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-off: old J2 decks and review logs in ~/vault/flashcards -> theadoc-core cards and progress.
+"""One-off: old J2 decks and review logs in ~/vault/flashcards -> theadoc-core cards and learning events.
 
   .venv/bin/python scripts/migrate-cards.py              dry run, phone attached (counts only)
   .venv/bin/python scripts/migrate-cards.py --apply      convert
@@ -11,7 +11,8 @@ it refuses otherwise. It
      name (the UUID comes from the old 8-character id, so a rerun gives the same files); the
      decks' `native` and `accent` go to flashcards/j2.json
   2. rewrites the logs with the new card ids: logs/j2.jsonl becomes flashcards/j2.jsonl, the
-     phone gets the same file, and every review line of every log becomes progress/cards/<uuid>.json
+     phone gets the same file, and every review line of every log becomes learningEvents/<uuid>.json
+     (source `<log name>/cards`)
      (reviews dated before 2025 are dropped)
   3. removes flashcards/decks and flashcards/logs.
 The next sync.py run then pushes the new decks. --apply needs the phone: its log must get the
@@ -20,8 +21,7 @@ Prints counts only, never card text.
 """
 import argparse, hashlib, json, os, shutil, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from sync import (DEVICE, DEVICE_LOG, is_record, phone_events, write_atomic,
-                  write_progress)
+from sync import DEVICE, DEVICE_LOG, is_record, phone_events, write_atomic, write_events
 
 
 def uuid_for(text):
@@ -87,7 +87,7 @@ def migrate(vault, phone=None, apply=False):
     converted = {n: convert_log(data, ids) for n, data in logs.items()}
     records, dropped = [], 0
     for n, data in converted.items():
-        r, d = phone_events(data, device=n[:-len(".jsonl")])
+        r, d = phone_events(data, source=n[:-len(".jsonl")] + "/cards")
         records += r
         dropped += d
     existing = os.listdir(os.path.join(vault, "cards")) if os.path.isdir(os.path.join(vault, "cards")) else []
@@ -108,7 +108,7 @@ def migrate(vault, phone=None, apply=False):
         looks_path = os.path.join(old, f"{DEVICE}.json")
         current = json.load(open(looks_path, encoding="utf-8")) if os.path.exists(looks_path) else {}
         write_atomic(looks_path, json.dumps({**looks, **current}, indent=2, ensure_ascii=False) + "\n")
-        counts["reviews written"] = write_progress(vault, records)
+        counts["reviews written"] = write_events(vault, records)
         phone.push(f"logs/{DEVICE_LOG}", converted.get(DEVICE_LOG, b""))
         write_atomic(os.path.join(old, DEVICE_LOG), converted.get(DEVICE_LOG, b""))
         shutil.rmtree(os.path.join(old, "decks"))

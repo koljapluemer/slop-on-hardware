@@ -6,13 +6,13 @@
 
 The vault is theadoc's plain-file copy (theadoc-core doc/folder.md):
   cards/<uuid>.json              theadoc-core cards; a deck is a tag, cards without tags go to "Cards"
-  progress/cards/<uuid>.json     reviews, {view: "cards", id, at (ms), data: {card, grade, device?}}
+  learningEvents/<uuid>.json     theadoc-core learning events; a review is about `card:<id>`, score -2/-1/1/2
   flashcards/j2.json             this device's deck looks, {"<tag>": {"native": ..., "accent": "#RRGGBB"}}
   flashcards/j2.jsonl            the PC's copy of the phone's own log (not a record: not .json)
 The phone's SD card keeps its own format: decks/*.json (one per tag), logs/j2.jsonl (its reviews,
 append-only) and logs/theadoc.jsonl (everyone else's reviews, written here). Steps:
   1. read the cards; a character no font can draw is a warning, not an error
-  2. the phone's new log lines become progress records (ids from the line's sha256, so a rerun
+  2. the phone's new log lines become learning events (ids from the line's sha256, so a rerun
      writes the same records); the PC's copy of the log goes to the phone if the phone is behind
   3. subset the CJK fonts and fallback faces (system fonts) to the decks' characters
   4. push changed decks, theadoc.jsonl and fonts; remove what is gone
@@ -26,6 +26,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PHONE = "/mnt/sd/flashcards"
 DEVICE = "j2"
+SOURCE = "j2/cards"  # the source of the learning events this device records
 DEVICE_LOG = "j2.jsonl"
 THEADOC_LOG = "theadoc.jsonl"
 CJK_SRC = "/usr/share/fonts/opentype/noto/NotoSansCJK-{}.ttc"  # face 2 = SC
@@ -34,8 +35,9 @@ FALLBACK = "Fallback-"  # fonts/Fallback-NN.font: extra faces, tried in name ord
 MAX_FALLBACKS = 8
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 EARLIEST_MS = 1735689600000  # 2025-01-01: reviews before it have a broken clock behind them
-GRADES = {1: "again", 2: "hard", 3: "good", 4: "easy"}
-RATINGS = {g: r for r, g in GRADES.items()}
+# The phone's log rates 1 again, 2 hard, 3 good, 4 easy; learning events score -2, -1, 1, 2.
+SCORES = {1: -2, 2: -1, 3: 1, 4: 2}
+RATINGS = {score: r for r, score in SCORES.items()}
 UNTAGGED = "Cards"
 
 
@@ -165,8 +167,8 @@ def event_id(line):
     return f"{h[:8]}-{h[8:12]}-{h[12:16]}-{h[16:20]}-{h[20:]}"
 
 
-def phone_events(log, device=DEVICE):
-    """Progress records for the review lines of a phone log (complete lines only).
+def phone_events(log, source=SOURCE):
+    """Learning events for the review lines of a phone log (complete lines only).
 
     Returns (records, dropped): `dropped` counts lines that aren't reviews, have a date before
     2025, or don't name a card by UUID."""
@@ -175,7 +177,7 @@ def phone_events(log, device=DEVICE):
         try:
             e = json.loads(line)
             t, card, r = e["t"], e["card"], e["r"]
-            if e.get("ev") != "review" or not isinstance(t, int) or r not in GRADES or not isinstance(card, str):
+            if e.get("ev") != "review" or not isinstance(t, int) or r not in SCORES or not isinstance(card, str):
                 raise ValueError
         except (ValueError, KeyError, TypeError):
             dropped += 1
@@ -184,14 +186,14 @@ def phone_events(log, device=DEVICE):
             dropped += 1
             continue
         id = event_id(line)
-        records.append((id, {"view": "cards", "id": id, "at": t * 1000,
-                             "data": {"card": card, "grade": GRADES[r], "device": device}}))
+        records.append((id, {"kind": "learningEvent", "id": id, "at": t * 1000,
+                             "about": [{"ref": "card:" + card}], "score": SCORES[r], "source": source}))
     return records, dropped
 
 
-def write_progress(vault, records):
-    """Write the progress records that aren't there yet; returns how many were new."""
-    pdir = os.path.join(vault, "progress", "cards")
+def write_events(vault, records):
+    """Write the learning events that aren't there yet; returns how many were new."""
+    pdir = os.path.join(vault, "learningEvents")
     os.makedirs(pdir, exist_ok=True)
     new = 0
     for id, value in records:
@@ -203,22 +205,23 @@ def write_progress(vault, records):
 
 
 def theadoc_log(vault):
-    """Every other device's reviews as a phone log (bytes), oldest first."""
-    pdir = os.path.join(vault, "progress", "cards")
+    """Every other source's card reviews as a phone log (bytes), oldest first."""
+    pdir = os.path.join(vault, "learningEvents")
     events = []
     for n in sorted(os.listdir(pdir)) if os.path.isdir(pdir) else []:
         if not is_record(n):
             continue
         try:
             v = json.load(open(os.path.join(pdir, n), encoding="utf-8"))
-            at, data = v["at"], v["data"]
-            card, grade = data["card"], data["grade"]
+            at, score, about, source = v["at"], v.get("score"), v["about"], v["source"]
+            refs = [item["ref"] for item in about]
         except (ValueError, OSError, KeyError, TypeError):
             continue
-        if (data.get("device") == DEVICE or not isinstance(at, int) or at < EARLIEST_MS
-                or grade not in RATINGS or not isinstance(card, str)):
+        if source == SOURCE or not isinstance(at, int) or at < EARLIEST_MS or score not in RATINGS:
             continue
-        events.append((at, card, RATINGS[grade]))
+        for ref in refs:
+            if isinstance(ref, str) and ref.startswith("card:"):
+                events.append((at, ref[len("card:"):], RATINGS[score]))
     lines = [json.dumps({"t": at // 1000, "ev": "review", "card": card, "r": r}, separators=(",", ":"))
              for at, card, r in sorted(events)]
     return "".join(l + "\n" for l in lines).encode()
@@ -343,7 +346,7 @@ def sync_logs(vault, phone, say=print):
     if phone_log.startswith(pc_log):
         fresh = phone_log[len(pc_log):]
         records, dropped = phone_events(fresh)
-        new = write_progress(vault, records)  # before the copy: a crash in between redoes the same ids
+        new = write_events(vault, records)  # before the copy: a crash in between redoes the same ids
         if fresh:
             write_atomic(pc_path, phone_log)
         say(f"log: {new} new reviews from the phone" + (f", {dropped} lines skipped" if dropped else ""))
@@ -354,7 +357,7 @@ def sync_logs(vault, phone, say=print):
     else:
         # diverged (e.g. two SD cards in use): import the phone's reviews, keep its log beside ours
         records, dropped = phone_events(phone_log)
-        new = write_progress(vault, records)
+        new = write_events(vault, records)
         side = os.path.join(ddir, f"j2-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.jsonl")
         write_atomic(side, phone_log)
         say(f"WARNING: the phone's log doesn't match the PC's copy; imported {new} new reviews and saved "

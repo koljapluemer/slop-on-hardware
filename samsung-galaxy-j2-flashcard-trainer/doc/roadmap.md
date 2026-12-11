@@ -37,7 +37,7 @@ unplugging powers off.
 - [ ] Verify the guest-mode touch-key LED actually lights (EV_LED write); otherwise drop it.
 - [x] Decks from SD, edited on the PC (`~/vault/flashcards`, `scripts/sync.py`, 2026-12-09); CJK
       fonts subset by sync. Card text is a Markdown subset (`init/src/md.rs`).
-- [x] Cards are theadoc-core cards in `~/vault/cards`, reviews theadoc progress records; decks are
+- [x] Cards are theadoc-core cards in `~/vault/cards`, reviews theadoc-core learning events (2026-12-11); decks are
       tags; fallback faces for any character (2026-12-09).
 - [ ] Flag a card for editing from the phone (a `flag` event in the log; the PC lists them).
 - [ ] Pinyin tone colouring; per-deck statistics / review history view from `logs/*.jsonl`.
