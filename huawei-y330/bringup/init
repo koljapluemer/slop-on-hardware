@@ -1,15 +1,47 @@
 #!/bin/busybox sh
 # First-boot witness: alternate static and black across all three framebuffer pages.
+# Leaves a trace in the unused tail of the bootimg area (physical 0x3880000, 1 MiB before recovery),
+# readable over USB with Y330_READ=0x3880000:0x100000:FILE: a step log at +0, the kernel log at +64 KiB.
 bb=/bin/busybox
+$bb mkdir -p /proc
+$bb mount -t proc proc /proc
 $bb mount -t sysfs sysfs /sys
+log_sector=$((0x3880000 / 512))
+dmesg_sector=$((log_sector + 128))
+disk=/dev/mmcblk0
+if [ -r /sys/block/mmcblk0/dev ]; then
+    IFS=: read -r major minor < /sys/block/mmcblk0/dev
+    $bb mknod $disk b "$major" "$minor"
+fi
+# Only trace if the boot image sits where the DA put it (0x3180000 = sector 99328); else trace to RAM only.
+magic=$($bb dd if=$disk bs=512 skip=$((0x3180000 / 512)) count=1 2>/dev/null | $bb head -c 8)
+[ "$magic" = "ANDROID!" ] || disk=/dev/trace-ram
+steps="Y330 witness trace"
+trace() {
+    steps="$steps
+$($bb cut -d' ' -f1 /proc/uptime) $*"
+    echo "$steps" | $bb dd of=$disk bs=512 seek=$log_sector count=120 conv=notrunc,sync 2>/dev/null
+    $bb dmesg | $bb tail -c 400000 | $bb dd of=$disk bs=512 seek=$dmesg_sector conv=notrunc,sync 2>/dev/null
+    $bb sync
+}
+trace "init started, disk $major:$minor"
+# Start the kernel's watchdog kicker threads, as stock init.rc does; without it the MTK watchdog resets the phone.
+echo "0 20 30" > /proc/wdk
+trace "wdk write rc=$? ($($bb ls /proc | $bb grep -i wd | $bb tr '\n' ' '))"
 lcd=/sys/class/leds/lcd-backlight/brightness
-while [ ! -r /sys/class/graphics/fb0/dev ]; do $bb sleep 1; done
+n=0
+while [ ! -r /sys/class/graphics/fb0/dev ]; do
+    n=$((n + 1)); trace "waiting for fb0 ($n s)"; $bb sleep 1
+done
 IFS=: read -r major minor < /sys/class/graphics/fb0/dev
 $bb mknod /dev/fb0 c "$major" "$minor"
 [ ! -w "$lcd" ] || echo 120 > "$lcd"
+trace "fb0 $major:$minor, backlight rc=$?, drawing"
+n=0
 while :; do
     for source in /dev/urandom /dev/zero; do
         $bb dd if="$source" of=/dev/fb0 bs=1920 count=2400 2>/dev/null
         $bb sleep 2
     done
+    n=$((n + 1)); [ $n -gt 30 ] || trace "frame pair $n"
 done

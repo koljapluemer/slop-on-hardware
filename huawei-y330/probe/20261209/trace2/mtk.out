@@ -1,0 +1,118 @@
+DAconfig - Using custom loader: /data/y330/run-linux/MTK_AllInOne_DA_mt6590_huawei_secboot.bin
+Preloader - Status: Waiting for PreLoader VCOM, please reconnect mobile/iot device to brom mode
+
+Port - Hint:
+
+Power off the phone before connecting.
+For brom mode, press and hold vol up, vol dwn, or all hw buttons and connect usb.
+For preloader mode, don't press any hw button and connect usb.
+If it is already connected and on, hold power for 10 seconds to reset.
+
+
+...........
+
+Port - Hint:
+
+Power off the phone before connecting.
+For brom mode, press and hold vol up, vol dwn, or all hw buttons and connect usb.
+For preloader mode, don't press any hw button and connect usb.
+If it is already connected and on, hold power for 10 seconds to reset.
+
+
+...........
+
+Port - Hint:
+
+Power off the phone before connecting.
+For brom mode, press and hold vol up, vol dwn, or all hw buttons and connect usb.
+For preloader mode, don't press any hw button and connect usb.
+If it is already connected and on, hold power for 10 seconds to reset.
+
+
+...........
+
+Port - Hint:
+
+Power off the phone before connecting.
+For brom mode, press and hold vol up, vol dwn, or all hw buttons and connect usb.
+For preloader mode, don't press any hw button and connect usb.
+If it is already connected and on, hold power for 10 seconds to reset.
+
+
+...........
+
+Port - Hint:
+
+Power off the phone before connecting.
+For brom mode, press and hold vol up, vol dwn, or all hw buttons and connect usb.
+For preloader mode, don't press any hw button and connect usb.
+If it is already connected and on, hold power for 10 seconds to reset.
+
+
+..........Preloader
+Preloader - [LIB]: [31mStatus: Handshake failed, retrying...[0m
+
+Port - Hint:
+
+Power off the phone before connecting.
+For brom mode, press and hold vol up, vol dwn, or all hw buttons and connect usb.
+For preloader mode, don't press any hw button and connect usb.
+If it is already connected and on, hold power for 10 seconds to reset.
+
+
+...........
+
+Port - Hint:
+
+Power off the phone before connecting.
+For brom mode, press and hold vol up, vol dwn, or all hw buttons and connect usb.
+For preloader mode, don't press any hw button and connect usb.
+If it is already connected and on, hold power for 10 seconds to reset.
+
+
+.Port - Device detected :)
+Preloader - Detected regular mode !
+Preloader - 	CPU:			MT6572()
+Preloader - 	HW version:		0x0
+Preloader - 	WDT:			0x10007000
+Preloader - 	Uart:			0x11005000
+Preloader - 	Brom payload addr:	0x10036a0
+Preloader - 	DA payload addr:	0x2008000
+Preloader - 	Var1:			0xa
+Preloader - Disabling Watchdog...
+Preloader - HW code:			0x6572
+Preloader - Target config:		0x0
+Preloader - 	SBC enabled:		False
+Preloader - 	SLA enabled:		False
+Preloader - 	DAA enabled:		False
+Preloader - 	SWJTAG enabled:		False
+Preloader - 	EPP_PARAM at 0x600 after EMMC_BOOT/SDMMC_BOOT:	False
+Preloader - 	Root cert required:	False
+Preloader - 	Mem read auth:		False
+Preloader - 	Mem write auth:		False
+Preloader - 	Cmd 0xC8 blocked:	False
+Preloader - Get Target info
+Preloader - 	HW subcode:		0x8a00
+Preloader - 	HW Ver:			0xca01
+Preloader - 	SW Ver:			0x0
+DaHandler - Device is unprotected.
+DaHandler - Device is in Preloader-Mode.
+DALegacy - Uploading legacy da...
+DALegacy - Uploading legacy stage 1 from MTK_AllInOne_DA_mt6590_huawei_secboot.bin
+Preloader - Jumping to 0x2007000
+Preloader - Jumping to 0x2007000: ok.
+DALegacy - Got loader sync !
+DALegacy - Old-DA version/chip: 040288
+DALegacy - Setting stage 2 config ...
+DALegacy - stage-2 config (Windows flow) ff 01 0008 00 7007ffff 00000000 02 00
+DALegacy - stage-2 config reply 00000000
+DALegacy - Uploading stage 2...
+DALegacy - stage 2 (Windows flow) 0x21740 B to 0x80000000, packet 0x1000
+DALegacy - all 34 packets ACKed
+DALegacy - DA after last packet: 5a (Windows: 5a)
+DALegacy - DA2 info block 194 B: 00000bc30008ffff000000000000000000000000000000000000000000000bc400ffff0000000000000000000000000000000000000000000000000000000020000000200000002000000000000000000000000000000000000000000000ec0000005300014534304d4577663c47a19166513c0000000000000000000c4a000000000000000000000000000000000000000000000000000000000002000000000000020020000000f64290ba2425fb000ceb59053518bd6f5a00000c0600000409c1
+DALegacy - DA2 RUNNING: info block matches Windows (00000bc3 ... c1)
+DALegacy - f0 -> 00000bfa
+DALegacy - 60 -> 5a
+DALegacy - 00 -> 5a
+DALegacy - read 0x100000 B from 0x3880000 in 0.8s -> /data/y330/witness/trace2.bin sha256 30e14955ebf1352266dc2ff8067e68104607e750abb9d3b36582b8af909fcb58

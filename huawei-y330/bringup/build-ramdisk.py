@@ -13,7 +13,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("output", type=Path)
 args = parser.parse_args()
 entries = []
-for name in ("bin", "dev", "sys"):
+for name in ("bin", "dev", "proc", "sys"):
     entries.append((dict(name=name, mode=stat.S_IFDIR | 0o755, nlink=2), b""))
 for name, major, minor in (("console", 5, 1), ("zero", 1, 5), ("urandom", 1, 9), ("null", 1, 3)):
     entries.append((dict(name=f"dev/{name}", mode=stat.S_IFCHR | 0o600, nlink=1,

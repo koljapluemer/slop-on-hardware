@@ -1,13 +1,46 @@
 # Roadmap
 
-State (2026-12-09): stock `bootimg` and `recovery` backed up (bare-metal Windows, `../NOTES.md`). Nothing written yet.
+State (2026-12-09): stock `bootimg` and `recovery` backed up. Modified boot images produced
+a roughly 30-second logo loop. The stock boot image was restored and a normal boot was
+confirmed. The custom PID 1 has yet to boot.
 App: wall-mounted **makerspace photo-gallery appliance** — camera bring-up is the main work, planned in
 `camera-plan.md`. Target stack, bottom-up: download mode → preloader → LK (stock, untouched) →
 **stock 3.4 kernel** → **our PID 1 (= the app)**. No Android userspace, `android` (system) partition
 unused. No SELinux to work around. Images written via MediaTek download mode (LK fastboot is reduced:
 no `oem unlock`, `continue` refused — exit the bootloader by power-cycling).
 
-## Resume here — 9 December 2026
+## Resume here — live serial capture
+
+The goal is to boot the Y330 as a makerspace photo gallery with the stock kernel and our
+own PID 1. Stock Android served as the control for the boot test. The Linux download agent
+can read and write the boot partition. The latest session read the full 6 MiB `uart_log`
+partition and found all zeros. That session made no flash writes. If the handset is still
+in download mode, unplug USB and reseat the battery.
+
+1. Get clear photos of both sides of the board and identify the physical UART test pads.
+   The [FCC schematic](https://fccid.io/m/8c9af8f30d228e3653f42675f9af80a11817a8dd0bc5bbe5beb2cc17d77b4d33.pdf#page=1)
+   labels TP1 as UART1 transmit and TP6/TP7 as ground. Confirm the pad locations and
+   signal voltage before connecting a logic analyzer or a compatible USB-to-TTL adapter.
+2. Capture a known-good boot with a receive-only connection. Start with `921600 baud,
+   8N1` for `ttyMT1`, as specified in the kernel command line in LK. Verify that the
+   capture shows readable early boot output before testing the custom image.
+3. Use a failed boot capture to determine whether LK reports an image verification
+   failure, the kernel starts and resets, or the trace ends before either is observable.
+   The empty flash log and the logo loop leave the cause unresolved.
+
+The known-good restore file is
+`/data/y330/backup/20261208-windows/bootimg-0x03180000.bin`.
+The current diagnostic build is `/tmp/y330-pid1-witness.img` with SHA-256
+`f128ae06a393971edd30c8a7109e54acdb2688110d288a7873e8c166393e4b99`.
+It was verified offline against the stock kernel and Android boot ID. Its ramdisk
+contains executable `/init` and static ARM BusyBox. This build has yet to be flashed
+or booted. If `/tmp` has been cleared, build the ramdisk with
+`python3 bringup/build-ramdisk.py OUTPUT.gz`, then use `unpack` and the Python
+`repack(..., ramdisk_gz=...)` function in
+[the sibling boot-image tool](../../taiwan-mobile/scripts/bootimg.py) with the stock readback.
+The diagnostic init includes conditional writes to the boot partition's tail for its trace.
+
+## Download agent and readback history — 9 December 2026
 
 **Done:** Windows v3.1324 read `bootimg` and `recovery` twice, byte-identical, and the USB capture (`run8.pcap`,
 `../probe/20261208/win-run8/timeline.txt`) shows the whole old-DA flow. Backups: `/shared/y330/result/` and
@@ -186,6 +219,53 @@ under "Own host reaches DA2" in [the hardware notes](../NOTES.md). The DA write 
 on the DA2 command set, not on stage 2.
 
 ### From readback to a first boot
+
+**2026-12-09 — stock Android restored and boot confirmed on the handset.** The Linux and
+Windows 8 MiB stock boot reads have identical SHA-256
+`1a60576ab74706a0195ce6193e7d072ea98d07e4c447bd6bae1f492aa49ba96b`.
+The DA acknowledged the [stock restore](../probe/20261209/write-stock-restore/mtk.out) at
+`0x03180000` in the working DA's address convention. The owner then confirmed a normal
+Android boot. The modified images had produced a roughly 30-second logo loop.
+
+- **Repack control.** The sibling [boot-image tool](../../taiwan-mobile/scripts/bootimg.py)
+  passes its stock `selftest` with the original compressed ramdisk. Both stock and
+  `stockmod-bootimg-8M.bin` have 2 KiB alignment, a matching recomputed Android boot ID,
+  the same wrapped kernel, and an all-zero partition tail from `0x4a3800`. Both gzip streams
+  decode to 38 cpio entries in the same order. Only `default.prop` has different file
+  contents (the 17-byte line `ro.y330.repack=1\n`). The rebuild also renumbered every cpio
+  inode and changed the gzip encoding and ramdisk length. All entries in both archives have
+  a link count of one. The [stockmod write](../probe/20261209/write-stockmod/mtk.out) was
+  acknowledged by the DA. The matching modified-image readback in the existing logs is for
+  the earlier [witness image](../probe/20261209/read-after-witness/mtk.out).
+- **LK linked address.** The LK payload in `/data/y330/lk-payload.bin` is exactly
+  `0x46d8c` bytes. It matches the device dump at offset `0x20200` and B133
+  `lk-sign.bin` at offset `0x4240`. The ARM reset entry computes the current image base
+  and compares it with its relocation destination, `0x80020000`. The relocation end
+  literal is `0x80066d8c`, exactly one payload length above the destination. Use
+  `0x80020000` as the disassembly base. The binary includes image-verification diagnostics,
+  including a message about entering fastboot. The observed logo loop does not establish
+  which path ran or where the reset occurred.
+- **B133 package comparison.** `boot-sign.img` contains an outer vendor wrapper and an
+  Android image starting at `0x4040`. Its wrapped ramdisk matches the restored readback,
+  while its kernel and Android boot header differ. Keep the handset readback as the
+  known-good restore image.
+
+The next diagnostic milestone is evidence from the failed boot before the reset, such as a
+bootloader console message or kernel-entry output. The current evidence leaves both LK
+verification and a failure after handoff open. A live stock ADB session shows the active
+kernel console is `ttyMT1`. LK includes the command-line literal
+`console=ttyMT1,921600n1`. ADB has no `/proc/last_kmsg` or `/sys/fs/pstore` and
+`/dev/uart_log` is root-only. The first read-only check is the 6 MiB `uart_log`
+partition at `0x05000000` in the working DA's address convention. The read completed
+on 2026-12-09 and all 6,291,456 bytes were zero (SHA-256
+`b69dae56a14d1a8314ed40664c4033ea0a550eea2673e04df42a66ac6b9faf2c`).
+The physical serial console is the next source of early boot output. The
+[FCC schematic](https://fccid.io/m/8c9af8f30d228e3653f42675f9af80a11817a8dd0bc5bbe5beb2cc17d77b4d33.pdf#page=1)
+labels UART1 transmit as TP1 and ground as TP6/TP7. Physical pad locations and signal
+voltage on this board still need confirmation. Capture a known-good boot first to
+validate the receive-only connection and serial settings.
+
+The steps below document the original readback plan.
 
 - Use the handset's eMMC **user-area** offsets from its dumchar survey: boot starts at `0x01d80000` and spans 8 MiB; recovery starts at `0x02580000` and spans 16 MiB. Check the tool's region and address convention before interpreting data. Firmware scatter linear addresses differ.
 - Read each image twice. Verify exact sizes, matching SHA-256 per partition, valid image structure, and the boot kernel build (`Thu Aug 14 21:28:23 CST 2014`). Save the originals, hashes and logs together. The mirrored B133 package has a September kernel.
